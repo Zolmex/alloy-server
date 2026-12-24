@@ -27,8 +27,10 @@ public class ProjectileManager : ManagerBase<Projectile> {
     }
 
     public override void Remove(EntityId id) {
-        if (Set.Remove(id, out var elem))
-            elem.Dispose();
+        if (!Set.Remove(id, out var elem))
+            return;
+
+        elem.Dispose();
         _freeIdxs.Push(id.Index);
     }
 

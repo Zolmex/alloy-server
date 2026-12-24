@@ -65,6 +65,7 @@ public static class SocketServer {
     private static void HandleAccept(SocketAsyncEventArgs args) {
         var skt = args.AcceptSocket;
         if (args.SocketError != SocketError.Success) {
+            _log.Warn($"Failed to accept connection: {args.SocketError}");
             skt?.Dispose();
             return;
         }
@@ -74,7 +75,8 @@ public static class SocketServer {
             ip = (skt.RemoteEndPoint as IPEndPoint)?.Address.ToString();
             skt.NoDelay = true;
         }
-        catch (SocketException) { // The client is already gone
+        catch (SocketException ex) { // The client is already gone
+            _log.Debug($"Dropped connection while accepting: {ex.SocketErrorCode}");
             ip = null;
         }
 

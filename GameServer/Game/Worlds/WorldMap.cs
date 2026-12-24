@@ -34,10 +34,11 @@ public class WorldMap {
     private readonly ChunkMap _chunkMap;
     private readonly MapTileData[,] _tiles;
     private readonly SpatialQueryCache _queryCache = new();
+    private bool _entitiesChanged;
 
     public WorldMap(World world, MapData data) {
         _world = world;
-        _chunkMap = new ChunkMap(world, data.Width, data.Height);
+        _chunkMap = new ChunkMap(data.Width, data.Height);
         _tiles = new MapTileData[data.Width, data.Height];
         for (var y = 0; y < data.Height; y++)
             for (var x = 0; x < data.Width; x++) {
@@ -54,8 +55,22 @@ public class WorldMap {
     }
 
     public void Tick(ref RealmTime time) {
-        _chunkMap.Rebuild();
+        // Changes made during a tick are only visible to cached queries on the next one
+        if (!_entitiesChanged)
+            return;
+
+        _entitiesChanged = false;
         _queryCache.Invalidate();
+    }
+
+    public void EntityMoved(EntityId id, float x, float y) {
+        _chunkMap.Update(id, x, y);
+        _entitiesChanged = true;
+    }
+
+    public void EntityRemoved(EntityId id) {
+        _chunkMap.Remove(id);
+        _entitiesChanged = true;
     }
 
     public bool IsPassable(int x, int y, bool spawning = false, bool bypassNoWalk = false) {
@@ -91,7 +106,7 @@ public class WorldMap {
             for (var spX = 0; spX < map.Width; spX++) {
                 var x = spawnX + spX;
                 var y = spawnY + spY;
-                if (x < 0 || y < 0 || x > Data.Width || y > Data.Height)
+                if (x < 0 || y < 0 || x >= Data.Width || y >= Data.Height)
                     continue;
 
                 var tile = this[x, y]; // Clone because we'll be making changes to this tile
@@ -114,10 +129,15 @@ public class WorldMap {
                 }
 
                 var pos = new IntPoint { X = x, Y = y };
-                if (spTile.Region == TileRegion.None)
-                    Regions[tile.Region].Remove(pos);
-                else
-                    Regions[spTile.Region].Add(pos);
+                if (spTile.Region == TileRegion.None) {
+                    if (Regions.TryGetValue(tile.Region, out var oldRegion))
+                        oldRegion.Remove(pos);
+                }
+                else {
+                    if (!Regions.TryGetValue(spTile.Region, out var newRegion))
+                        newRegion = Regions[spTile.Region] = [];
+                    newRegion.Add(pos);
+                }
 
                 _world.PlayerSights.TileUpdate(pos);
             }

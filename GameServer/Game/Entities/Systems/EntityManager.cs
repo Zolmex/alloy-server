@@ -25,8 +25,8 @@ public class EntityManager : ManagerBase<Entity> {
     }
 
     public override void Remove(EntityId id) {
-        Set.Remove(id, out _);
-        _freeIdxs.Push(id.Index);
+        if (Set.Remove(id, out _)) // The same entity can be queued for removal more than once, only free its index once
+            _freeIdxs.Push(id.Index);
     }
 
     public override void Tick(ref RealmTime time) {

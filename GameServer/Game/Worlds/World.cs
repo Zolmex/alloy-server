@@ -20,6 +20,7 @@ using GameServer.Utilities;
 namespace GameServer.Game.Worlds;
 
 public class World {
+    private static readonly Logger _log = new(typeof(World));
 
     public const int NEXUS_ID = -1;
     public const int TEST_ID = -2;
@@ -84,9 +85,14 @@ public class World {
     }
 
     public void Load(int mapId) {
-        var maps = WorldLibrary.MapDatas[Config.Name];
+        if (!WorldLibrary.MapDatas.TryGetValue(Config.Name, out var maps) || maps == null || maps.Length == 0) {
+            _log.Error($"World '{Config.Name}' has no maps");
+            Deleted = true; // Nobody can enter, and portals leading here get removed
+            return;
+        }
+
         if (mapId == -1)
-            mapId = Random.Shared.Next(maps.Length - 1);
+            mapId = Random.Shared.Next(maps.Length);
         
         Map = new WorldMap(this, maps[mapId]);
         LoadEntities();
@@ -107,14 +113,14 @@ public class World {
     }
 
     public ref Entity EnterWorld(ref Entity en) {
-        ref var ret = ref Entities.Add(ref en);
-        AddComponents(ref ret);
-        return ref ret;
+        AddComponents(ref Entities.Add(ref en));
+        return ref Entities.Get(en.Id); // Behaviors may have added more entities, relocating this one
     }
 
     private void AddComponents(ref Entity en) {
         var stats = new EntityStats(this, ref en);
         EntityStats.Add(ref stats); // All entities must have
+        Map.EntityMoved(en.Id, stats.Pos.X, stats.Pos.Y);
 
         switch (en.Type) {
             case EntityType.GameObject:
@@ -132,12 +138,11 @@ public class World {
                 var events = new EntityEvents(this, ref en);
                 EntityEvents.Add(ref events);
                 var behavior = new EntityBehavior(this, ref en);
-                behavior.Load();
-                EntityBehaviors.Add(ref behavior);
                 var enProjectiles = new EntityProjectiles(this, ref en);
                 EntityProjectiles.Add(ref enProjectiles);
                 var combat = new EntityCombat(this, ref en);
                 EntityCombat.Add(ref combat);
+                EntityBehaviors.Add(ref behavior).Load(); // Last, because scripts can access all other components
                 break;
             case EntityType.Container:
                 var desc = XmlLibrary.ContainerDescs[en.Desc.ObjectType];
@@ -176,6 +181,7 @@ public class World {
         EntityBehaviors.Remove(entityId);
         EntityCombat.Remove(entityId);
         EntityStats.Remove(entityId);
+        Map.EntityRemoved(entityId);
         EntityProjectiles.Remove(entityId);
         EntityInventories.Remove(entityId);
         PortalDatas.Remove(entityId);
@@ -217,6 +223,9 @@ public class World {
     }
     
     public void Tick(ref RealmTime time) {
+        if (Map == null) // Failed to load
+            return;
+
         HandleTimers();
 
         Projectiles.Tick(ref time);

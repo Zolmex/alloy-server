@@ -35,6 +35,9 @@ public struct EntityCombat : IEntityIdentifiable, IDisposable {
     }
     
     public void Damage(EntityId fromId, int damage, int fromAccId) { // Applies damage directly, perform any modifications to the amount before calling this
+        if (Id == EntityId.Null) // The entity doesn't exist anymore
+            return;
+
         TotalDamageReceived += damage;
 
         ref var record = ref DamageRecords.GetOrAdd(fromId, out var added);
@@ -46,9 +49,12 @@ public struct EntityCombat : IEntityIdentifiable, IDisposable {
     }
 
     public void DamageWithText(EntityId fromId, int damage, int fromAccId) {
+        if (Id == EntityId.Null)
+            return;
+
         Damage(fromId, damage, fromAccId);
-        var user = _world.Users[Id];
-        user.SendPacket(new Notification(Id, "-" + damage, 0xFF0000, 24));
+        if (_world.Users.TryGetValue(Id, out var user)) // Only players have an user
+            user.SendPacket(new Notification(Id, "-" + damage, 0xFF0000, 24));
     }
 
     public void Tick(ref RealmTime time) {
@@ -64,18 +70,25 @@ public struct EntityCombat : IEntityIdentifiable, IDisposable {
             Death(ref stats);
         
         TotalDamageReceived = 0;
+
+        // Loot is given out from these records once the entity is removed, so they have to outlive the tick. Players
+        // don't drop loot, and would otherwise keep a record of every enemy that ever hit them
+        if (DamageRecords.Count > 1 && _world.Entities.Get(Id).Type == EntityType.Player)
+            DamageRecords.Clear();
     }
 
     private void Death(ref EntityStats stats) {
         ref var en = ref _world.Entities.Get(Id);
         if (en.Type == EntityType.Player) {
             // TODO: Spawn gravestone, announce death, register death in database
-            _world.Users[Id].Disconnect(reason: DisconnectReason.Death);
+            if (_world.Users.TryGetValue(Id, out var user))
+                user.Disconnect(reason: DisconnectReason.Death);
             return;
         }
         _world.LeaveWorld(Id);
     }
 
     public void Dispose() {
+        DamageRecords.Dispose();
     }
 }

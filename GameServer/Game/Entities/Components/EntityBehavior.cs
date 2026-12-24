@@ -35,6 +35,7 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
         _objectId = XmlLibrary.ObjectDescs[en.ObjectType].ObjectId;
     }
 
+    // Must be called after this component was added to the world, scripts access it through EntityView
     public void Load() {
         if (!BehaviorLibrary.ClassicBehaviors.TryGetValue(_objectId, out var rootState)) {
             _log.Error($"Behavior not found for '{_objectId}'");
@@ -53,19 +54,24 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
         if (_currentState == null)
             return;
 
+        // Scripts may add entities, which can relocate this component. Don't use 'this' after running them
         var view = new EntityView(World, Id);
-        _currentState.Exit(ref view, ref time);
+        var oldState = _currentState;
+        var rootState = _rootState;
+        var objectId = _objectId;
+        oldState.Exit(ref view, ref time);
 
-        if (_rootState.States.TryGetValue(targetState, out var newState)) {
-            _currentState.ExitInactiveParent(ref view, time,
+        if (rootState.States.TryGetValue(targetState, out var newState)) {
+            oldState.ExitInactiveParent(ref view, time,
                 newState); // Calls parent's Exit method if it's not parent of the new State
 
-            _currentState = newState.GetDeepState();
-            _currentState.Enter(ref view);
+            newState = newState.GetDeepState();
+            view.Behavior._currentState = newState;
+            newState.Enter(ref view);
         }
         else {
-            _log.Error($"{_objectId}: State {targetState} not found.");
-            _currentState = null;
+            _log.Error($"{objectId}: State {targetState} not found.");
+            view.Behavior._currentState = null;
         }
     }
 
@@ -76,7 +82,7 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
         var view = new EntityView(World, Id);
         var targetState = _currentState.Tick(ref view, ref time);
         if (targetState != null)
-            TransitionTo(targetState, ref time);
+            view.Behavior.TransitionTo(targetState, ref time); // Scripts may have relocated this component
     }
 
     public void Dispose() {

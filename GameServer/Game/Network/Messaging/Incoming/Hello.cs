@@ -107,7 +107,7 @@ public record Hello : IIncomingPacket {
             // world.LoadJsonMap(MapJSON, world.DisplayName);
             // RealmManager.AddWorld(world);
         }
-        else if (world == null) {
+        else if (world == null || world.Deleted) {
             user.SendFailure(Failure.DEFAULT, $"Invalid target world: {GameId}");
             return;
         }

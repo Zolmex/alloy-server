@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using Common.Database.Models;
@@ -16,9 +17,11 @@ namespace GameServer.Game;
 public class RealmManager {
     private static readonly Logger _log = new(typeof(RealmManager));
 
-    public static ImmutableDictionary<int, World> Worlds = ImmutableDictionary.Create<int, World>();
-    public static ImmutableDictionary<int, User> Users = ImmutableDictionary.Create<int, User>();
-    public static ImmutableDictionary<int, Account> Accounts = ImmutableDictionary.Create<int, Account>();
+    // Enumerate these directly in hot paths: it's lock-free and tolerates changes, while Values and Count lock and
+    // Values allocates a copy
+    public static readonly ConcurrentDictionary<int, World> Worlds = new();
+    public static readonly ConcurrentDictionary<int, User> Users = new();
+    public static readonly ConcurrentDictionary<int, Account> Accounts = new();
     public static ImmutableList<string> ActiveRealms = ImmutableList.Create<string>();
 
     private static int _nextWorldId;
@@ -31,18 +34,19 @@ public class RealmManager {
 
     public static void AddWorld(World world) {
         world.Id = world.Id == 0 ? GetNextWorldId() : world.Id;
-        Worlds = Worlds.Add(world.Id, world);
+        if (Worlds.GetOrAdd(world.Id, world) != world) // Adding the same world again is fine, portals do it
+            throw new ArgumentException($"A different world with id {world.Id} already exists");
     }
 
     public static void UserConnected(User user) {
-        Users = Users.Add(user.Id, user);
+        Users[user.Id] = user;
         SendServerProjectiles(user);
         user.StartNetwork();
         _log.Debug($"User {user.Id} connected from {user.Network.IP}");
     }
     
     public static void UserDisconnected(User user) {
-        Users = Users.Remove(user.Id);
+        Users.TryRemove(user.Id, out _);
     }
 
     public static int GetNextWorldId() {
@@ -61,18 +65,25 @@ public class RealmManager {
         if (!success)
             return false;
 
-        await Task.Run(() => {
-            foreach (var world in Worlds) {
-                foreach (var behavior in world.Value.EntityBehaviors) {
-                    behavior.Load();
-                }
+        // Components can only be touched by the game thread
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        GameLogic.Enqueue(() => {
+            try {
+                foreach (var (_, world) in Worlds)
+                    foreach (ref var behavior in world.EntityBehaviors)
+                        behavior.Load();
+                tcs.SetResult();
+            }
+            catch (Exception ex) {
+                tcs.SetException(ex);
             }
         });
+        await tcs.Task;
         return true;
     }
 
     public static void BroadcastAll(Action<User> act) {
-        foreach (var user in Users.Values)
+        foreach (var (_, user) in Users)
             act(user);
     }
     

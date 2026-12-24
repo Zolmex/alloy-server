@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Linq.Expressions;
 using System.Net.Sockets;
 using System.Threading;
@@ -21,11 +20,7 @@ public class NetworkHandler {
     public Socket Socket { get; private set; }
 
     // Shared by all connections: reflection scan and expression compilation only happen once
-    private static readonly Dictionary<PacketId, Func<IIncomingPacket>> _packetFactory =
-        PacketLib.LoadIncoming()
-            .ToDictionary(kvp => kvp.Key, kvp =>
-                Expression.Lambda<Func<IIncomingPacket>>(
-                    Expression.New(kvp.Value)).Compile());
+    private static readonly Dictionary<PacketId, Func<IIncomingPacket>> _packetFactory = CreatePacketFactory();
 
     private readonly ConcurrentQueue<IIncomingPacket> _pendingReceive = [];
 
@@ -50,6 +45,20 @@ public class NetworkHandler {
 
         _receiveSAEA = new SocketAsyncEventArgs();
         _receiveSAEA.Completed += ProcessReceive;
+    }
+
+    private static Dictionary<PacketId, Func<IIncomingPacket>> CreatePacketFactory() {
+        var ret = new Dictionary<PacketId, Func<IIncomingPacket>>();
+        foreach (var (pktId, type) in PacketLib.LoadIncoming()) {
+            if (type.GetConstructor(Type.EmptyTypes) == null) {
+                _log.Error($"Packet {pktId} ({type.Name}) has no parameterless constructor, it will be ignored");
+                continue;
+            }
+
+            ret[pktId] = Expression.Lambda<Func<IIncomingPacket>>(Expression.New(type)).Compile();
+        }
+
+        return ret;
     }
 
     // Reset this instance's values for a possible future connection

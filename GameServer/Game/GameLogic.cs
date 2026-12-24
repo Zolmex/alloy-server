@@ -54,17 +54,17 @@ public class GameLogic {
         while (_pendingActions.TryDequeue(out var act))
             act();
         
-        foreach (var world in RealmManager.Worlds.Values)
+        foreach (var (_, world) in RealmManager.Worlds)
             world.Update();
         
-        foreach (var user in RealmManager.Users.Values) {
+        foreach (var (_, user) in RealmManager.Users) {
             user.Network.HandleIncomingPackets();
             user.Network.SendSocketData();
         }
     }
     
     private static void TickWorlds(ref RealmTime time) {
-        foreach (var world in RealmManager.Worlds.Values)
+        foreach (var (_, world) in RealmManager.Worlds)
             world.Tick(ref time);
     }
 }

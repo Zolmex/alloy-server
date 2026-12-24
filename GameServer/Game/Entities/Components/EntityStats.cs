@@ -95,6 +95,12 @@ public struct EntityStats : IEntityIdentifiable, IDisposable {
     }
     
     public void Move(float newX, float newY) {
+        if (Id == EntityId.Null) // The entity doesn't exist anymore
+            return;
+
+        if (newX != Pos.X || newY != Pos.Y)
+            _world.Map.EntityMoved(Id, newX, newY);
+
         Pos = new WorldPosData(newX, newY);
         PositionUpdate = true;
         if (!_spawnSet) {
