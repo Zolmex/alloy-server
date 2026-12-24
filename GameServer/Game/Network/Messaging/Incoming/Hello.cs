@@ -120,11 +120,10 @@ public record Hello : IIncomingPacket {
             world.Map.Data.Height,
             world.Config.Name,
             world.DisplayName,
+            world.Config.Difficulty,
             seed,
             world.Config.Background,
-            world.Config.ShowDisplays,
             world.Config.AllowTeleport,
-            world.Music,
-            world.Config.Difficulty));
+            world.Config.ShowDisplays));
     }
 }
