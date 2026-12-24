@@ -18,14 +18,20 @@ public class GameLogic {
         
         var lagMs = (int)(mspt * 1.5);
         var sw = Stopwatch.StartNew();
+        var lastTickMs = 0L;
         while (true) {
             Update();
-            
-            if (sw.ElapsedMilliseconds < mspt)
-                continue;
 
-            WorldTime.ElapsedMsDelta = (int)sw.ElapsedMilliseconds;
-            WorldTime.TotalElapsedMs += sw.ElapsedMilliseconds;
+            var now = sw.ElapsedMilliseconds;
+            var elapsed = now - lastTickMs;
+            if (elapsed < mspt) {
+                Thread.Sleep(1); // Yield the core, but keep polling network I/O between ticks
+                continue;
+            }
+
+            lastTickMs = now; // Never restart the stopwatch, so no time is lost between ticks
+            WorldTime.ElapsedMsDelta = (int)elapsed;
+            WorldTime.TotalElapsedMs += elapsed;
             WorldTime.TickCountDecimal += WorldTime.ElapsedMsDelta / (float)mspt;
             if (WorldTime.TickCountDecimal > 1) {
                 var ticks = (int)WorldTime.TickCountDecimal;
@@ -35,8 +41,6 @@ public class GameLogic {
 
             if (WorldTime.ElapsedMsDelta >= lagMs)
                 _log.Warn($"LAGGED | MsPT: {mspt} Elapsed: {WorldTime.ElapsedMsDelta}");
-
-            sw.Restart();
 
             TickWorlds(ref WorldTime);
         }

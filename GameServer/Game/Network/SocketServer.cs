@@ -1,5 +1,6 @@
 ﻿#region
 
+using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
@@ -31,72 +32,86 @@ public static class SocketServer {
     }
 
     private static void StartAccept() {
-        var args = new SocketAsyncEventArgs();
+        var args = new SocketAsyncEventArgs(); // Reused for every connection
         args.Completed += ProcessAccept;
-
-        try {
-            // Socket async methods return false when they complete synchronously, meaning that the Completed
-            // event won't be invoked, so we have to manually call the callback ourselves
-            if (!_socket.AcceptAsync(args))
-                ProcessAccept(null, args);
-        }
-        catch { }
+        AcceptLoop(args);
     }
 
     private static void ProcessAccept(object sender, SocketAsyncEventArgs args) {
-        if (args.SocketError != SocketError.Success) // If error, recycle and continue
-        {
-            args.Dispose();
-            StartAccept();
-            return;
-        }
+        HandleAccept(args);
+        AcceptLoop(args);
+    }
 
+    private static void AcceptLoop(SocketAsyncEventArgs args) {
+        try {
+            while (true) {
+                args.AcceptSocket = null;
+
+                // Socket async methods return false when they complete synchronously, meaning that the Completed
+                // event won't be invoked, so we have to handle the result ourselves
+                if (_socket.AcceptAsync(args))
+                    return;
+
+                HandleAccept(args);
+            }
+        }
+        catch (Exception ex) {
+            _log.Error($"Stopped accepting connections: {ex}");
+            args.Dispose();
+        }
+    }
+
+    // Runs on a network thread, so it must not touch any server state
+    private static void HandleAccept(SocketAsyncEventArgs args) {
         var skt = args.AcceptSocket;
-        var ip = ((IPEndPoint)skt.RemoteEndPoint).Address.ToString();
-
-        var maxClientsReached = false;
-        var ipConnected = _ips.TryGetValue(ip, out var clientCount);
-        if (ipConnected && clientCount >= GameServerConfig.Config.MaxClientsPerIP)
-            maxClientsReached = true;
-
-        if (ip == null || maxClientsReached) {
-            args.Dispose();
-            StartAccept();
+        if (args.SocketError != SocketError.Success) {
+            skt?.Dispose();
             return;
         }
 
-        if (ipConnected)
-            _ips[ip] += 1;
-        else
-            _ips.TryAdd(ip, 1);
+        string ip = null;
+        try {
+            ip = (skt.RemoteEndPoint as IPEndPoint)?.Address.ToString();
+            skt.NoDelay = true;
+        }
+        catch (SocketException) { // The client is already gone
+            ip = null;
+        }
+
+        if (ip == null) {
+            skt.Dispose();
+            return;
+        }
+
+        GameLogic.Enqueue(() => Register(skt, ip));
+    }
+
+    // Game thread only, as are _ips, _userFactory and RealmManager.Users
+    private static void Register(Socket skt, string ip) {
+        _ips.TryGetValue(ip, out var clientCount);
+        if (clientCount >= GameServerConfig.Config.MaxClientsPerIP) {
+            skt.Dispose();
+            return;
+        }
 
         var user = _userFactory.Pop(); // Give the connection a NetClient instance to communicate with
-        if (user == null) {
-            args.Dispose();
-            StartAccept();
+        if (user == null) { // Server is full
+            skt.Dispose();
             return;
         }
 
+        _ips[ip] = clientCount + 1;
         user.Setup(ip, skt);
-
         RealmManager.UserConnected(user);
-
-        // Recycle the SAEA object
-        args.Dispose();
-        StartAccept();
     }
 
     public static void DisconnectUser(User user) {
-        // Terminate connection with the Socket
-        try {
-            user.Network.Socket.Shutdown(SocketShutdown.Both);
-            user.Network.Socket.Close();
-
+        // RecycleUser is called once no I/O callback can touch this instance
+        if (user.Network.Close() && --_ips[user.Network.IP] == 0)
             _ips.Remove(user.Network.IP);
-        }
-        catch { }
+    }
 
-        // Recycle client instance
+    public static void RecycleUser(User user) {
         user.Reset();
 
         _userFactory.Push(user);

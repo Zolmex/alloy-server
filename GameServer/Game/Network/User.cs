@@ -73,6 +73,9 @@ public class User : IIdentifiable {
     
     public void Load(Character chr, World world) {
         GameLogic.Enqueue(() => {
+            if (State == ConnectionState.Disconnected) // Don't revive a dropped connection
+                return;
+
             State = ConnectionState.Ready;
             
             GameInfo.Load(chr, world);
@@ -108,7 +111,7 @@ public class User : IIdentifiable {
     }
     
     public void ReconnectTo(World world) {
-        if (world == null || world.Deleted)
+        if (State == ConnectionState.Disconnected || world == null || world.Deleted)
             return;
 
         State = ConnectionState.Reconnecting;
@@ -119,12 +122,11 @@ public class User : IIdentifiable {
     }
 
     public void Disconnect(string message = null, DisconnectReason reason = DisconnectReason.Unknown) {
-        if (State == ConnectionState.Disconnected)
+        // Atomic, so only one of the game and network threads gets to disconnect
+        if (Interlocked.Exchange(ref State, ConnectionState.Disconnected) == ConnectionState.Disconnected)
             return;
 
         _log.Debug($"Disconnecting user {Id} ({message}) (Reason:{reason})");
-
-        State = ConnectionState.Disconnected;
 
         GameLogic.Enqueue(FinishDisconnect);
     }
