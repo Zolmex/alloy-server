@@ -1,4 +1,6 @@
-﻿using System.Reflection;
+using Common.Database.Models;
+using GameServer.Game.Entities.Systems;
+using System.Reflection;
 using Common.Utilities;
 using GameServer.Game.Entities.Extensions;
 using GameServer.Game.Network;
@@ -37,19 +39,48 @@ public static class CommandManager {
             return;
         }
 
-        if (cmd.PermissionLevel == CommandPermissionLevel.Admin && (!user.GameInfo.Account.IsAdmin ||
-                                                                            (int)cmd.PermissionLevel >
-                                                                            user.GameInfo.Account.Rank)) {
+        if (!IsAuthorized(user.GameInfo.Account, cmd.PermissionLevel)) {
             user.SendError("You're not authorized to use this command.");
             return;
         }
 
-        cmd.ExecuteAsync(user, args);
+        _ = RunAsync(cmd, user, name, args);
     }
 
-    public static IEnumerable<string> GetCommandList(int accRank) {
+    private static async Task RunAsync(Command cmd, User user, string name, string args) {
+        try {
+            await cmd.ExecuteAsync(user, args ?? "");
+        }
+        catch (Exception ex) {
+            _log.Error($"Command {name} failed: {ex}");
+            user.SendError("Command failed.");
+        }
+    }
+
+    public static bool IsAuthorized(Account acc, CommandPermissionLevel level) {
+        return acc.IsAdmin || acc.Rank >= (int)level;
+    }
+
+    // Resolves who a command is for: self, nearby, all (this world) or server
+    public static List<User> GetTargets(User user, string selector) {
+        var world = user.GameInfo.World;
+        if (IsAuthorized(user.GameInfo.Account, CommandPermissionLevel.Moderator))
+            switch (selector) {
+                case "nearby":
+                    return world.Map.GetUsersWithin(world.EntityStats.Get(user.GameInfo.PlayerId).Pos,
+                        PlayerSightManager.SIGHT_RADIUS_SQR).ToList();
+                case "all":
+                    return world.Users.Values.ToList();
+                case "server" when IsAuthorized(user.GameInfo.Account, CommandPermissionLevel.Admin):
+                    return RealmManager.Users.Values.Where(i => i.GameInfo.State == GameState.Playing).ToList();
+            }
+
+        return [user];
+    }
+
+    public static IEnumerable<string> GetCommandList(Account acc) {
         foreach (var kvp in _commands) {
-            if (kvp.Value.PermissionLevel > (CommandPermissionLevel)accRank)
+            if (!IsAuthorized(acc, kvp.Value.PermissionLevel))
                 continue;
             yield return kvp.Key;
         }

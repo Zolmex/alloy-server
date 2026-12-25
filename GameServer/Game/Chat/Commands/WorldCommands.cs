@@ -1,0 +1,160 @@
+using Common;
+using Common.Resources.World;
+using Common.Structs;
+using Common.Utilities;
+using Common.Utilities.Collections;
+using GameServer.Game.Entities.Extensions;
+using GameServer.Game.Network;
+using GameServer.Game.Worlds;
+using GameServer.Game.Worlds.Logic;
+
+namespace GameServer.Game.Chat.Commands;
+
+[Command("realm", CommandPermissionLevel.Player)]
+public class RealmCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        var realm = RealmManager.GetOpenRealms().ToArray().RandomElement();
+        if (realm == null)
+            user.SendError("No realms available");
+        else if (user.GameInfo.World is Realm)
+            user.SendError("You're already in a realm.");
+        else
+            user.ReconnectTo(realm);
+    }
+}
+
+[Command("vault", CommandPermissionLevel.Player)]
+public class VaultCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        if (user.GameInfo.World is Vault)
+            user.SendError("You're already in your vault.");
+        else
+            user.ReconnectTo(Vault.GetInstance(user));
+    }
+}
+
+[Command("reloadvault", CommandPermissionLevel.Player)]
+public class ReloadVaultCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        Vault.Reload(user);
+    }
+}
+
+[Command("glands", CommandPermissionLevel.Player)]
+public class GodlandsCommand : Command {
+    private static readonly WorldPosData[] _positions = [new(1512, 1048), new(983, 985), new(808, 992)]; // One per map
+
+    public override async Task ExecuteAsync(User user, string args) {
+        if (user.GameInfo.World is not Realm realm || realm.MapId >= _positions.Length)
+            return;
+
+        if (!user.TeleportTo(_positions[realm.MapId]))
+            user.SendError($"Wait {user.GetTeleportCooldown() / 1000 + 1} seconds");
+    }
+}
+
+[Command("gotoEvent", CommandPermissionLevel.Creative)]
+public class GotoEventCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        if (user.GameInfo.World is not Realm realm) {
+            user.SendError("You can only use this command in the realm");
+            return;
+        }
+
+        ref var stats = ref realm.EntityStats.Get(realm.Oryx.ActiveEvent);
+        if (stats.Id == EntityId.Null) {
+            user.SendError("There is no event alive at the moment.");
+            return;
+        }
+
+        foreach (var target in CommandManager.GetTargets(user, args))
+            if (target.GameInfo.World == realm)
+                target.TeleportTo(stats.Pos, true);
+    }
+}
+
+[Command("recon", CommandPermissionLevel.Creative)]
+public class ReconnectCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        var words = args.Split(' ', 2);
+        if (words.Length < 2) {
+            user.SendHelp("Usage: /recon (self/nearby/all/server) (world name or id)");
+            return;
+        }
+
+        World world;
+        if (int.TryParse(words[1], out var worldId))
+            RealmManager.Worlds.TryGetValue(worldId, out world);
+        else
+            world = RealmManager.Worlds.Values.FirstOrDefault(i => i.DisplayName.EqualsIgnoreCase(words[1])) ??
+                    CreateWorld(words[1], user);
+
+        if (world == null || world.Deleted) {
+            user.SendError($"World {words[1]} not found.");
+            return;
+        }
+
+        foreach (var target in CommandManager.GetTargets(user, words[0]))
+            if (world.CanEnter(target.GameInfo.Account))
+                target.ReconnectTo(world);
+    }
+
+    private static World CreateWorld(string name, User user) {
+        if (!WorldLibrary.WorldConfigs.TryGetValue(name, out var config) || config.Name is "Realm" or "Test")
+            return null;
+        return RealmManager.GetWorld(config, user);
+    }
+}
+
+[Command("setpiece", CommandPermissionLevel.Creative)]
+public class SetpieceCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        var world = user.GameInfo.World;
+        if (world is not TestWorld &&
+            !CommandManager.IsAuthorized(user.GameInfo.Account, CommandPermissionLevel.Moderator)) {
+            user.SendError("Can only use this command in a test world.");
+            return;
+        }
+
+        var words = args.Split(' ');
+        var mapIndex = 0;
+        if (words[0].Length == 0 || (words.Length > 1 && !int.TryParse(words[1], out mapIndex))) {
+            user.SendHelp("Usage: /setpiece (setpiece name) (map index, default 0)");
+            return;
+        }
+
+        if (!WorldLibrary.MapDatas.TryGetValue(words[0], out var maps) || maps == null || mapIndex < 0 ||
+            mapIndex >= maps.Length) {
+            user.SendError($"Invalid setpiece: {args}");
+            return;
+        }
+
+        var pos = world.EntityStats.Get(user.GameInfo.PlayerId).Pos;
+        world.Map.SpawnSetPiece(words[0], (int)pos.X, (int)pos.Y, mapIndex, true);
+    }
+}
+
+[Command("closerealm", CommandPermissionLevel.Moderator)]
+public class CloseRealmCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        if (user.GameInfo.World is not Realm realm) {
+            user.SendError("This command can only be executed in a realm!");
+            return;
+        }
+
+        realm.Oryx.Close();
+        user.SendInfo("Realm closed!");
+    }
+}
+
+[Command("chunk", CommandPermissionLevel.Developer)]
+public class ChunkCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        var world = user.GameInfo.World;
+        var pos = world.EntityStats.Get(user.GameInfo.PlayerId).Pos;
+        var chunk = world.Map.GetChunk((int)pos.X, (int)pos.Y);
+        var players = chunk.Entities.Count(world.Users.ContainsKey);
+        user.SendInfo($"CX: {(int)pos.X / Chunk.CHUNK_SIZE}; CY: {(int)pos.Y / Chunk.CHUNK_SIZE}; " +
+                      $"Players: {players}; Entities: {chunk.Entities.Count}");
+    }
+}

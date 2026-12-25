@@ -1,19 +1,14 @@
-using System;
-using System.Collections.Generic;
-using System.Drawing.Imaging;
-using System.Linq;
 using Common;
 using Common.Database;
+using Common.Database.Models;
 using Common.Utilities;
 using Common.Utilities.Collections;
-using GameServer.Game.Entities;
 using GameServer.Game.Entities.Extensions;
 using GameServer.Game.Network;
-using GameServer.Game.Worlds.Logic;
 
 namespace GameServer.Game.Chat.Commands;
 
-[Command("find", CommandPermissionLevel.Moderator)]
+[Command("find", CommandPermissionLevel.Moderator, "findPlayer")]
 public class FindPlayerCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
         if (string.IsNullOrEmpty(args)) {
@@ -22,97 +17,100 @@ public class FindPlayerCommand : Command {
         }
 
         // Find locally first
-        var target = RealmManager.Users.Values.FirstOrDefault(c => c.GameInfo.Account.Name == args)?.GameInfo.Data;
+        var localUser = RealmManager.FindUser(args);
+        var target = localUser is { GameInfo.State: GameState.Playing }
+            ? localUser.GameInfo.Data
+            : await Program.AccountServerRpc.GetUserInfo(args, -1);
         if (target == null) {
-            target = await Program.AccountServerRpc.GetUserInfo(args, -1);
-            if (target == null) {
-                user.SendError($"Player {args} not found.");
-                return;
-            }
+            user.SendError($"Player {args} not found.");
+            return;
         }
 
         user.SendInfo($"Player {args} is in {target?.WorldName}({target?.WorldId}) at {target?.Position}");
     }
 }
 
-// [Command("effAll", CommandPermissionLevel.Moderator)] // TODO: fix
-// public class EffAllCommand : Command {
-//     public override async Task ExecuteAsync(User user, string args) {
-//         if (!Enum.TryParse<ConditionEffectIndex>(args, out var eff)) {
-//             user.SendError($"Invalid effect: {args}");
-//             return;
-//         }
-//
-//         player.World.BroadcastAll(plr => {
-//             if (plr.HasConditionEffect(eff))
-//                 plr.RemoveConditionEffect(eff);
-//             else
-//                 plr.ApplyConditionEffect(eff, -1);
-//         });
-//     }
-// }
+[Command("effAll", CommandPermissionLevel.Moderator)]
+public class EffAllCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        if (!Enum.TryParse<ConditionEffectIndex>(args, true, out var eff) || !Enum.IsDefined(eff)) {
+            user.SendError($"Invalid effect: {args}");
+            return;
+        }
 
-// [Command("kill", CommandPermissionLevel.Moderator)]
-// public class KillCommand : Command {
-//     public override async Task ExecuteAsync(User user, string args) {
-//         var entities = player.World.GetEnemiesByName(args, player.Position.X, player.Position.Y, 32f);
-//         var entityCount = entities.Count();
-//         foreach (var entity in entities)
-//             entity.Death(player.Name);
-//         var pluralCharacter = entityCount > 1 ? "s" : "";
-//         if (entityCount > 0)
-//             user.SendInfo($"You just killed {entityCount} {args}{pluralCharacter}. How could you?");
-//     }
-// }
-//
-// [Command("ban", CommandPermissionLevel.Moderator)]
-// public class BanCommand : Command {
-//     public override async Task ExecuteAsync(User user, string args) {
-//         if (string.IsNullOrEmpty(args)) {
-//             user.SendError("Usage: /ban {player} \"{reason}\" {duration in days}");
-//             return;
-//         }
-//
-//         var reason = args.Split('\"')[1]; // Splits the args in 3, the 2nd index is the text between the " "
-//         var words = args.Replace(reason, "")
-//             .Split(' '); // Remove the reason because it might contain spaces, and find the other arguments
-//         var targetName = words[0];
-//         var durationInDays = int.Parse(words[2]);
-//
-//         var result = DbClient.BanAccountAsync(targetName, reason, DateTime.Now + TimeSpan.FromDays(durationInDays),
-//             player.AccountId).Result;
-//         var success = result.Success;
-//         var error = result.Error;
-//         if (success) {
-//             user.SendInfo($"Player {targetName} successfully banned.");
-//             RealmManager.TryDisconnectUserByName(targetName);
-//         }
-//         else {
-//             user.SendError(error);
-//         }
-//     }
-// }
-//
-// [Command("unban", CommandPermissionLevel.Moderator)]
-// public class UnbanCommand : Command {
-//     public override async Task ExecuteAsync(User user, string args) {
-//         if (string.IsNullOrEmpty(args)) {
-//             user.SendError("Usage: /unban {player}");
-//             return;
-//         }
-//
-//         var unban = DbClient.UnbanAccountAsync(args).Result;
-//         var success = unban.Success;
-//         var error = unban.Error;
-//         if (success) {
-//             user.SendInfo($"Player {args} successfully unbanned.");
-//             RealmManager.TryDisconnectUserByName(args);
-//         }
-//         else {
-//             user.SendError(error);
-//         }
-//     }
-// }
+        foreach (var target in user.GameInfo.World.Users.Values)
+            EffCommand.Toggle(target, eff);
+    }
+}
+
+[Command("godAll", CommandPermissionLevel.Moderator)]
+public class GodAllCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        foreach (var target in user.GameInfo.World.Users.Values)
+            EffCommand.Toggle(target, ConditionEffectIndex.Invincible);
+    }
+}
+
+[Command("kill", CommandPermissionLevel.Moderator)]
+public class KillCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        var world = user.GameInfo.World;
+        var playerId = user.GameInfo.PlayerId;
+        var count = 0;
+        foreach (var id in world.Map.GetEntitiesByName(world.EntityStats.Get(playerId).Pos, args, 32f * 32f)) {
+            ref var combat = ref world.EntityCombat.Get(id);
+            if (combat.Id == EntityId.Null || world.Users.ContainsKey(id))
+                continue;
+
+            combat.Damage(playerId, world.EntityStats.Get(id).GetInt(StatType.HP), user.GameInfo.Account.Id);
+            count++;
+        }
+
+        if (count > 0)
+            user.SendInfo($"You just killed {count} {args}{(count > 1 ? "s" : "")}. How could you?");
+    }
+}
+
+[Command("ban", CommandPermissionLevel.Moderator)]
+public class BanCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        // Quotes separate the reason from the rest, it might contain spaces
+        var parts = args.Split('"');
+        var name = parts[0].Trim();
+        var days = 0;
+        if (parts.Length != 3 || name.Length == 0 ||
+            (parts[2].Trim().Length > 0 && (!int.TryParse(parts[2], out days) || days <= 0))) {
+            user.SendError("Usage: /ban {player} \"{reason}\" {duration in days, permanent if missing}");
+            return;
+        }
+
+        var acc = ModerationUtils.FindTarget(user, name);
+        if (acc == null)
+            return;
+
+        await DbClient.BanAccountAsync(acc, user.GameInfo.Account.Id, parts[1],
+            days == 0 ? null : TimeSpan.FromDays(days));
+        RealmManager.FindUser(acc.Id)?.Disconnect("Account banned");
+        user.SendInfo($"Player {name} successfully banned.");
+    }
+}
+
+[Command("unban", CommandPermissionLevel.Moderator)]
+public class UnbanCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        if (string.IsNullOrEmpty(args)) {
+            user.SendError("Usage: /unban {player}");
+            return;
+        }
+
+        var acc = ModerationUtils.FindTarget(user, args);
+        if (acc == null)
+            return;
+
+        await DbClient.UnbanAccountAsync(acc);
+        user.SendInfo($"Player {args} successfully unbanned.");
+    }
+}
 
 [Command("kick", CommandPermissionLevel.Moderator)]
 public class KickCommand : Command {
@@ -122,119 +120,88 @@ public class KickCommand : Command {
             return;
         }
 
-        var target = RealmManager.Users.Values.FirstOrDefault(c => c.GameInfo.Account.Name == args);
+        var target = RealmManager.FindUser(args);
         if (target == null) {
             user.SendError($"Player {args} could not be found.");
             return;
         }
-        
-        target.Disconnect();
+
+        target.Disconnect("Kicked");
         user.SendInfo($"Player {args} successfully disconnected.");
     }
 }
 
-// [Command("mute", CommandPermissionLevel.Moderator)] // TODO: fix
-// public class MuteCommand : Command {
-//     public override async Task ExecuteAsync(User user, string args) {
-//         if (string.IsNullOrEmpty(args)) {
-//             user.SendError("Usage: /mute {player}");
-//             return;
-//         }
-//
-//         var mute = DbClient.MuteAccountAsync(args).Result;
-//         var success = mute.Item1;
-//         var error = mute.Item2;
-//         if (success)
-//             user.SendInfo($"Player {args} successfully muted.");
-//         else
-//             user.SendError(error);
-//     }
-// }
-//
-// [Command("unmute", CommandPermissionLevel.Moderator)]
-// public class UnmuteCommand : Command {
-//     public override async Task ExecuteAsync(User user, string args) {
-//         if (string.IsNullOrEmpty(args)) {
-//             user.SendError("Usage: /unmute {player}");
-//             return;
-//         }
-//
-//         var unmute = DbClient.UnmuteAccountAsync(args).Result;
-//         var success = unmute.Item1;
-//         var error = unmute.Item2;
-//         if (success)
-//             user.SendInfo($"Player {args} successfully unmuted.");
-//         else
-//             user.SendError(error);
-//     }
-// }
+[Command("mute", CommandPermissionLevel.Moderator)]
+public class MuteCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        if (string.IsNullOrEmpty(args)) {
+            user.SendError("Usage: /mute {player}");
+            return;
+        }
 
-// [Command("summon", CommandPermissionLevel.Moderator)]
-// public class SummonCommand : Command {
-//     public override async Task ExecuteAsync(User user, string args) {
-//         if (string.IsNullOrEmpty(args)) {
-//             user.SendHelp("Usage: /summon (player name or all)");
-//             return;
-//         }
-//
-//         var targets = new List<EntityId>();
-//         foreach (ref var en in user.GameInfo.World.Entities) {
-//             if (en.Type != EntityType.Player)
-//                 continue;
-//
-//             ref var stats = ref user.GameInfo.World.EntityStats.Get(en.Id);
-//             if (args == "all" || stats.GetString(StatType.Name).ToLower() == args.ToLower()) {
-//                 targets.Add(en.Id);
-//
-//                 if (args != "all")
-//                     break;
-//             }
-//         }
-//
-//         if (targets.Count == 0)
-//             return;
-//
-//         foreach (var target in targets) {
-//             ref var plrStats = ref user.GameInfo.World.EntityStats.Get(target);
-//             plrStats.TeleportTo(user.GameInfo.Player.);
-//         }
-//     }
-// }
+        var acc = ModerationUtils.FindTarget(user, args);
+        if (acc == null)
+            return;
 
-// [Command("closerealm", CommandPermissionLevel.Moderator)]
-// public class CloseRealmCommand : Command {
-//     public override async Task ExecuteAsync(User user, string args) {
-//         var world = player.World;
-//         if (world == null)
-//             return;
-//
-//         var isRealm = world is Realm;
-//         if (!isRealm) {
-//             user.SendError("This command can only be executed in a realm!");
-//             return;
-//         }
-//
-//         var realm = world as Realm;
-//         realm.CloseRealm();
-//         user.SendInfo("Realm closed!");
-//     }
-// }
-//
-// [Command("godAll", CommandPermissionLevel.Moderator)]
-// public class GodAllCommand : Command {
-//     public override async Task ExecuteAsync(User user, string args) {
-//         player.World.BroadcastAll(plr => {
-//             if (plr.HasConditionEffect(ConditionEffectIndex.Invincible))
-//                 plr.RemoveConditionEffect(ConditionEffectIndex.Invincible);
-//             else
-//                 plr.ApplyConditionEffect(ConditionEffectIndex.Invincible, -1);
-//         });
-//     }
-// }
+        await DbClient.MuteAccountAsync(acc, user.GameInfo.Account.Id, null);
+        user.SendInfo($"Player {args} successfully muted.");
+    }
+}
+
+[Command("unmute", CommandPermissionLevel.Moderator)]
+public class UnmuteCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        if (string.IsNullOrEmpty(args)) {
+            user.SendError("Usage: /unmute {player}");
+            return;
+        }
+
+        var acc = ModerationUtils.FindTarget(user, args);
+        if (acc == null)
+            return;
+
+        await DbClient.UnmuteAccountAsync(acc);
+        user.SendInfo($"Player {args} successfully unmuted.");
+    }
+}
+
+[Command("summon", CommandPermissionLevel.Moderator)]
+public class SummonCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        if (string.IsNullOrEmpty(args)) {
+            user.SendHelp("Usage: /summon (player name or all)");
+            return;
+        }
+
+        var world = user.GameInfo.World;
+        var pos = world.EntityStats.Get(user.GameInfo.PlayerId).Pos;
+        foreach (var target in world.Users.Values)
+            if (target != user && (args == "all" || target.GameInfo.Account.Name.EqualsIgnoreCase(args)))
+                target.TeleportTo(pos, true);
+    }
+}
 
 [Command("announce", CommandPermissionLevel.Moderator)]
 public class AnnounceCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
         ChatManager.Announce(args);
+    }
+}
+
+public static class ModerationUtils {
+    // The account in use if the player is online, otherwise the one in the database
+    public static Account FindTarget(User moderator, string name) {
+        var acc = RealmManager.FindUser(name)?.GameInfo.Account ?? DbClient.GetAccount(name);
+        if (acc == null) {
+            moderator.SendError($"Player {name} could not be found.");
+            return null;
+        }
+
+        if (acc.Rank >= moderator.GameInfo.Account.Rank && !moderator.GameInfo.Account.IsAdmin) {
+            moderator.SendError("You can't do that to someone of your rank or higher.");
+            return null;
+        }
+
+        return acc;
     }
 }
