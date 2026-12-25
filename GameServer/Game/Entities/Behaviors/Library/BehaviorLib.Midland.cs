@@ -1,6 +1,7 @@
-﻿using Common;
+using Common;
 using Common.Projectiles.ProjectilePaths;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -9,10 +10,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Fire Sprite")]
     public static State FireSprite =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(5, ItemType.Weapon, 0.02),
-            //     new ItemLoot("Magic Potion", 0.05f)
-            // ),
+            new LootDrop(
+                // new TierLoot(5, ItemType.Weapon, 0.02),
+                new ItemLoot("Magic Potion", 0.05f)
+            ),
             new State("0",
                 new Spawn("Fire Sprite", maxSpawnsPerReset: 2, maxDensity: 2, cooldownMs: 60000),
                 new Shoot(path: new LinePath(5f), targeted: true, projName: "Red Fire", damage: 17,
@@ -24,10 +25,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Ice Sprite")]
     public static State IceSprite =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(2, ItemType.Ability, 0.04),
-            //     new ItemLoot("Magic Potion", 0.05f)
-            // ),
+            new LootDrop(
+                // new TierLoot(2, ItemType.Ability, 0.04),
+                new ItemLoot("Magic Potion", 0.05f)
+            ),
             new State("0",
                 new Spawn("Ice Sprite", maxSpawnsPerReset: 2, maxDensity: 2, cooldownMs: 60000),
                 new Shoot(path: new LinePath(8f), targeted: true, projName: "Ice Spinner", damage: 14,
@@ -40,10 +41,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Magic Sprite")]
     public static State MagicSprite =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(6, ItemType.Armor, 0.01),
-            //     new ItemLoot("Magic Potion", 0.05f)
-            // ),
+            new LootDrop(
+                // new TierLoot(6, ItemType.Armor, 0.01),
+                new ItemLoot("Magic Potion", 0.05f)
+            ),
             new State("0",
                 new Spawn("Magic Sprite", maxSpawnsPerReset: 2, maxDensity: 2, cooldownMs: 60000),
                 new Shoot(path: new LinePath(5f), targeted: true, projName: "Green Magic", damage: 18,
@@ -55,15 +56,15 @@ public partial class BehaviorLib {
     [CharacterBehavior("Orc King")]
     public static State OrcKing =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(4, ItemType.Weapon, 0.18f),
-            //     // new TierLoot(5, ItemType.Weapon, 0.05f),
-            //     // new TierLoot(5, ItemType.Armor, 0.21f),
-            //     // new TierLoot(6, ItemType.Armor, 0.035f),
-            //     // new TierLoot(2, ItemType.Ring, 0.07f),
-            //     // new TierLoot(2, ItemType.Ability, 0.17f),
-            //     new ItemLoot("Magic Potion", 0.03f)
-            // ),
+            new LootDrop(
+                // new TierLoot(4, ItemType.Weapon, 0.18f),
+                // new TierLoot(5, ItemType.Weapon, 0.05f),
+                // new TierLoot(5, ItemType.Armor, 0.21f),
+                // new TierLoot(6, ItemType.Armor, 0.035f),
+                // new TierLoot(2, ItemType.Ring, 0.07f),
+                // new TierLoot(2, ItemType.Ability, 0.17f),
+                new ItemLoot("Magic Potion", 0.03f)
+            ),
             new DropPortalOnDeath("Spider Den Portal", 0.1f),
             new Shoot(path: new LinePath(7f), targeted: true, projName: "Blade", damage: 27,
                 lifetimeMs: 1200, maxRadius: 3, cooldownMS: 1000, size: 120),
@@ -75,9 +76,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Orc Queen")]
     public static State OrcQueen =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.03f)
+            ),
             new Spawn("Orc Mage", maxSpawnsPerReset: 2, cooldownMs: 8000),
             new Spawn("Orc Warrior", maxSpawnsPerReset: 3, cooldownMs: 8000),
             new Protect(4.14f, "Orc King", 11, 7, 5.4f),
@@ -88,9 +89,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Orc Mage")]
     public static State OrcMage =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Magic Potion", 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Magic Potion", 0.03f)
+            ),
             new State("circle_player",
                 new Shoot(8, new LinePath(6f), targeted: true, projName: "Red Fire", damage: 17,
                     lifetimeMs: 3000, predictive: 0.3f, cooldownMS: 1000, coolDownOffset: 500),
@@ -111,9 +112,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Orc Warrior")]
     public static State OrcWarrior =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.03f)
+            ),
             new Shoot(3, new LinePath(7f), targeted: true, projName: "Blade", damage: 19,
                 lifetimeMs: 1200, predictive: 1f, cooldownMS: 500),
             new Orbit(8.21f, 2.5f, target: "Orc Queen", acquireRange: 12, speedVariance: 0.1f,
@@ -123,10 +124,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Pink Blob")]
     public static State PinkBlob =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.03f),
-            //     new ItemLoot("Magic Potion", 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.03f),
+                new ItemLoot("Magic Potion", 0.03f)
+            ),
             new Shoot(6, new LinePath(5f), targeted: true, projName: "Green Magic", damage: 10,
                 lifetimeMs: 2000, count: 3, shootAngle: 7, cooldownMS: 1000),
             new Follow(4.14f, acquireRange: 15, distFromTarget: 5),
@@ -137,11 +138,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("Gray Blob")]
     public static State GrayBlob =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.03f),
-            //     new ItemLoot("Magic Potion", 0.03f),
-            //     new ItemLoot("Magic Mushroom", 0.005f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.03f),
+                new ItemLoot("Magic Potion", 0.03f),
+                new ItemLoot("Magic Mushroom", 0.005f)
+            ),
             new State("searching",
                 new Charge(11.84f),
                 new Wander(2.94f),
@@ -171,10 +172,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Little Green Slime")]
     public static State LittleGreenSlime =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.03f),
-            //     new ItemLoot("Magic Potion", 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.03f),
+                new ItemLoot("Magic Potion", 0.03f)
+            ),
             new Shoot(6, new LinePath(7f), targeted: true, projName: "Red Fire", damage: 10,
                 lifetimeMs: 1200, cooldownMS: 1000),
             new Wander(2.94f),
@@ -184,18 +185,18 @@ public partial class BehaviorLib {
     [CharacterBehavior("Wasp Queen")]
     public static State WaspQueen =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.15f),
-            //     new ItemLoot("Magic Potion", 0.07f)
-            //     // new TierLoot(5, ItemType.Weapon, 0.14f),
-            //     // new TierLoot(6, ItemType.Weapon, 0.05f),
-            //     // new TierLoot(5, ItemType.Armor, 0.19f),
-            //     // new TierLoot(6, ItemType.Armor, 0.02f),
-            //     // new TierLoot(2, ItemType.Ring, 0.07f),
-            //     // new TierLoot(3, ItemType.Ring, 0.001f),
-            //     // new TierLoot(2, ItemType.Ability, 0.28f),
-            //     // new TierLoot(3, ItemType.Ability, 0.01f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.15f),
+                new ItemLoot("Magic Potion", 0.07f)
+                // new TierLoot(5, ItemType.Weapon, 0.14f),
+                // new TierLoot(6, ItemType.Weapon, 0.05f),
+                // new TierLoot(5, ItemType.Armor, 0.19f),
+                // new TierLoot(6, ItemType.Armor, 0.02f),
+                // new TierLoot(2, ItemType.Ring, 0.07f),
+                // new TierLoot(3, ItemType.Ring, 0.001f),
+                // new TierLoot(2, ItemType.Ability, 0.28f),
+                // new TierLoot(3, ItemType.Ability, 0.01f)
+            ),
             new Spawn("Worker Wasp", maxSpawnsPerReset: 5, cooldownMs: 3400),
             new Spawn("Warrior Wasp", maxSpawnsPerReset: 2, cooldownMs: 4400),
             new State("idle",
@@ -293,17 +294,17 @@ public partial class BehaviorLib {
     [CharacterBehavior("Swarm")]
     public static State Swarm =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.24f),
-            //     new ItemLoot("Magic Potion", 0.07f)
-            //     // new TierLoot(3, ItemType.Weapon, 0.22f),
-            //     // new TierLoot(4, ItemType.Weapon, 0.05f),
-            //     // new TierLoot(3, ItemType.Armor, 0.22f),
-            //     // new TierLoot(4, ItemType.Armor, 0.12f),
-            //     // new TierLoot(5, ItemType.Armor, 0.02f),
-            //     // new TierLoot(1, ItemType.Ring, 0.1f),
-            //     // new TierLoot(1, ItemType.Ability, 0.21f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.24f),
+                new ItemLoot("Magic Potion", 0.07f)
+                // new TierLoot(3, ItemType.Weapon, 0.22f),
+                // new TierLoot(4, ItemType.Weapon, 0.05f),
+                // new TierLoot(3, ItemType.Armor, 0.22f),
+                // new TierLoot(4, ItemType.Armor, 0.12f),
+                // new TierLoot(5, ItemType.Armor, 0.02f),
+                // new TierLoot(1, ItemType.Ring, 0.1f),
+                // new TierLoot(1, ItemType.Ability, 0.21f)
+            ),
             new State("circle",
                 new Follow(22.94f, acquireRange: 11, distFromTarget: 3.5f, cooldownMS: 5000),
                 new Orbit(11.27f, 3.5f, 12),
@@ -329,11 +330,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("Black Bat")]
     public static State BlackBat =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.01f),
-            //     new ItemLoot("Magic Potion", 0.01f)
-            //     // new TierLoot(2, ItemType.Armor, 0.01f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.01f),
+                new ItemLoot("Magic Potion", 0.01f)
+                // new TierLoot(2, ItemType.Armor, 0.01f)
+            ),
             new Charge(),
             new Wander(),
             new Shoot(1, new LinePath(10f), targeted: true, projName: "Blue Magic", damage: 25,
@@ -343,10 +344,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Red Spider")]
     public static State RedSpider =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.03f),
-            //     new ItemLoot("Magic Potion", 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.03f),
+                new ItemLoot("Magic Potion", 0.03f)
+            ),
             new Shoot(9, new LinePath(5f), targeted: true, projName: "Green Magic", damage: 25,
                 lifetimeMs: 2000, cooldownMS: 1000),
             new Wander(2.94f)
@@ -355,9 +356,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Dwarf Axebearer")]
     public static State DwarfAxebearer =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.04f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.04f)
+            ),
             new Shoot(3.4f, new LinePath(6f), targeted: true, projName: "Blade", damage: 10,
                 lifetimeMs: 600, cooldownMS: 1000, size: 80),
             new State("Default",
@@ -441,9 +442,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Dwarf Veteran")]
     public static State DwarfVeteran =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.04f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.04f)
+            ),
             new Shoot(4, new LinePath(6f), targeted: true, projName: "Blade", damage: 14,
                 lifetimeMs: 600, cooldownMS: 1000, size: 110),
             new State("Default",
@@ -470,16 +471,16 @@ public partial class BehaviorLib {
     [CharacterBehavior("Dwarf King")]
     public static State DwarfKing =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(3, ItemType.Weapon, 0.2f),
-            //     // new TierLoot(4, ItemType.Weapon, 0.12f),
-            //     // new TierLoot(3, ItemType.Armor, 0.2f),
-            //     // new TierLoot(4, ItemType.Armor, 0.15f),
-            //     // new TierLoot(5, ItemType.Armor, 0.02f),
-            //     // new TierLoot(1, ItemType.Ring, 0.11f),
-            //     // new TierLoot(1, ItemType.Ability, 0.38f),
-            //     new ItemLoot("Magic Potion", 0.03f)
-            // ),
+            new LootDrop(
+                // new TierLoot(3, ItemType.Weapon, 0.2f),
+                // new TierLoot(4, ItemType.Weapon, 0.12f),
+                // new TierLoot(3, ItemType.Armor, 0.2f),
+                // new TierLoot(4, ItemType.Armor, 0.15f),
+                // new TierLoot(5, ItemType.Armor, 0.02f),
+                // new TierLoot(1, ItemType.Ring, 0.11f),
+                // new TierLoot(1, ItemType.Ability, 0.38f),
+                new ItemLoot("Magic Potion", 0.03f)
+            ),
             new Spawn(null, maxSpawnsPerReset: 10, cooldownMs: 8000, group: "Dwarves"),
             new Shoot(4, new LinePath(6f), targeted: true, projName: "Blade", damage: 16,
                 lifetimeMs: 900, cooldownMS: 2000, size: 120),
@@ -499,16 +500,16 @@ public partial class BehaviorLib {
     [CharacterBehavior("Werelion")]
     public static State Werelion =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(4, ItemType.Weapon, 0.18f),
-            //     // new TierLoot(5, ItemType.Weapon, 0.05f),
-            //     // new TierLoot(5, ItemType.Armor, 0.24f),
-            //     // new TierLoot(6, ItemType.Armor, 0.03f),
-            //     // new TierLoot(2, ItemType.Ring, 0.07f),
-            //     // new TierLoot(2, ItemType.Ability, 0.2f),
-            //     new ItemLoot("Health Potion", 0.04f),
-            //     new ItemLoot("Magic Potion", 0.05f)
-            // ),
+            new LootDrop(
+                // new TierLoot(4, ItemType.Weapon, 0.18f),
+                // new TierLoot(5, ItemType.Weapon, 0.05f),
+                // new TierLoot(5, ItemType.Armor, 0.24f),
+                // new TierLoot(6, ItemType.Armor, 0.03f),
+                // new TierLoot(2, ItemType.Ring, 0.07f),
+                // new TierLoot(2, ItemType.Ability, 0.2f),
+                new ItemLoot("Health Potion", 0.04f),
+                new ItemLoot("Magic Potion", 0.05f)
+            ),
             new DropPortalOnDeath("Spider Den Portal", 0.1f),
             new Spawn("Weretiger", maxSpawnsPerReset: 1, cooldownMs: 23000),
             new Spawn("Wereleopard", maxSpawnsPerReset: 2, cooldownMs: 9000),
@@ -546,9 +547,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Weretiger")]
     public static State Weretiger =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.03f)
+            ),
             new Shoot(8, new LinePath(6.5f), targeted: true, projName: "Violet Missile", damage: 17,
                 lifetimeMs: 2200, predictive: 0.3f, cooldownMS: 1000, size: 82, passesCover: true),
             new Protect(6.84f, "Werelion", 12, 10, 5),
@@ -559,9 +560,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Wereleopard")]
     public static State Wereleopard =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.03f)
+            ),
             new Shoot(4.5f, new LinePath(8f), targeted: true, projName: "Fire Missile", damage: 19,
                 lifetimeMs: 1000, predictive: 0.4f, cooldownMS: 900, size: 82),
             new Protect(6.84f, "Werelion", 12, 10, 5),
@@ -572,9 +573,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Werepanther")]
     public static State Werepanther =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Magic Potion", 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Magic Potion", 0.03f)
+            ),
             new State("idle",
                 new Protect(4.36f, "Werelion", 11, 7.5f, 7.4f),
                 new EntityWithinTransition(radius: 9.5f, targetState: "wander")
@@ -604,18 +605,18 @@ public partial class BehaviorLib {
     [CharacterBehavior("Horned Drake")]
     public static State HornedDrake =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(5, ItemType.Weapon, 0.14f),
-            //     // new TierLoot(6, ItemType.Weapon, 0.05f),
-            //     // new TierLoot(5, ItemType.Armor, 0.19f),
-            //     // new TierLoot(6, ItemType.Armor, 0.02f),
-            //     // new TierLoot(2, ItemType.Ring, 0.07f),
-            //     // new TierLoot(3, ItemType.Ring, 0.001f),
-            //     // new TierLoot(2, ItemType.Ability, 0.28f),
-            //     // new TierLoot(3, ItemType.Ability, 0.001f),
-            //     new ItemLoot("Health Potion", 0.09f),
-            //     new ItemLoot("Magic Potion", 0.12f)
-            // ),
+            new LootDrop(
+                // new TierLoot(5, ItemType.Weapon, 0.14f),
+                // new TierLoot(6, ItemType.Weapon, 0.05f),
+                // new TierLoot(5, ItemType.Armor, 0.19f),
+                // new TierLoot(6, ItemType.Armor, 0.02f),
+                // new TierLoot(2, ItemType.Ring, 0.07f),
+                // new TierLoot(3, ItemType.Ring, 0.001f),
+                // new TierLoot(2, ItemType.Ability, 0.28f),
+                // new TierLoot(3, ItemType.Ability, 0.001f),
+                new ItemLoot("Health Potion", 0.09f),
+                new ItemLoot("Magic Potion", 0.12f)
+            ),
             new Spawn("Drake Baby", maxSpawnsPerReset: 1, cooldownMs: 50000),
             new State("idle",
                 new EntityWithinTransition(radius: 10, targetState: "get_player")
@@ -688,9 +689,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Nomadic Shaman")]
     public static State NomadicShaman =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Magic Potion", 0.04f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Magic Potion", 0.04f)
+            ),
             new Wander(4.65f),
             new State("fire1",
                 new Shoot(10, new LinePath(5.5f), targeted: true, projName: "Green Magic",
@@ -745,16 +746,16 @@ public partial class BehaviorLib {
     [CharacterBehavior("Great Lizard")]
     public static State GreatLizard =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(4, ItemType.Weapon, 0.14f),
-            //     // new TierLoot(5, ItemType.Weapon, 0.05f),
-            //     // new TierLoot(5, ItemType.Armor, 0.19f),
-            //     // new TierLoot(6, ItemType.Armor, 0.02f),
-            //     // new TierLoot(2, ItemType.Ring, 0.07f),
-            //     // new TierLoot(2, ItemType.Ability, 0.27f),
-            //     new ItemLoot("Health Potion", 0.12f),
-            //     new ItemLoot("Magic Potion", 0.10f)
-            // ),
+            new LootDrop(
+                // new TierLoot(4, ItemType.Weapon, 0.14f),
+                // new TierLoot(5, ItemType.Weapon, 0.05f),
+                // new TierLoot(5, ItemType.Armor, 0.19f),
+                // new TierLoot(6, ItemType.Armor, 0.02f),
+                // new TierLoot(2, ItemType.Ring, 0.07f),
+                // new TierLoot(2, ItemType.Ability, 0.27f),
+                new ItemLoot("Health Potion", 0.12f),
+                new ItemLoot("Magic Potion", 0.10f)
+            ),
             new State("idle",
                 new Wander(4.65f),
                 new EntityWithinTransition(radius: 10, targetState: "charge")
@@ -797,9 +798,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Tawny Warg")]
     public static State TawnyWarg =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.04f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.04f)
+            ),
             new Shoot(3.4f, new LinePath(6f), targeted: true, projName: "Blade", damage: 11,
                 lifetimeMs: 600, cooldownMS: 1000),
             new Protect(7.38f, "Desert Werewolf", 14, 8,
@@ -811,9 +812,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Demon Warg")]
     public static State DemonWarg =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.04f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.04f)
+            ),
             new Shoot(4.5f, new LinePath(6f), targeted: true, projName: "Red Fire", damage: 13,
                 lifetimeMs: 2000, cooldownMS: 1000, size: 65),
             new Protect(7.38f, "Desert Werewolf", 14, 8,
@@ -824,16 +825,16 @@ public partial class BehaviorLib {
     [CharacterBehavior("Desert Werewolf")]
     public static State DesertWerewolf =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(3, ItemType.Weapon, 0.2f),
-            //     // new TierLoot(4, ItemType.Weapon, 0.12f),
-            //     // new TierLoot(3, ItemType.Armor, 0.2f),
-            //     // new TierLoot(4, ItemType.Armor, 0.15f),
-            //     // new TierLoot(5, ItemType.Armor, 0.02f),
-            //     // new TierLoot(1, ItemType.Ring, 0.11f),
-            //     // new TierLoot(1, ItemType.Ability, 0.38f),
-            //     new ItemLoot("Magic Potion", 0.03f)
-            // ),
+            new LootDrop(
+                // new TierLoot(3, ItemType.Weapon, 0.2f),
+                // new TierLoot(4, ItemType.Weapon, 0.12f),
+                // new TierLoot(3, ItemType.Armor, 0.2f),
+                // new TierLoot(4, ItemType.Armor, 0.15f),
+                // new TierLoot(5, ItemType.Armor, 0.02f),
+                // new TierLoot(1, ItemType.Ring, 0.11f),
+                // new TierLoot(1, ItemType.Ability, 0.38f),
+                new ItemLoot("Magic Potion", 0.03f)
+            ),
             new Spawn(null, group: "Wargs", maxSpawnsPerReset: 8, cooldownMs: 8000),
             new State("unharmed",
                 new Shoot(8, new LinePath(6f), targeted: true, projName: "Red Fire", damage: 16,

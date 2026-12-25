@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Common.Resources.Xml;
 using Common.Structs;
 
@@ -22,6 +22,8 @@ public record ChangeGround : BehaviorScript {
         for (var x = 0; x < _dist; x++)
             for (var y = 0; y < _dist; y++) {
                 var tile = w.Map[x + pos.X, y + pos.Y];
+                if (tile == null) // Out of bounds
+                    continue;
 
                 var r = Random.Shared.Next(_changeTo.Length);
                 var type = XmlLibrary.Id2Tile(_changeTo[r]).GroundType;

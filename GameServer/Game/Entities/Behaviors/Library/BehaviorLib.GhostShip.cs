@@ -1,5 +1,6 @@
 using Common;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -163,11 +164,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("Ghost Ship")]
     public static State GhostShip =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.BasicDrop(),
-            //     new ItemLoot("Trap of the Vile Spirit", 0.001f, 0.01f),
-            //     new ItemLoot("Ghost Pirate Rum", 1)
-            // ),
+            new LootDrop(
+                // LootTemplates.BasicDrop(),
+                new ItemLoot("Trap of the Vile Spirit", 0.001f, 0.01f),
+                new ItemLoot("Ghost Pirate Rum", 1)
+            ),
             new SpawnSetpieceOnDeath("GhostShipDeath", true),
             // new ScaleHP2(20),
             new State("idle",

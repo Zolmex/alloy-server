@@ -1,4 +1,5 @@
-﻿using System;
+using Common.Game;
+using System;
 using Common.Resources.Xml;
 using Common.Utilities;
 using GameServer.Game.Entities.Events;
@@ -22,6 +23,10 @@ public record DropPortalOnDeath : BehaviorScript {
         host.Events.OnDeath.Subscribe(HandleDeath);
     }
 
+    public override void End(ref EntityView host, ref RealmTime time) {
+        host.Events.OnDeath.Unsubscribe(HandleDeath);
+    }
+
     private void HandleDeath(ref DeathEvent evt) {
         var host = new EntityView(evt.World, evt.HostId);
 
@@ -30,7 +35,7 @@ public record DropPortalOnDeath : BehaviorScript {
 
         if (Random.Shared.NextDouble() <= _probability) {
             var portalDesc = XmlLibrary.Id2Object(_portalId);
-            var timeoutTime = _timeout == null ? portalDesc.XML.GetValue<int>("Timeout") : _timeout;
+            var timeoutTime = _timeout == 0 ? portalDesc.XML.GetValue<int>("Timeout") : _timeout;
 
             var entity = new Entity(portalDesc.ObjectType);
             ref var en = ref host.World.EnterWorld(ref entity);

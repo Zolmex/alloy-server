@@ -1,5 +1,6 @@
 using Common;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -8,22 +9,22 @@ public partial class BehaviorLib {
     [CharacterBehavior("Oryx the Mad God 2")]
     public static State OryxTheMadGod2 =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Potion of Vitality", 1f, 0.29f),
-            //     new ItemLoot("Potion of Attack", 0.3f, 0.05f),
-            //     new ItemLoot("Potion of Defense", 0.3f, 0.05f),
-            //     new ItemLoot("Potion of Wisdom", 0.3f, 0.05f)
-            //     // new ItemLoot("Oryx's Arena Key", 0.01f, 0.20f)
-            //     // new TierLoot(10, ItemType.Weapon, 0.07f, 0.1f),
-            //     // new TierLoot(11, ItemType.Weapon, 0.06f, 0.1f),
-            //     // new TierLoot(12, ItemType.Weapon, 0.05f, 0.1f),
-            //     // new TierLoot(5, ItemType.Ability, 0.07f, 0.1f),
-            //     // new TierLoot(6, ItemType.Ability, 0.05f, 0.1f),
-            //     // new TierLoot(11, ItemType.Armor, 0.07f, 0.1f),
-            //     // new TierLoot(12, ItemType.Armor, 0.06f, 0.1f),
-            //     // new TierLoot(13, ItemType.Armor, 0.05f, 0.1f),
-            //     // new TierLoot(5, ItemType.Ring, 0.06f, 0.1f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Potion of Vitality", 1f, 0.29f),
+                new ItemLoot("Potion of Attack", 0.3f, 0.05f),
+                new ItemLoot("Potion of Defense", 0.3f, 0.05f),
+                new ItemLoot("Potion of Wisdom", 0.3f, 0.05f)
+                // new ItemLoot("Oryx's Arena Key", 0.01f, 0.20f)
+                // new TierLoot(10, ItemType.Weapon, 0.07f, 0.1f),
+                // new TierLoot(11, ItemType.Weapon, 0.06f, 0.1f),
+                // new TierLoot(12, ItemType.Weapon, 0.05f, 0.1f),
+                // new TierLoot(5, ItemType.Ability, 0.07f, 0.1f),
+                // new TierLoot(6, ItemType.Ability, 0.05f, 0.1f),
+                // new TierLoot(11, ItemType.Armor, 0.07f, 0.1f),
+                // new TierLoot(12, ItemType.Armor, 0.06f, 0.1f),
+                // new TierLoot(13, ItemType.Armor, 0.05f, 0.1f),
+                // new TierLoot(5, ItemType.Ring, 0.06f, 0.1f)
+            ),
             // new ScaleHP2(30),
             new State("Attack",
                 new Wander(0.05f * 5.55f + 0.74f), // Adjusted speed
@@ -211,16 +212,16 @@ public partial class BehaviorLib {
     [CharacterBehavior("Oryx the Mad God 1")]
     public static State OryxTheMadGod1 =>
         new(
-            // new CharacterLoot(
-            //     // new ItemLoot("Oryx's Arena Key", 0.005f, 0.20f),
-            //     new ItemLoot("Potion of Attack", 0.3f, 0.05f),
-            //     new ItemLoot("Potion of Defense", 0.3f, 0.05f)
-            //     // new TierLoot(10, ItemType.Weapon, 0.07f, 0.1f),
-            //     // new TierLoot(11, ItemType.Weapon, 0.06f, 0.1f),
-            //     // new TierLoot(5, ItemType.Ability, 0.07f, 0.1f),
-            //     // new TierLoot(11, ItemType.Armor, 0.07f, 0.1f),
-            //     // new TierLoot(5, ItemType.Ring, 0.06f, 0.1f)
-            // ),
+            new LootDrop(
+                // new ItemLoot("Oryx's Arena Key", 0.005f, 0.20f),
+                new ItemLoot("Potion of Attack", 0.3f, 0.05f),
+                new ItemLoot("Potion of Defense", 0.3f, 0.05f)
+                // new TierLoot(10, ItemType.Weapon, 0.07f, 0.1f),
+                // new TierLoot(11, ItemType.Weapon, 0.06f, 0.1f),
+                // new TierLoot(5, ItemType.Ability, 0.07f, 0.1f),
+                // new TierLoot(11, ItemType.Armor, 0.07f, 0.1f),
+                // new TierLoot(5, ItemType.Ring, 0.06f, 0.1f)
+            ),
             new State("0",
                 new DropPortalOnDeath("Wine Cellar Portal", 100, 120),
                 new HpLessTransition(0.2f, "rage"),
@@ -458,10 +459,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Minion of Oryx")]
     public static State MinionOfOryx =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(7, ItemType.Weapon, 0.2f),
-            //     new ItemLoot("Magic Potion", 0.03f)
-            // ),
+            new LootDrop(
+                // new TierLoot(7, ItemType.Weapon, 0.2f),
+                new ItemLoot("Magic Potion", 0.03f)
+            ),
             new Wander(0.4f * 5.55f + 0.74f), // Adjusted speed
             new Shoot(
                 projectilePropsId: 0,

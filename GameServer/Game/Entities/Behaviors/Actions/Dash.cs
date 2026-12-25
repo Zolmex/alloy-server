@@ -1,4 +1,5 @@
-﻿using System;
+using GameServer.Game.Entities.Extensions;
+using System;
 using System.Numerics;
 using System.Xml.Linq;
 using Common.Game;
@@ -80,10 +81,9 @@ public record Dash : BehaviorScript {
             var relMovePos = new Vector2(MathF.Cos(dashInfo.DashAngle) * dist, MathF.Sin(dashInfo.DashAngle) * dist);
             host.Stats.Move(dashInfo.DashStartPos + relMovePos);
             if (damage != 0)
-                foreach (var plrId in host.World.Map.GetPlayersWithin(host.Stats.Pos, dashDamageRadius)) {
-                    ref var plr = ref host.World.EntityCombat.Get(plrId);
+                foreach (var plrId in host.World.Map.GetPlayersWithin(host.Stats.Pos, dashDamageRadius * dashDamageRadius)) {
                     if (dashInfo.HitThisDash.Add(plrId))
-                        plr.DamageWithText(host.Id, damage, host.OwnerAccId);
+                        host.World.HitEntity(plrId, host.Id, -1, damage, showText: true);
                 }
 
             dashInfo.DashCooldown -= time.ElapsedMsDelta;

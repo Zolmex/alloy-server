@@ -1,4 +1,5 @@
-﻿using GameServer.Game.Entities.Events;
+using Common.Game;
+using GameServer.Game.Entities.Events;
 
 namespace GameServer.Game.Entities.Behaviors.Actions;
 
@@ -13,6 +14,10 @@ public record SpawnSetpieceOnDeath : BehaviorScript {
 
     public override void Start(ref EntityView host) {
         host.Events.OnDeath.Subscribe(OnDeath);
+    }
+
+    public override void End(ref EntityView host, ref RealmTime time) {
+        host.Events.OnDeath.Unsubscribe(OnDeath);
     }
 
     private void OnDeath(ref DeathEvent evt) {

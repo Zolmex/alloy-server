@@ -3,7 +3,8 @@ using System.Collections.Concurrent;
 namespace GameServer.Game.Entities.Behaviors;
 
 public class StateResourceController {
-    private readonly ConcurrentDictionary<object, object> _stateResources = new();
+    private readonly ConcurrentDictionary<object, object> _stateResources =
+        new(ReferenceEqualityComparer.Instance); // Scripts are records, equal ones in different states can't share resources
 
     public T ResolveResource<T>(IStateChild child) {
         var resource = GetResource(child);

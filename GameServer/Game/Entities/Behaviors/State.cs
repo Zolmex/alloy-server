@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Common.Game;
 using Common.Resources.Xml.Descriptors;
 using Common.Utilities;
@@ -105,9 +105,9 @@ public class State : IStateChild {
         }
 
         foreach (var trans in Transitions) {
+            trans.End(ref host, ref time); // May still need its resource
             host.Behavior.Resources.RemoveResource(trans);
             host.Behavior.PastTransitions.Remove(trans);
-            trans.End(ref host, ref time);
         }
     }
 

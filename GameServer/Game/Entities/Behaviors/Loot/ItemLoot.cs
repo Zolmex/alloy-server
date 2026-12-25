@@ -1,29 +1,38 @@
 using Common;
 using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
+using Common.Utilities;
 using GameServer.Game.Entities.Components.Data;
 
 namespace GameServer.Game.Entities.Behaviors.Loot;
 
 public class ItemLoot : ILoot {
+    private static readonly Logger _log = new(typeof(ItemLoot));
 
     private readonly string _objectId;
+    private readonly float _dropChance;
     private readonly float _threshold;
-    private readonly float _chance;
     
-    public ItemLoot(string objectId, float threshold, float chance) {
+    // Threshold is the fraction of the enemy's health that has to be dealt as damage to be able to get this item
+    public ItemLoot(string objectId, float dropChance, float threshold = 0) {
         _objectId = objectId;
+        _dropChance = dropChance;
         _threshold = threshold;
-        _chance = chance;
     }
     
     public void Populate(ref EntityView host, ref Queue<Item> drops, ref DamageRecord record) {
         if ((float)record.DamageDealt / host.Stats.GetInt(StatType.MaxHP) < _threshold)
             return;
         
-        if (Random.Shared.NextDouble() > _chance)
+        if (Random.Shared.NextDouble() > _dropChance)
             return;
-        
-        drops.Enqueue(new Item(XmlLibrary.Id2Item(_objectId).Root));
+
+        var item = XmlLibrary.Id2Item(_objectId);
+        if (item == null) {
+            _log.Warn($"Loot item '{_objectId}' not found");
+            return;
+        }
+
+        drops.Enqueue(new Item(item.Root));
     }
 }

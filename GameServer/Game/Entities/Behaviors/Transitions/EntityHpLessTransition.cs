@@ -1,4 +1,4 @@
-﻿using Common;
+using Common;
 using Common.Game;
 using Common.Utilities.Collections;
 
@@ -17,7 +17,7 @@ public class EntityHpLessTransition : BehaviorTransition {
     }
 
     public override string Tick(ref EntityView host, ref RealmTime time) {
-        var entityId = host.World.Map.GetNearestEntityByName(_entity, host.Stats.Pos.X, host.Stats.Pos.Y, _dist);
+        var entityId = host.World.Map.GetNearestEntityByName(_entity, host.Stats.Pos.X, host.Stats.Pos.Y, _dist * _dist);
         if (entityId == EntityId.Null)
             return null;
 

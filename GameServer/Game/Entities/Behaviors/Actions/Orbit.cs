@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Numerics;
 using Common;
 using Common.Game;
@@ -47,14 +47,17 @@ public record Orbit : BehaviorScript {
 
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
         var orbitInfo = host.Behavior.Resources.ResolveResource<OrbitInfo>(this);
-        // if (host.HasConditionEffect(ConditionEffectIndex.Paralyzed)) // TODO: condition effects
-        //     return BehaviorTickState.BehaviorFailed;
+        if (host.Conditions.Has(ConditionEffectIndex.Paralyzed))
+            return BehaviorTickState.BehaviorFailed;
 
         EntityId targetId;
         if (_targetPlayer)
             targetId = host.World.Map.GetNearestPlayer(host.Stats.Pos, _acquireRange * _acquireRange);
         else
-            targetId = orbitInfo.TargetId == EntityId.Null ? host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, _target, _acquireRange) : orbitInfo.TargetId;
+            // Keep orbiting the same entity until it's gone
+            targetId = host.World.EntityStats.Get(orbitInfo.TargetId).Id != EntityId.Null
+                ? orbitInfo.TargetId
+                : host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, _target, _acquireRange * _acquireRange);
 
         orbitInfo.TargetId = targetId;
 

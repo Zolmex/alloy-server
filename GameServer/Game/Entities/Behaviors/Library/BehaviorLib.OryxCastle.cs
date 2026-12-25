@@ -1,5 +1,6 @@
 using Common;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -8,11 +9,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("Oryx Stone Guardian Right")]
     public static State OryxStoneGuardianRight =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Ancient Stone Sword", 0.003f, 0.03f),
-            //     // LootTemplates.BasicDrop(threshold: 0.005f),
-            //     new ItemLoot("Potion of Defense", 1f, 0.0001f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Ancient Stone Sword", 0.003f, 0.03f),
+                // LootTemplates.BasicDrop(threshold: 0.005f),
+                new ItemLoot("Potion of Defense", 1f, 0.0001f)
+            ),
             // new ScaleHP2(23),
             new OrderOnDeath(30, "Oryx Stone Guardian Left", "6"),
             new State("Idle",
@@ -142,10 +143,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Oryx Stone Guardian Left")]
     public static State OryxStoneGuardianLeft =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.BasicDrop(threshold: 0.005f),
-            //     new ItemLoot("Potion of Defense", 1f, 0.0001f)
-            // ),
+            new LootDrop(
+                // LootTemplates.BasicDrop(threshold: 0.005f),
+                new ItemLoot("Potion of Defense", 1f, 0.0001f)
+            ),
             // new ScaleHP2(23),
             new OrderOnDeath(30, "Oryx Stone Guardian Right", "6"),
             new State("Idle",

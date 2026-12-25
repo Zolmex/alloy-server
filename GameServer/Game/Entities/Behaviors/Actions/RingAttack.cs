@@ -1,10 +1,11 @@
-﻿using System;
+using System;
 using Common;
 using Common.Game;
 using Common.Projectiles.ProjectilePaths;
 using Common.Utilities;
 using Common.Utilities.Collections;
 using GameServer.Game.Entities.Extensions;
+using GameServer.Utilities;
 
 namespace GameServer.Game.Entities.Behaviors.Actions;
 
@@ -33,19 +34,21 @@ public record RingAttack : BehaviorScript {
         bool useSavedAngle = false) {
         _count = count;
         _radius = radius;
-        _angleOffset = offset;
+        _angleOffset = offset.Deg2Rad();
         _projectileIndex = projectileIndex;
         _angleToIncrement = angleToIncrement.Deg2Rad();
         _fixedAngle = fixedAngle.Deg2Rad();
         _coolDownMS = coolDownMS;
         _seeInvis = seeInvis;
         _useSavedAngle = useSavedAngle;
+        _targeted = targeted;
     }
 
     public override void Start(ref EntityView host) {
         var state = host.Behavior.Resources.ResolveResource<RingAttackInfo>(this);
         state.AngleToIncrement = _angleToIncrement;
         state.FixedAngle = _fixedAngle;
+        state.SavedAngle = _fixedAngle;
         state.CoolDownLeft = _coolDownMS;
         state.Targeted = _targeted;
     }
@@ -53,50 +56,44 @@ public record RingAttack : BehaviorScript {
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
         var state = host.Behavior.Resources.ResolveResource<RingAttackInfo>(this);
 
-        // if (host.HasConditionEffect(ConditionEffectIndex.Stunned)) // TODO: condition effects
-        //     return BehaviorTickState.BehaviorFailed;
+        if (host.Conditions.Has(ConditionEffectIndex.Stunned))
+            return BehaviorTickState.BehaviorFailed;
 
         if (state.CoolDownLeft > 0) {
             state.CoolDownLeft -= time.ElapsedMsDelta;
             return BehaviorTickState.OnCooldown;
         }
 
-        var entityId = _radius == 0 ? EntityId.Null : host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, null, _radius);
-        ref var entity = ref host.World.EntityStats.Get(entityId);
-        var angleInc = 2 * MathF.PI / _count;
         var projProps = host.Entity.Desc.Projectiles[_projectileIndex].Props;
-
-        float angle = 0;
+        var angle = _angleOffset;
         if (state.Targeted) {
-            if (state.AngleToIncrement != 0) {
-                if (_useSavedAngle)
-                    state.FixedAngle = state.SavedAngle;
+            var targetId = host.World.Map.GetNearestPlayer(host.Stats.Pos, _radius * _radius);
+            if (targetId == EntityId.Null)
+                return BehaviorTickState.BehaviorFailed;
 
-                state.FixedAngle += state.AngleToIncrement;
-                state.SavedAngle = state.FixedAngle;
-            }
-
-            angle = state.FixedAngle;
+            angle += host.Stats.GetAngleBetween(ref host.World.EntityStats.Get(targetId));
         }
         else {
-            angle = entityId == EntityId.Null
-                ? _angleOffset
-                : (float)Math.Atan2(entity.Pos.Y - host.Stats.Pos.Y, entity.Pos.X - host.Stats.Pos.X) +
-                  _angleOffset;
+            if (_useSavedAngle)
+                state.FixedAngle = state.SavedAngle;
+
+            angle += state.FixedAngle;
+            state.FixedAngle += state.AngleToIncrement; // Rotates on each attack
+            state.SavedAngle = state.FixedAngle;
         }
 
         var count = _count;
-        // if (host.HasConditionEffect(ConditionEffectIndex.Dazed)) // TODO: condition effects
-        //     count = Math.Max(1, count / 2);
+        if (host.Conditions.Has(ConditionEffectIndex.Dazed))
+            count = Math.Max(1, count / 2);
 
+        var angleInc = 2 * MathF.PI / count;
         var dmg = host.Combat.GetProjectileDamage(projProps.MinDamage, projProps.MaxDamage);
-        var startAngle = angle * (count - 1) / 2;
         var path = ProjectilePathSegment.ParsePath(projProps).ToPath();
         host.World.EnemyShootProjectiles(host.Stats.Pos, host.Id, 
-            _projectileIndex, startAngle.Rad2Deg(), dmg, (byte)count,
-            angleInc.Rad2Deg(), path, path.LifetimeMs, projProps.MultiHit, ref time);
+            _projectileIndex, angle.Rad2Deg(), dmg, (byte)count,
+            angleInc.Rad2Deg(), path, path.LifetimeMs, projProps.MultiHit, projProps.ArmorPiercing, projProps.Effects, ref time);
 
-        state.CoolDownLeft = time.ElapsedMsDelta;
+        state.CoolDownLeft = _coolDownMS;
         return BehaviorTickState.BehaviorActive;
     }
 }

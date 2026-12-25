@@ -1,4 +1,5 @@
-﻿using GameServer.Game.Entities;
+using Common.Game;
+using GameServer.Game.Entities;
 using GameServer.Game.Entities.Events;
 
 namespace GameServer.Game.Entities.Behaviors.Actions;
@@ -16,9 +17,13 @@ public record RemoveObjectOnDeath : BehaviorScript {
         host.Events.OnDeath.Subscribe(OnDeath);
     }
 
+    public override void End(ref EntityView host, ref RealmTime time) {
+        host.Events.OnDeath.Unsubscribe(OnDeath);
+    }
+
     public void OnDeath(ref DeathEvent evt) {
         ref var stats = ref evt.World.EntityStats.Get(evt.HostId);
-        foreach (ref var en in evt.World.Map.GetEntitiesWithin(stats.Pos, _range))
+        foreach (ref var en in evt.World.Map.GetEntitiesWithin(stats.Pos, _range * _range))
             if (en.Desc.ObjectId == _objName)
                 evt.World.LeaveWorld(en.Id);
     }

@@ -1,6 +1,7 @@
-﻿using Common;
+using Common;
 using Common.Projectiles.ProjectilePaths;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -9,10 +10,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Malphas Protector")]
     public static State MalphasProtector =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Magic Potion", 0.06f, 0.01f),
-            //     new ItemLoot("Admin Staff", 1f, 0.01f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Magic Potion", 0.06f, 0.01f),
+                new ItemLoot("Admin Staff", 1f, 0.01f)
+            ),
             new State("0",
                 new Shoot(path: new LinePath(8), targeted: true, maxRadius: 5, count: 3, shootAngle: 5,
                     projName: "Red Fire", predictive: 0.45f, cooldownMS: 1200, damage: 50, lifetimeMs: 600),
@@ -24,11 +25,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("Brute Warrior of the Abyss")]
     public static State BruteWarriorAbyss =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Glass Sword", 0.01f, 0.5f),
-            //     new ItemLoot("Ring of Greater Dexterity", 0.01f, 0.5f),
-            //     new ItemLoot("Magesteel Quiver", 0.01f, 0.5f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Glass Sword", 0.01f, 0.5f),
+                new ItemLoot("Ring of Greater Dexterity", 0.01f, 0.5f),
+                new ItemLoot("Magesteel Quiver", 0.01f, 0.5f)
+            ),
             new State(
                 "0", // Speed from old sources needs to be transformed into tiles/sec like this: spd = spd * 5.55f + 0.74f
                 new Follow(4.45f, 1, 8),
@@ -41,11 +42,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("Imp of the Abyss")]
     public static State ImpoftheAbyss =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.1f),
-            //     new ItemLoot("Magic Potion", 0.1f),
-            //     new ItemLoot("Cloak of the Red Agent", 0.01f, 0.5f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.1f),
+                new ItemLoot("Magic Potion", 0.1f),
+                new ItemLoot("Cloak of the Red Agent", 0.01f, 0.5f)
+            ),
             new State("0",
                 new Wander(5.6f),
                 new Shoot(path: new LinePath(7), targeted: true, projName: "Fire Bolt", damage: 60,
@@ -56,10 +57,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Demon of the Abyss")]
     public static State DemonoftheAbyss =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Fire Bow", 0.05f),
-            //     new ItemLoot("Mithril Armor", 0.01f, 0.5f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Fire Bow", 0.05f),
+                new ItemLoot("Mithril Armor", 0.01f, 0.5f)
+            ),
             new State("0",
                 new Follow(6.3f, 5, 8),
                 new Wander(2.12f),
@@ -71,10 +72,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Demon Warrior of the Abyss")]
     public static State DemonWarrioroftheAbyss =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Fire Sword", 0.025f),
-            //     new ItemLoot("Steel Shield", 0.025f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Fire Sword", 0.025f),
+                new ItemLoot("Steel Shield", 0.025f)
+            ),
             new State("0",
                 new Follow(6.3f, 5, 8),
                 new Wander(2.12f),
@@ -86,14 +87,14 @@ public partial class BehaviorLib {
     [CharacterBehavior("Demon Mage of the Abyss")]
     public static State DemonMageoftheAbyss =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Fire Nova Spell", 0.02f),
-            //     new ItemLoot("Wand of Dark Magic", 0.01f, 0.1f),
-            //     new ItemLoot("Avenger Staff", 0.01f, 0.1f),
-            //     new ItemLoot("Robe of the Invoker", 0.01f, 0.1f),
-            //     new ItemLoot("Essence Tap Skull", 0.01f, 0.1f),
-            //     new ItemLoot("Demonhunter Trap", 0.01f, 0.1f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Fire Nova Spell", 0.02f),
+                new ItemLoot("Wand of Dark Magic", 0.01f, 0.1f),
+                new ItemLoot("Avenger Staff", 0.01f, 0.1f),
+                new ItemLoot("Robe of the Invoker", 0.01f, 0.1f),
+                new ItemLoot("Essence Tap Skull", 0.01f, 0.1f),
+                new ItemLoot("Demonhunter Trap", 0.01f, 0.1f)
+            ),
             new State("0",
                 new Follow(6.3f, 5, 8),
                 new Wander(2.12f),
@@ -105,11 +106,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("Brute of the Abyss")]
     public static State BruteoftheAbyss =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.1f),
-            //     new ItemLoot("Obsidian Dagger", 0.02f, 0.1f),
-            //     new ItemLoot("Steel Helm", 0.02f, 0.1f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.1f),
+                new ItemLoot("Obsidian Dagger", 0.02f, 0.1f),
+                new ItemLoot("Steel Helm", 0.02f, 0.1f)
+            ),
             new State("0",
                 new Follow(9f, 1, 8),
                 new Wander(2.12f),
@@ -144,10 +145,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Malphas Flamer")]
     public static State MalphasFlamer =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.1f, 0.01f),
-            //     new ItemLoot("Magic Potion", 0.1f, 0.01f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.1f, 0.01f),
+                new ItemLoot("Magic Potion", 0.1f, 0.01f)
+            ),
             new State("Attacking",
                 new State("Charge",
                     new Follow(4.6f, acquireRange: 10, distFromTarget: 0.1f),
@@ -254,17 +255,17 @@ public partial class BehaviorLib {
     [CharacterBehavior("Archdemon Malphas")]
     public static State ArchdemonMalphas =>
         new(
-            // new CharacterLoot( // Need to implement better loot handling
-            //     // new TierLoot(10, ItemType.Weapon, .07),
-            //     // new TierLoot(11, ItemType.Weapon, .07),
-            //     // new TierLoot(4, ItemType.Ability, .07),
-            //     // new TierLoot(5, ItemType.Ability, .07),
-            //     // new TierLoot(11, ItemType.Armor, .07),
-            //     // new TierLoot(12, ItemType.Armor, .07),
-            //     // new TierLoot(4, ItemType.Ring, .07),
-            //     // new TierLoot(5, ItemType.Ring, .07)
-            //     new ItemLoot("Demon Blade", 0.7f, 0.01f)
-            // ),
+            new LootDrop( // Need to implement better loot handling
+                // new TierLoot(10, ItemType.Weapon, .07),
+                // new TierLoot(11, ItemType.Weapon, .07),
+                // new TierLoot(4, ItemType.Ability, .07),
+                // new TierLoot(5, ItemType.Ability, .07),
+                // new TierLoot(11, ItemType.Armor, .07),
+                // new TierLoot(12, ItemType.Armor, .07),
+                // new TierLoot(4, ItemType.Ring, .07),
+                // new TierLoot(5, ItemType.Ring, .07)
+                new ItemLoot("Demon Blade", 0.7f, 0.01f)
+            ),
             new DropPortalOnDeath("Realm Portal"),
             new State("Start",
                 new ConditionEffectBehavior(ConditionEffectIndex.Invincible),

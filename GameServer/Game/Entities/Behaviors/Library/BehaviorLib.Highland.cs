@@ -1,6 +1,7 @@
-﻿using Common;
+using Common;
 using Common.Projectiles.ProjectilePaths;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -9,16 +10,16 @@ public partial class BehaviorLib {
     [CharacterBehavior("Minotaur")]
     public static State Minotaur =>
         new(
-            // new CharacterLoot( // Threshold: 1%
-            //     // new TierLoot(5, ItemType.Weapon, 0.26),
-            //     // new TierLoot(6, ItemType.Weapon, 0.18),
-            //     // new TierLoot(7, ItemType.Weapon, 0.10),
-            //     // new TierLoot(5, ItemType.Armor, 0.26),
-            //     // new TierLoot(6, ItemType.Armor, 0.18),
-            //     // new TierLoot(7, ItemType.Armor, 0.10),
-            //     // new TierLoot(3, ItemType.Ring, 0.10),
-            //     // new TierLoot(3, ItemType.Ability, 0.2)
-            // ),
+            new LootDrop( // Threshold: 1%
+                // new TierLoot(5, ItemType.Weapon, 0.26),
+                // new TierLoot(6, ItemType.Weapon, 0.18),
+                // new TierLoot(7, ItemType.Weapon, 0.10),
+                // new TierLoot(5, ItemType.Armor, 0.26),
+                // new TierLoot(6, ItemType.Armor, 0.18),
+                // new TierLoot(7, ItemType.Armor, 0.10),
+                // new TierLoot(3, ItemType.Ring, 0.10),
+                // new TierLoot(3, ItemType.Ability, 0.2)
+            ),
             new State("idle",
                 //new StayAbove(0.6, 160),
                 new EntityWithinTransition("charge", radius: 10)
@@ -68,15 +69,15 @@ public partial class BehaviorLib {
     [CharacterBehavior("Ogre King")]
     public static State OgreKing =>
         new(
-            // new CharacterLoot( // Threshold: 1%
-            //     // new TierLoot(4, ItemType.Weapon, 0.2),
-            //     // new TierLoot(5, ItemType.Weapon, 0.1),
-            //     // new TierLoot(4, ItemType.Armor, 0.2),
-            //     // new TierLoot(5, ItemType.Armor, 0.15),
-            //     // new TierLoot(6, ItemType.Armor, 0.10),
-            //     // new TierLoot(2, ItemType.Ring, 0.15),
-            //     // new TierLoot(2, ItemType.Ability, 0.18)
-            // ),
+            new LootDrop( // Threshold: 1%
+                // new TierLoot(4, ItemType.Weapon, 0.2),
+                // new TierLoot(5, ItemType.Weapon, 0.1),
+                // new TierLoot(4, ItemType.Armor, 0.2),
+                // new TierLoot(5, ItemType.Armor, 0.15),
+                // new TierLoot(6, ItemType.Armor, 0.10),
+                // new TierLoot(2, ItemType.Ring, 0.15),
+                // new TierLoot(2, ItemType.Ability, 0.18)
+            ),
             new Spawn("Ogre Warrior", maxSpawnsPerReset: 4, cooldownMs: 12000),
             new Spawn("Ogre Mage", maxSpawnsPerReset: 2, cooldownMs: 16000),
             new Spawn("Ogre Wizard", maxSpawnsPerReset: 2, cooldownMs: 20000),
@@ -145,16 +146,16 @@ public partial class BehaviorLib {
     [CharacterBehavior("Lizard God")]
     public static State LizardGod =>
         new(
-            // new CharacterLoot( // Threshold 1%
-            //     // new TierLoot(5, ItemType.Weapon, 0.28),
-            //     // new TierLoot(6, ItemType.Weapon, 0.20),
-            //     // new TierLoot(7, ItemType.Weapon, 0.10),
-            //     // new TierLoot(5, ItemType.Armor, 0.26),
-            //     // new TierLoot(6, ItemType.Armor, 0.18),
-            //     // new TierLoot(7, ItemType.Armor, 0.10),
-            //     // new TierLoot(3, ItemType.Ring, 0.15),
-            //     // new TierLoot(3, ItemType.Ability, 0.15)
-            // ),
+            new LootDrop( // Threshold 1%
+                // new TierLoot(5, ItemType.Weapon, 0.28),
+                // new TierLoot(6, ItemType.Weapon, 0.20),
+                // new TierLoot(7, ItemType.Weapon, 0.10),
+                // new TierLoot(5, ItemType.Armor, 0.26),
+                // new TierLoot(6, ItemType.Armor, 0.18),
+                // new TierLoot(7, ItemType.Armor, 0.10),
+                // new TierLoot(3, ItemType.Ring, 0.15),
+                // new TierLoot(3, ItemType.Ability, 0.15)
+            ),
             new Spawn("Night Elf Archer", maxSpawnsPerReset: 4),
             new Spawn("Night Elf Warrior", maxSpawnsPerReset: 3),
             new Spawn("Night Elf Mage", maxSpawnsPerReset: 2),
@@ -229,16 +230,16 @@ public partial class BehaviorLib {
     [CharacterBehavior("Undead Dwarf God")]
     public static State UndeadDwarfGod =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(5, ItemType.Weapon, 0.26),
-            //     // new TierLoot(6, ItemType.Weapon, 0.18),
-            //     // new TierLoot(7, ItemType.Weapon, 0.1),
-            //     // new TierLoot(5, ItemType.Armor, 0.26),
-            //     // new TierLoot(6, ItemType.Armor, 0.18),
-            //     // new TierLoot(7, ItemType.Armor, 0.1),
-            //     // new TierLoot(3, ItemType.Ring, 0.1),
-            //     // new TierLoot(3, ItemType.Ability, 0.2)
-            // ),
+            new LootDrop(
+                // new TierLoot(5, ItemType.Weapon, 0.26),
+                // new TierLoot(6, ItemType.Weapon, 0.18),
+                // new TierLoot(7, ItemType.Weapon, 0.1),
+                // new TierLoot(5, ItemType.Armor, 0.26),
+                // new TierLoot(6, ItemType.Armor, 0.18),
+                // new TierLoot(7, ItemType.Armor, 0.1),
+                // new TierLoot(3, ItemType.Ring, 0.1),
+                // new TierLoot(3, ItemType.Ability, 0.2)
+            ),
             new Spawn("Undead Dwarf Warrior", maxSpawnsPerReset: 3),
             new Spawn("Undead Dwarf Axebearer", maxSpawnsPerReset: 3),
             new Spawn("Undead Dwarf Mage", maxSpawnsPerReset: 3),
@@ -336,16 +337,16 @@ public partial class BehaviorLib {
     [CharacterBehavior("Flayer God")]
     public static State FlayerGod =>
         new(
-            // new CharacterLoot( // Threshold 1%
-            //     // new TierLoot(5, ItemType.Weapon, 0.26),
-            //     // new TierLoot(6, ItemType.Weapon, 0.18),
-            //     // new TierLoot(7, ItemType.Weapon, 0.1),
-            //     // new TierLoot(5, ItemType.Armor, 0.26),
-            //     // new TierLoot(6, ItemType.Armor, 0.18),
-            //     // new TierLoot(7, ItemType.Armor, 0.1),
-            //     // new TierLoot(3, ItemType.Ring, 0.15),
-            //     // new TierLoot(3, ItemType.Ability, 0.15)
-            // ),
+            new LootDrop( // Threshold 1%
+                // new TierLoot(5, ItemType.Weapon, 0.26),
+                // new TierLoot(6, ItemType.Weapon, 0.18),
+                // new TierLoot(7, ItemType.Weapon, 0.1),
+                // new TierLoot(5, ItemType.Armor, 0.26),
+                // new TierLoot(6, ItemType.Armor, 0.18),
+                // new TierLoot(7, ItemType.Armor, 0.1),
+                // new TierLoot(3, ItemType.Ring, 0.15),
+                // new TierLoot(3, ItemType.Ability, 0.15)
+            ),
             new Spawn("Flayer", maxSpawnsPerReset: 2),
             new Spawn("Flayer Veteran", maxSpawnsPerReset: 3),
             new Spawn("Flayer God", maxSpawnsPerReset: 2, maxDensity: 2, cooldownMs: 60000),
@@ -414,9 +415,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Flamer")]
     public static State Flamer =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(5, ItemType.Weapon, 0.04)
-            // ),
+            new LootDrop(
+                // new TierLoot(5, ItemType.Weapon, 0.04)
+            ),
             new State("Attacking",
                 new State("Charge",
                     new Protect(4.62f, "Flamer King"),
@@ -479,11 +480,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("Adult White Dragon")]
     public static State AdultWhiteDragon =>
         new(
-            // new CharacterLoot( // Threshold 1%
-            //     // new TierLoot(7, ItemType.Armor, 0.05),
-            //     new ItemLoot("Seal of the Divine", 0.015f, 0.01f),
-            //     new ItemLoot("White Drake Egg", 0.004f, 0.01f)
-            // ),
+            new LootDrop( // Threshold 1%
+                // new TierLoot(7, ItemType.Armor, 0.05),
+                new ItemLoot("Seal of the Divine", 0.015f, 0.01f),
+                new ItemLoot("White Drake Egg", 0.004f, 0.01f)
+            ),
             new Shoot(path: new LinePath(7f), targeted: true, projName: "Red Fire", damage: 70, lifetimeMs: 2200,
                 maxRadius: 10, count: 3, shootAngle: 15, predictive: 0.3f, cooldownMS: 750, size: 120),
             new Follow(8.5f, 1.8f, 10.5f, cooldownOffsetMS: 4000, cooldownMS: 2000),
@@ -493,9 +494,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Shield Orc Shield")]
     public static State ShieldOrcShield =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(2, ItemType.Ring, 0.01)
-            // ),
+            new LootDrop(
+                // new TierLoot(2, ItemType.Ring, 0.01)
+            ),
             new Orbit(6.3f, 3, target: "Shield Orc Flooder"),
             new Wander(1.3f),
             new State("Attacking",
@@ -522,9 +523,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Shield Orc Flooder")]
     public static State ShieldOrcFlooder =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(4, ItemType.Ability, 0.01)
-            // ),
+            new LootDrop(
+                // new TierLoot(4, ItemType.Ability, 0.01)
+            ),
             new Wander(1.3f),
             new State("Attacking",
                 new State("Attack",
@@ -550,9 +551,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("Shield Orc Key")]
     public static State ShieldOrcKey =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(4, ItemType.Armor, 0.01)
-            // ),
+            new LootDrop(
+                // new TierLoot(4, ItemType.Armor, 0.01)
+            ),
             new Spawn("Shield Orc Flooder", maxSpawnsPerReset: 1, cooldownMs: 10000),
             new Spawn("Shield Orc Shield", maxSpawnsPerReset: 1, cooldownMs: 10000),
             new Spawn("Shield Orc Shield", maxSpawnsPerReset: 1, cooldownMs: 10000),
@@ -682,16 +683,16 @@ public partial class BehaviorLib {
     [CharacterBehavior("Urgle")]
     public static State Urgle =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(5, ItemType.Weapon, 0.26),
-            //     // new TierLoot(6, ItemType.Weapon, 0.18),
-            //     // new TierLoot(7, ItemType.Weapon, 0.1),
-            //     // new TierLoot(5, ItemType.Armor, 0.26),
-            //     // new TierLoot(6, ItemType.Armor, 0.18),
-            //     // new TierLoot(7, ItemType.Armor, 0.1),
-            //     // new TierLoot(3, ItemType.Ring, 0.15),
-            //     // new TierLoot(3, ItemType.Ability, 0.15)
-            // ),
+            new LootDrop(
+                // new TierLoot(5, ItemType.Weapon, 0.26),
+                // new TierLoot(6, ItemType.Weapon, 0.18),
+                // new TierLoot(7, ItemType.Weapon, 0.1),
+                // new TierLoot(5, ItemType.Armor, 0.26),
+                // new TierLoot(6, ItemType.Armor, 0.18),
+                // new TierLoot(7, ItemType.Armor, 0.1),
+                // new TierLoot(3, ItemType.Ring, 0.15),
+                // new TierLoot(3, ItemType.Ability, 0.15)
+            ),
             new DropPortalOnDeath("Spider Den Portal", 0.9f),
             new Wander(3.5f, distanceFromSpawn: 3),
             new Shoot(path: new LinePath(7f), targeted: true, projName: "White Bullet", damage: 48,
@@ -731,12 +732,12 @@ public partial class BehaviorLib {
     [CharacterBehavior("Kage Kami")]
     public static State KageKami =>
         new(
-            // new CharacterLoot( // Threshold 1%
-            //     new ItemLoot("Potion of Vitality", 1, 0.01f),
-            //     new ItemLoot("Potion of Dexterity", 1, 0.01f),
-            //     new ItemLoot("Potion of Defense", 1, 0.01f),
-            //     new ItemLoot("Potion of Speed", 1, 0.01f)
-            // ),
+            new LootDrop( // Threshold 1%
+                new ItemLoot("Potion of Vitality", 1, 0.01f),
+                new ItemLoot("Potion of Dexterity", 1, 0.01f),
+                new ItemLoot("Potion of Defense", 1, 0.01f),
+                new ItemLoot("Potion of Speed", 1, 0.01f)
+            ),
             // new ScaleHP2(30),
             new DropPortalOnDeath("Manor of the Immortals Portal"),
             new State("yay i am good",

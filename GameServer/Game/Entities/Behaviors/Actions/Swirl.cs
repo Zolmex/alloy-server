@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Numerics;
 using Common;
 using Common.Game;
@@ -35,13 +35,13 @@ public record Swirl : BehaviorScript {
 
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
         var swirlState = host.Behavior.Resources.ResolveResource<SwirlInfo>(this);
-        // if (host.HasConditionEffect(ConditionEffectIndex.Paralyzed)) // TODO: condition effects
-        //     return BehaviorTickState.BehaviorFailed;
+        if (host.Conditions.Has(ConditionEffectIndex.Paralyzed))
+            return BehaviorTickState.BehaviorFailed;
 
         var period = (int)(1000 * _radius / host.Stats.GetSpeed(_speed) * (2 * Math.PI));
 
         if (!swirlState.Acquired && swirlState.RemainingTime <= 0 && _targeted) {
-            var entityId = host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, null, _acquireRange);
+            var entityId = host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, null, _acquireRange * _acquireRange);
             ref var enStats = ref host.World.EntityStats.Get(entityId);
             if (entityId != EntityId.Null && enStats.Pos.X != host.Stats.Pos.X && enStats.Pos.Y != host.Stats.Pos.Y) {
                 //find circle which pass through host and player pos
@@ -51,7 +51,7 @@ public record Swirl : BehaviorScript {
                 var c = Math.Sqrt(Math.Abs(_radius * _radius - l) / 4);
 
                 swirlState.Center = new Vector2((float)(hx + c * (host.Stats.Pos.Y - enStats.Pos.Y) / l),
-                    (float)(hy + c * (enStats.Pos.X - host.Stats.Pos.X) / (l / l)));
+                    (float)(hy + c * (enStats.Pos.X - host.Stats.Pos.X) / l));
                 swirlState.RemainingTime = period;
                 swirlState.Acquired = true;
             }
@@ -60,11 +60,11 @@ public record Swirl : BehaviorScript {
             }
         }
         else if (swirlState.RemainingTime <= 0 ||
-                 (swirlState.RemainingTime - period > 200 && host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, null, 2) != null)) {
+                 (swirlState.RemainingTime - period > 200 && host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, null, 2 * 2) != EntityId.Null)) {
             if (_targeted) {
                 swirlState.Acquired = false;
 
-                var entityId = host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, null, _acquireRange);
+                var entityId = host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, null, _acquireRange * _acquireRange);
 
                 if (entityId != EntityId.Null)
                     swirlState.RemainingTime = 0;
@@ -86,13 +86,13 @@ public record Swirl : BehaviorScript {
         var spd = host.Stats.GetSpeed(_speed) * (swirlState.Acquired ? 1 : 0.2);
         var angularSpd = spd / _radius;
 
-        angle += angularSpd * time.ElapsedMsDelta;
+        angle += angularSpd * (time.ElapsedMsDelta / 1000f);
 
         var x = swirlState.Center.X + Math.Cos(angle) * _radius;
         var y = swirlState.Center.Y + Math.Sin(angle) * _radius;
         var vect = new Vector2((float)x, (float)y) - new Vector2(host.Stats.Pos.X, host.Stats.Pos.Y);
         vect = Vector2.Normalize(vect);
-        vect *= (float)spd * time.ElapsedMsDelta;
+        vect *= (float)spd * (time.ElapsedMsDelta / 1000f);
 
         var newX = vect.X + host.Stats.Pos.X;
         var newY = vect.Y + host.Stats.Pos.Y;

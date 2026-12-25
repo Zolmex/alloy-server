@@ -1,4 +1,4 @@
-﻿using Common.Game;
+using Common.Game;
 using Common.Utilities;
 
 namespace GameServer.Game.Entities.Behaviors.Transitions;
@@ -27,9 +27,9 @@ public class EntityWithinTransition : BehaviorTransition {
     }
 
     public override string Tick(ref EntityView host, ref RealmTime time) {
-        if (targetType == BehaviorScript.TargetType.Player && host.World.Map.GetPlayersWithin(host.Stats.Pos, radius).Any()) return GetTargetState();
+        if (targetType == BehaviorScript.TargetType.Player && host.World.Map.GetPlayersWithin(host.Stats.Pos, radius * radius).Any()) return GetTargetState();
 
-        if (targetType == BehaviorScript.TargetType.Entity && host.World.Map.GetEntitiesByName(host.Stats.Pos, target, radius).Any())
+        if (targetType == BehaviorScript.TargetType.Entity && host.World.Map.GetEntitiesByName(host.Stats.Pos, target, radius * radius).Any())
             return GetTargetState();
 
         return null;

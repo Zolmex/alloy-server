@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Numerics;
 using Common;
 using Common.Game;
@@ -39,12 +39,12 @@ public record Protect : BehaviorScript {
 
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
         var protectInfo = host.Behavior.Resources.ResolveResource<ProtectInfo>(this);
-        // if (host.HasConditionEffect(ConditionEffectIndex.Paralyzed)) // TODO: condition effects
-        //     return BehaviorTickState.BehaviorFailed;
+        if (host.Conditions.Has(ConditionEffectIndex.Paralyzed))
+            return BehaviorTickState.BehaviorFailed;
 
         Vector2 vect;
         var s = protectInfo.State;
-        var entityId = host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, _protectee, _acquireRange);
+        var entityId = host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, _protectee, _acquireRange * _acquireRange);
         switch (s) {
             case ProtectState.DontKnowWhere:
                 if (entityId != EntityId.Null) {

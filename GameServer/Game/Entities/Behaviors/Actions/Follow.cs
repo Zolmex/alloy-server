@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Numerics;
 using System.Xml.Linq;
 using Common.Game;
@@ -94,7 +94,7 @@ public record Follow : BehaviorScript {
             case TargetType.ClosestPlayer:
                 return host.World.Map.GetNearestPlayer(host.Stats.Pos, acquireRadiusSqr);
             case TargetType.RandomPlayerPerBehavior:
-                return host.World.Map.GetPlayersWithin(host.Stats.Pos, acquireRadiusSqr).RandomElement();
+                return host.World.Map.GetRandomPlayer(host.Stats.Pos, acquireRadiusSqr);
             case TargetType.Entity:
                 return host.World.Map.GetNearestEntityByName(target, host.Stats.Pos, acquireRadiusSqr);
             case TargetType.FarthestPlayer:

@@ -1,5 +1,6 @@
 using Common;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -10,25 +11,25 @@ public partial class BehaviorLib {
     [CharacterBehavior("shtrs Defense System")]
     public static State ShtrsDefenseSystem =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Tablet of the King's Avatar", 0.0015f, 0.03f),
-            //     new ItemLoot("Potion of Defense", .2f, 0.005f),
-            //     new ItemLoot("Potion of Attack", .2f, 0.005f),
-            //     new ItemLoot("Potion of Speed", .2f, 0.005f),
-            //     new ItemLoot("Potion of Vitality", .2f, 0.005f),
-            //     new ItemLoot("Potion of Wisdom", .2f, 0.005f),
-            //     new ItemLoot("Potion of Dexterity", .2f, 0.005f),
-            //     new ItemLoot("Potion of Life", .2f, 0.005f),
-            //     new ItemLoot("Potion of Mana", .2f, 0.005f)
-            //     // new TierLoot(11, ItemType.Weapon, .1, 0.005),
-            //     // new TierLoot(12, ItemType.Weapon, .05, 0.005),
-            //     // new TierLoot(5, ItemType.Ability, .1, 0.005),
-            //     // new TierLoot(6, ItemType.Ability, .05, 0.005),
-            //     // new TierLoot(12, ItemType.Armor, .1, 0.005),
-            //     // new TierLoot(13, ItemType.Armor, .05, 0.005),
-            //     // new TierLoot(5, ItemType.Ring, .1, 0.005),
-            //     // new TierLoot(6, ItemType.Ring, .05, 0.005)
-            // ),
+            new LootDrop(
+                new ItemLoot("Tablet of the King's Avatar", 0.0015f, 0.03f),
+                new ItemLoot("Potion of Defense", .2f, 0.005f),
+                new ItemLoot("Potion of Attack", .2f, 0.005f),
+                new ItemLoot("Potion of Speed", .2f, 0.005f),
+                new ItemLoot("Potion of Vitality", .2f, 0.005f),
+                new ItemLoot("Potion of Wisdom", .2f, 0.005f),
+                new ItemLoot("Potion of Dexterity", .2f, 0.005f),
+                new ItemLoot("Potion of Life", .2f, 0.005f),
+                new ItemLoot("Potion of Mana", .2f, 0.005f)
+                // new TierLoot(11, ItemType.Weapon, .1, 0.005),
+                // new TierLoot(12, ItemType.Weapon, .05, 0.005),
+                // new TierLoot(5, ItemType.Ability, .1, 0.005),
+                // new TierLoot(6, ItemType.Ability, .05, 0.005),
+                // new TierLoot(12, ItemType.Armor, .1, 0.005),
+                // new TierLoot(13, ItemType.Armor, .05, 0.005),
+                // new TierLoot(5, ItemType.Ring, .1, 0.005),
+                // new TierLoot(6, ItemType.Ring, .05, 0.005)
+            ),
             new SpawnSetpieceOnDeath("AvatarDeath", true),
             // new ScaleHP2(30),
             new DropPortalOnDeath("The Shatters", 1, 70),

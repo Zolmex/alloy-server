@@ -1,4 +1,4 @@
-﻿namespace GameServer.Game.Entities.Behaviors.Actions;
+namespace GameServer.Game.Entities.Behaviors.Actions;
 
 public record Order : BehaviorScript {
     private readonly string _children;
@@ -12,7 +12,7 @@ public record Order : BehaviorScript {
     }
 
     public override void Start(ref EntityView host) {
-        foreach (var id in host.World.Map.GetEntitiesByName(host.Stats.Pos, _children, _range)) {
+        foreach (var id in host.World.Map.GetEntitiesByName(host.Stats.Pos, _children, _range * _range)) {
             ref var behavior = ref host.World.EntityBehaviors.Get(id);
             behavior.TransitionTo(_targetState, ref GameLogic.WorldTime);
         }

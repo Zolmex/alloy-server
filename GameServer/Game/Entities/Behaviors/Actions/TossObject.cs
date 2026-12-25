@@ -1,4 +1,5 @@
-﻿using System;
+using GameServer.Game.Entities.Systems;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Common;
@@ -14,6 +15,7 @@ namespace GameServer.Game.Entities.Behaviors.Actions;
 
 public class TossObjectInfo {
     public int CooldownLeft;
+    public List<IntPoint> Regions;
 }
 
 public record TossObject : BehaviorScript {
@@ -34,7 +36,6 @@ public record TossObject : BehaviorScript {
     private readonly double _regionRange;
     private readonly bool _targeted;
     private readonly bool _tossInvis;
-    private List<IntPoint> _reproduceRegions;
 
     public TossObject(string child, float range = 5, float angle = 0,
         int cooldownMS = 1000, int cooldownOffsetMS = 0,
@@ -76,38 +77,24 @@ public record TossObject : BehaviorScript {
         if (_region == TileRegion.None)
             return;
 
-        var map = host.World.Map;
-        var w = map.Data.Width;
-        var h = map.Data.Height;
-
-        _reproduceRegions = new List<IntPoint>();
-        for (var y = 0; y < h; y++)
-            for (var x = 0; x < w; x++) {
-                if (map[x, y].Region != _region)
-                    continue;
-
-                _reproduceRegions.Add(new IntPoint(x, y));
-            }
+        // The behavior is shared by every host, and they can be in different worlds
+        tossObjectInfo.Regions = host.World.Map.Regions.TryGetValue(_region, out var regions) ? regions.ToList() : [];
     }
 
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
         var tossObjectInfo = host.Behavior.Resources.ResolveResource<TossObjectInfo>(this);
         if (tossObjectInfo.CooldownLeft <= 0) {
-            // if (host.HasConditionEffect(ConditionEffectIndex.Stunned)) // TODO: condition Effects
-            //     return BehaviorTickState.BehaviorFailed;
+            if (host.Conditions.Has(ConditionEffectIndex.Stunned))
+                return BehaviorTickState.BehaviorFailed;
 
             if (Random.Shared.NextDouble() > _probability) {
                 tossObjectInfo.CooldownLeft = _cooldownMS;
                 return BehaviorTickState.BehaviorDeactivate;
             }
 
-            var playerId = _targeted ? host.World.Map.GetNearestPlayer(host.Stats.Pos, _range) : EntityId.Null;
+            var playerId = _targeted ? host.World.Map.GetNearestPlayer(host.Stats.Pos, _range * _range) : EntityId.Null;
             if (_densityRange != 0 && _maxDensity != 0) {
-                var cnt = 0;
-                if (_children.Length > 1)
-                    cnt = host.World.Map.GetEntitiesByName(host.Stats.Pos, _group, _densityRange).Count();
-                else
-                    cnt = host.World.Map.GetEntitiesByName(host.Stats.Pos, _children[0], _densityRange).Count();
+                var cnt = host.World.Map.GetEntitiesByName(host.Stats.Pos, _children, _densityRange * _densityRange).Count();
 
                 if (cnt >= _maxDensity) {
                     tossObjectInfo.CooldownLeft = _cooldownMS;
@@ -133,19 +120,22 @@ public record TossObject : BehaviorScript {
                 target = new WorldPosData { X = playerStats.Pos.X, Y = playerStats.Pos.Y };
             }
 
-            if (_reproduceRegions != null && _reproduceRegions.Count > 0) {
+            if (tossObjectInfo.Regions != null && tossObjectInfo.Regions.Count > 0) {
                 var sx = (int)host.Stats.Pos.X;
                 var sy = (int)host.Stats.Pos.Y;
-                var regions = _reproduceRegions
+                var regions = tossObjectInfo.Regions
                     .Where(p => Math.Abs(sx - p.X) <= _regionRange &&
                                 Math.Abs(sy - p.Y) <= _regionRange).ToList();
+                if (regions.Count == 0)
+                    return BehaviorTickState.BehaviorFailed;
+
                 var tile = regions[Random.Shared.Next(regions.Count)];
                 target = new WorldPosData { X = tile.X, Y = tile.Y };
             }
 
             var hostId = host.Id;
             if (!_tossInvis)
-                host.World.Map.BroadcastNearby(host.Stats.Pos, 20f, user =>
+                host.World.Map.BroadcastNearby(host.Stats.Pos, PlayerSightManager.SIGHT_RADIUS_SQR, user =>
                     user.SendPacket(new ShowEffect(
                         (byte)ShowEffectIndex.Throw,
                         hostId,

@@ -1,4 +1,5 @@
-﻿using System;
+using GameServer.Game.Entities.Systems;
+using System;
 using Common;
 using Common.Game;
 using GameServer.Game.Network.Messaging.Outgoing;
@@ -40,8 +41,8 @@ public record HealSelf : BehaviorScript {
         }
 
         // If the host is stunned, do not heal
-        // if (host.HasConditionEffect(ConditionEffectIndex.Stunned)) // TODO: COndition effects
-        //     return BehaviorTickState.BehaviorFailed;
+        if (host.Conditions.Has(ConditionEffectIndex.Stunned))
+            return BehaviorTickState.BehaviorFailed;
 
         // Calculate the potential heal amount
         var maxHp = host.Stats.GetInt(StatType.MaxHP);
@@ -67,7 +68,7 @@ public record HealSelf : BehaviorScript {
             // Show effect broadcasts
             var hostId = host.Id;
             var hostPos = host.Stats.Pos;
-            host.World.Map.BroadcastNearby(host.Stats.Pos, 20f, user => {
+            host.World.Map.BroadcastNearby(host.Stats.Pos, PlayerSightManager.SIGHT_RADIUS_SQR, user => {
                 user.SendPacket(new ShowEffect(
                     (byte)ShowEffectIndex.Heal,
                     hostId,
@@ -76,7 +77,7 @@ public record HealSelf : BehaviorScript {
                     default,
                     default));
             });
-            host.World.Map.BroadcastNearby(host.Stats.Pos, 20f, user => {
+            host.World.Map.BroadcastNearby(host.Stats.Pos, PlayerSightManager.SIGHT_RADIUS_SQR, user => {
                 user.SendPacket(new ShowEffect(
                     (byte)ShowEffectIndex.Line,
                     hostId,
@@ -85,7 +86,7 @@ public record HealSelf : BehaviorScript {
                     hostPos,
                     default));
             });
-            host.World.Map.BroadcastNearby(host.Stats.Pos, 20f, user => {
+            host.World.Map.BroadcastNearby(host.Stats.Pos, PlayerSightManager.SIGHT_RADIUS_SQR, user => {
                 user.SendPacket(new Notification(
                     hostId,
                     "+" + actualHeal, // Display the actual health restored

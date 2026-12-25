@@ -1,5 +1,6 @@
-﻿using Common;
+using Common;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -8,10 +9,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Lord of the Lost Lands")]
     public static State LordOfTheLostLands =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.BasicDrop(0.005),
-            //     new ItemLoot("Shield of Ogmur", 0.003f, 0.01f)
-            // ),
+            new LootDrop(
+                // LootTemplates.BasicDrop(0.005),
+                new ItemLoot("Shield of Ogmur", 0.003f, 0.01f)
+            ),
             // new ScaleHP2(20),
             new DropPortalOnDeath("Ice Cave Portal", 0.5f),
             new State("0",
@@ -118,10 +119,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Guardian of the Lost Lands")]
     public static State GuardianOfTheLostLands =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.1f),
-            //     new ItemLoot("Magic Potion", 0.1f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.1f),
+                new ItemLoot("Magic Potion", 0.1f)
+            ),
             new State("Full",
                 new Spawn("Knight of the Lost Lands", maxSpawnsPerReset: 2, cooldownMs: 4000),
                 new Follow(2 * 5.55f + 0.74f, 6, 20),
@@ -141,10 +142,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Knight of the Lost Lands")]
     public static State KnightOfTheLostLands =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.1f),
-            //     new ItemLoot("Magic Potion", 0.1f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.1f),
+                new ItemLoot("Magic Potion", 0.1f)
+            ),
             new Follow(2 * 5.55f + 0.74f, 4, 20),
             new StayAwayFrom(1 * 5.55f + 0.74f),
             new Wander(1 * 5.55f + 0.74f),
