@@ -29,6 +29,7 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
 
     private State _rootState;
     private State _currentState;
+    private bool _entered; // Whether the scripts of the current state have started
 
     public EntityBehavior(World world, ref Entity en) {
         Id = en.Id;
@@ -36,7 +37,9 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
         _objectId = XmlLibrary.ObjectDescs[en.ObjectType].ObjectId;
     }
 
-    // Must be called after this component was added to the world, scripts access it through EntityView
+    // Must be called after this component was added to the world, scripts access it through EntityView.
+    // The first state is entered on the next tick. Entities are placed after entering the world, and scripts need to know
+    // where they are when they start
     public void Load() {
         if (!BehaviorLibrary.ClassicBehaviors.TryGetValue(_objectId, out var rootState)) {
             _log.Error($"Behavior not found for '{_objectId}'");
@@ -54,8 +57,7 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
         Resources.ClearResources();
 
         _currentState = rootState.GetDeepState();
-        var view = new EntityView(World, Id);
-        _currentState.Enter(ref view);
+        _entered = false;
     }
 
     public void TransitionTo(string targetState, ref RealmTime time) {
@@ -75,6 +77,7 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
 
             newState = newState.GetDeepState();
             view.Behavior._currentState = newState;
+            view.Behavior._entered = true;
             newState.Enter(ref view);
         }
         else {
@@ -88,7 +91,16 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
             return;
 
         var view = new EntityView(World, Id);
-        var targetState = _currentState.Tick(ref view, ref time);
+        var state = _currentState;
+        if (!_entered) {
+            _entered = true;
+            state.Enter(ref view);
+            state = view.Behavior._currentState; // Don't use 'this' from here on, see TransitionTo
+            if (state == null)
+                return;
+        }
+
+        var targetState = state.Tick(ref view, ref time);
         if (targetState != null)
             view.Behavior.TransitionTo(targetState, ref time); // Scripts may have relocated this component
     }

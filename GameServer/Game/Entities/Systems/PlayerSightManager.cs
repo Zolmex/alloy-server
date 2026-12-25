@@ -27,6 +27,9 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     public const int SIGHT_RADIUS = 20;
     public const int SIGHT_RADIUS_SQR = SIGHT_RADIUS * SIGHT_RADIUS;
 
+    // Query results are shared by everyone around the same spot, so they can be off by a few tiles
+    private const int QUERY_RADIUS_SQR = (SIGHT_RADIUS + 3) * (SIGHT_RADIUS + 3);
+
     private PooledList<TileData> _newTiles = new(50);
     private PooledList<ObjectData> _newEntities = new(50);
     private PooledList<ObjectDropData> _dropEntities = new(50);
@@ -197,8 +200,9 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         foreach (var enId in sight.VisibleEntities) {
             ref var stats = ref _world.EntityStats.Get(enId);
             ref var enInv = ref _world.EntityInventories.Get(enId);
-            if (stats.Id != EntityId.Null && IsVisible(user, ref sight, ref stats, ref enInv))
-                continue;
+            if (stats.Id != EntityId.Null && IsVisible(user, ref sight, ref stats, ref enInv) &&
+                (IsInRange(ref playerStats, ref stats) || _world.Entities.Get(enId).Type == EntityType.StaticObject))
+                continue; // Walls and scenery never move, so the client can keep them
 
             _removedEntities.Add(enId);
             _dropEntities.Add(new ObjectDropData() {
@@ -211,10 +215,11 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         }
 
         sight.Statuses.Reset();
-        foreach (ref var en in _world.Map.GetEntitiesWithin(playerStats.Pos, SIGHT_RADIUS_SQR)) {
+        foreach (ref var en in _world.Map.GetEntitiesWithin(playerStats.Pos, QUERY_RADIUS_SQR)) {
             ref var stats = ref _world.EntityStats.Get(en.Id);
             ref var enInv = ref _world.EntityInventories.Get(en.Id);
-            if (stats.Id == EntityId.Null || !IsVisible(user, ref sight, ref stats, ref enInv)) {
+            if (stats.Id == EntityId.Null || !IsInRange(ref playerStats, ref stats) ||
+                !IsVisible(user, ref sight, ref stats, ref enInv)) {
                 continue;
             }
 
@@ -269,6 +274,12 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         user.SendPacket(new NewTick(sight.Statuses));
     }
 
+    // Entities only get updates while they're in range, anything that moves has to be dropped after leaving it
+    private static bool IsInRange(ref EntityStats playerStats, ref EntityStats stats) {
+        return playerStats.DistSqr(ref stats) <= SIGHT_RADIUS_SQR;
+    }
+
+    // Doesn't check the distance
     private bool IsVisible(User user, ref PlayerSight sight, ref EntityStats stats, ref EntityInventory enInv) {
         if (enInv.Id != EntityId.Null && !enInv.OwnedBy(user.GameInfo.Account.Id))
             return false;
