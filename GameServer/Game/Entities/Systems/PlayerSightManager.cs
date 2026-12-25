@@ -35,6 +35,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     private PooledList<ObjectDropData> _dropEntities = new(50);
     private HashSet<IntPoint> _forcedTileUpdates = [];
     private PooledList<EntityId> _removedEntities = new(50);
+    private PooledList<EntityId> _players = new(50); // Everyone in the world
 
     private Dictionary<EntityId, ObjectData> _entityDataCache = new(200);
     private Dictionary<EntityId, ObjectStatusData> _entityStatusCache = new(200);
@@ -42,6 +43,10 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     public override void Tick(ref RealmTime time) {
         _entityDataCache.Clear();
         _entityStatusCache.Clear();
+
+        _players.Reset();
+        foreach (ref var sight in this)
+            _players.Add(sight.Id);
 
         foreach (ref var sight in this) {
             ref var playerStats = ref _world.EntityStats.Get(sight.Id);
@@ -200,9 +205,15 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         foreach (var enId in sight.VisibleEntities) {
             ref var stats = ref _world.EntityStats.Get(enId);
             ref var enInv = ref _world.EntityInventories.Get(enId);
-            if (stats.Id != EntityId.Null && IsVisible(user, ref sight, ref stats, ref enInv) &&
-                (IsInRange(ref playerStats, ref stats) || _world.Entities.Get(enId).Type == EntityType.StaticObject))
-                continue; // Walls and scenery never move, so the client can keep them
+            if (stats.Id != EntityId.Null) {
+                var type = _world.Entities.Get(enId).Type;
+                if (type == EntityType.Player)
+                    continue; // Always visible
+
+                if (IsVisible(user, ref sight, ref stats, ref enInv) &&
+                    (IsInRange(ref playerStats, ref stats) || type == EntityType.StaticObject))
+                    continue; // Walls and scenery never move, so the client can keep them
+            }
 
             _removedEntities.Add(enId);
             _dropEntities.Add(new ObjectDropData() {
@@ -215,57 +226,69 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         }
 
         sight.Statuses.Reset();
+
+        // Players see each other no matter where they are
+        foreach (var playerId in _players.AsSpan()) {
+            ref var stats = ref _world.EntityStats.Get(playerId);
+            if (stats.Id != EntityId.Null)
+                AddEntity(ref _world.Entities.Get(playerId), ref stats, ref playerStats, ref sight);
+        }
+
         foreach (ref var en in _world.Map.GetEntitiesWithin(playerStats.Pos, QUERY_RADIUS_SQR)) {
+            if (en.Type == EntityType.Player)
+                continue;
+
             ref var stats = ref _world.EntityStats.Get(en.Id);
             ref var enInv = ref _world.EntityInventories.Get(en.Id);
-            if (stats.Id == EntityId.Null || !IsInRange(ref playerStats, ref stats) ||
-                !IsVisible(user, ref sight, ref stats, ref enInv)) {
-                continue;
+            if (stats.Id != EntityId.Null && IsInRange(ref playerStats, ref stats) &&
+                IsVisible(user, ref sight, ref stats, ref enInv))
+                AddEntity(ref en, ref stats, ref playerStats, ref sight);
+        }
+    }
+
+    private void AddEntity(ref Entity en, ref EntityStats stats, ref EntityStats playerStats, ref PlayerSight sight) {
+        if (stats.StatUpdateCount != 0 || stats.PositionUpdate) { // Track status for newtick
+            ObjectStatusData status;
+            if (!_entityStatusCache.TryGetValue(en.Id, out status))
+            {
+                status = new ObjectStatusData
+                {
+                    ObjectId = en.Id,
+                    Pos = stats.Pos,
+                    StatUpdates = stats.StatUpdates,
+                    StatCount = stats.StatUpdateCount,
+                    PrivacyMask = stats.PublicMask
+                };
+                _entityStatusCache[en.Id] = status;
             }
 
-            if (stats.StatUpdateCount != 0 || stats.PositionUpdate) { // Track status for newtick
-                ObjectStatusData status;
-                if (!_entityStatusCache.TryGetValue(en.Id, out status))
+            if (en.Id == playerStats.Id)
+                status.PrivacyMask = stats.PrivateMask;
+            sight.Statuses.Add(status);
+        }
+
+        if (sight.VisibleEntities.Add(en.Id)) {
+            ObjectData objData;
+            if (!_entityDataCache.TryGetValue(en.Id, out objData))
+            {
+                objData = new ObjectData()
                 {
-                    status = new ObjectStatusData
+                    ObjectType = en.ObjectType,
+                    Status = new ObjectStatusData()
                     {
                         ObjectId = en.Id,
                         Pos = stats.Pos,
-                        StatUpdates = stats.StatUpdates,
-                        StatCount = stats.StatUpdateCount,
-                        PrivacyMask = stats.PublicMask
-                    };
-                    _entityStatusCache[en.Id] = status;
-                }
-
-                if (en.Id == playerStats.Id)
-                    status.PrivacyMask = stats.PrivateMask;
-                sight.Statuses.Add(status);
+                        Stats = stats.Stats,
+                        StatCount = EntityStats.STAT_COUNT,
+                        PrivacyMask = stats.PublicMask, // Set mask as public initially, reset when saving
+                    }
+                };
+                _entityDataCache[en.Id] = objData;
             }
 
-            if (sight.VisibleEntities.Add(en.Id)) {
-                ObjectData objData;
-                if (!_entityDataCache.TryGetValue(en.Id, out objData))
-                {
-                    objData = new ObjectData()
-                    {
-                        ObjectType = en.ObjectType,
-                        Status = new ObjectStatusData()
-                        {
-                            ObjectId = en.Id,
-                            Pos = stats.Pos,
-                            Stats = stats.Stats,
-                            StatCount = EntityStats.STAT_COUNT,
-                            PrivacyMask = stats.PublicMask, // Set mask as public initially, reset when saving
-                        }
-                    };
-                    _entityDataCache[en.Id] = objData;
-                }
-
-                if (en.Id == playerStats.Id)
-                    objData.Status.PrivacyMask = stats.PrivateMask;
-                _newEntities.Add(objData);
-            }
+            if (en.Id == playerStats.Id)
+                objData.Status.PrivacyMask = stats.PrivateMask;
+            _newEntities.Add(objData);
         }
     }
 
@@ -274,7 +297,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         user.SendPacket(new NewTick(sight.Statuses));
     }
 
-    // Entities only get updates while they're in range, anything that moves has to be dropped after leaving it
+    // Everything but players only gets updates while in range, anything that moves has to be dropped after leaving it
     private static bool IsInRange(ref EntityStats playerStats, ref EntityStats stats) {
         return playerStats.DistSqr(ref stats) <= SIGHT_RADIUS_SQR;
     }
