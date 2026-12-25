@@ -18,13 +18,12 @@ public struct EntityConditions : IEntityIdentifiable, IDisposable {
                                          !Has(ConditionEffectIndex.Stasis);
 
     private readonly World _world;
-    private readonly long[] _endTimes;
+    private long[] _endTimes; // Most entities never have any, so it's only created when needed
     private ulong _active;
 
     public EntityConditions(World world, ref Entity en) {
         Id = en.Id;
         _world = world;
-        _endTimes = ArrayPool<long>.Shared.Rent(EFFECT_COUNT);
     }
 
     public readonly bool Has(ConditionEffectIndex effect) {
@@ -43,6 +42,7 @@ public struct EntityConditions : IEntityIdentifiable, IDisposable {
         if (Has(effect))
             endTime = Math.Max(endTime, _endTimes[(int)effect]);
 
+        _endTimes ??= ArrayPool<long>.Shared.Rent(EFFECT_COUNT);
         _endTimes[(int)effect] = endTime;
         _active |= Mask(effect);
         UpdateStats();
@@ -107,6 +107,7 @@ public struct EntityConditions : IEntityIdentifiable, IDisposable {
     }
 
     public void Dispose() {
-        ArrayPool<long>.Shared.Return(_endTimes);
+        if (_endTimes != null)
+            ArrayPool<long>.Shared.Return(_endTimes);
     }
 }

@@ -153,8 +153,7 @@ public class ChunkCommand : Command {
         var world = user.GameInfo.World;
         var pos = world.EntityStats.Get(user.GameInfo.PlayerId).Pos;
         var chunk = world.Map.GetChunk((int)pos.X, (int)pos.Y);
-        var players = chunk.Entities.Count(world.Users.ContainsKey);
         user.SendInfo($"CX: {(int)pos.X / Chunk.CHUNK_SIZE}; CY: {(int)pos.Y / Chunk.CHUNK_SIZE}; " +
-                      $"Players: {players}; Entities: {chunk.Entities.Count}");
+                      $"Players: {chunk.Players?.Count ?? 0}; Entities: {chunk.Entities.Count}; Scenery: {chunk.Scenery.Count}");
     }
 }

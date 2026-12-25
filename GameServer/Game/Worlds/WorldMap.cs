@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Common;
 using Common.Game;
 using Common.Resources.World;
+using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
 using Common.Structs;
 using Common.Utilities;
@@ -33,9 +34,6 @@ public class WorldMap {
     private readonly ushort[] _objectTypes;
     private readonly TileFlags[] _flags;
     private readonly EntityId[] _objectIds;
-
-    private readonly SpatialQueryCache _queryCache = new();
-    private bool _entitiesChanged;
 
     public WorldMap(World world, MapData data) {
         _world = world;
@@ -107,24 +105,18 @@ public class WorldMap {
         return _chunkMap.Chunks[x / Chunk.CHUNK_SIZE, y / Chunk.CHUNK_SIZE];
     }
 
-    public void Tick(ref RealmTime time) {
-        // Changes made during a tick are only visible to cached queries on the next one
-        if (!_entitiesChanged)
-            return;
+    public Chunk GetChunkAt(int chunkX, int chunkY) => _chunkMap.Chunks[chunkX, chunkY];
 
-        _entitiesChanged = false;
-        _queryCache.Invalidate();
-    }
-
+    // Has to be called every time that the position of an entity changes
     public void EntityMoved(EntityId id, float x, float y) {
-        _chunkMap.Update(id, x, y, _world.Entities.Get(id).Type == EntityType.Player);
-        _entitiesChanged = true;
+        _chunkMap.Update(ref _world.Entities.Get(id), x, y);
     }
 
     public void EntityRemoved(EntityId id) {
         _chunkMap.Remove(id);
-        _entitiesChanged = true;
     }
+
+    public int SceneryVersion => _chunkMap.SceneryVersion;
 
     public bool IsPassable(int x, int y, bool spawning = false, bool bypassNoWalk = false) {
         var tile = this[x, y];
@@ -207,40 +199,23 @@ public class WorldMap {
         return ret;
     }
 
-    // The result is shared, and only valid until the next tick
-    private ArraySegment<EntityId> GetEntityIdsWithin(float x, float y, float radiusSqr) {
-        if (_queryCache.TryGet(x, y, radiusSqr, out var ids))
-            return ids;
+    // Doesn't include scenery
+    public EntityQuery GetEntitiesWithin(WorldPosData pos, float radiusSqr)
+        => new(_chunkMap, false, pos.X, pos.Y, radiusSqr);
 
-        var chunkX = (int)x / Chunk.CHUNK_SIZE;
-        var chunkY = (int)y / Chunk.CHUNK_SIZE;
-        if (chunkX < 0 || chunkX >= _chunkMap.Width || chunkY < 0 || chunkY >= _chunkMap.Height)
-            return ArraySegment<EntityId>.Empty;
+    public EntityQuery GetSceneryWithin(WorldPosData pos, float radiusSqr)
+        => new(_chunkMap, true, pos.X, pos.Y, radiusSqr);
 
-        // Every chunk touched by the radius, capped to the map so the largest ones don't overflow
-        var radius = MathF.Min(MathF.Sqrt(radiusSqr), Math.Max(Data.Width, Data.Height));
-        var minX = Math.Max(0, (int)(x - radius) / Chunk.CHUNK_SIZE);
-        var maxX = Math.Min(_chunkMap.Width - 1, (int)(x + radius) / Chunk.CHUNK_SIZE);
-        var minY = Math.Max(0, (int)(y - radius) / Chunk.CHUNK_SIZE);
-        var maxY = Math.Min(_chunkMap.Height - 1, (int)(y + radius) / Chunk.CHUNK_SIZE);
-        for (var cY = minY; cY <= maxY; cY++)
-            for (var cX = minX; cX <= maxX; cX++)
-                foreach (var enId in _chunkMap.Chunks[cX, cY].Entities) {
-                    ref var stats = ref _world.EntityStats.Get(enId);
-                    if (stats.Id != EntityId.Null && stats.DistSqr(x, y) <= radiusSqr)
-                        _queryCache.Write(enId);
-                }
+    // Finds entities by the name of their type, players and anything else with a custom name can't be found with it
+    private EntityQuery GetEntitiesOfType(string name, float x, float y, float radiusSqr) {
+        var desc = name == null ? null : XmlLibrary.Id2Object(name);
+        if (desc == null)
+            return default;
 
-        return _queryCache.FinishWriting(x, y, radiusSqr);
+        var scenery = Entity.ResolveType(desc.ObjectType) == EntityType.StaticObject;
+        return new EntityQuery(_chunkMap, scenery, x, y, radiusSqr, desc.ObjectType);
     }
 
-    public RefEnumerator<Entity> GetEntitiesWithin(WorldPosData pos, float radiusSqr)
-        => GetEntitiesWithin(pos.X, pos.Y, radiusSqr);
-
-    public RefEnumerator<Entity> GetEntitiesWithin(float x, float y, float radiusSqr) {
-        return new RefEnumerator<Entity>(_world.Entities.Set, GetEntityIdsWithin(x, y, radiusSqr).AsSpan());
-    }
-    
     // Players that can't be seen are ignored by anything that looks for a target
     private bool IsTargetable(EntityId playerId) {
         return !_world.EntityConditions.Get(playerId).Has(ConditionEffectIndex.Invisible);
@@ -301,54 +276,38 @@ public class WorldMap {
     public EntityId GetNearestEntityByName(string name, WorldPosData pos, float radiusSqr)
         => GetNearestEntityByName(name, pos.X, pos.Y, radiusSqr);
     
-    public EntityId GetNearestEntityByName(string name, float x, float y, float radiusSqr) {
-        var min = float.MaxValue;
+    public EntityId GetNearestEntityByName(string name, float x, float y, float radiusSqr)
+        => GetNearest(GetEntitiesOfType(name, x, y, radiusSqr), x, y, EntityId.Null, out _);
+
+    private static EntityId GetNearest(EntityQuery query, float x, float y, EntityId except, out float distSqr) {
+        distSqr = float.MaxValue;
         var ret = EntityId.Null;
-        foreach (var id in GetEntityIdsWithin(x, y, radiusSqr)) {
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id == EntityId.Null)
-                continue;
-            
-            if (stats.GetString(StatType.Name) != name)
-                continue;
-            
-            var dist = stats.DistSqr(x, y);
-            if (dist <= radiusSqr && dist < min) {
-                min = dist;
-                ret = stats.Id;
+        foreach (var en in query) {
+            var dx = en.X - x;
+            var dy = en.Y - y;
+            var dist = dx * dx + dy * dy;
+            if (dist < distSqr && en.Id != except) {
+                distSqr = dist;
+                ret = en.Id;
             }
         }
 
         return ret;
     }
-    
+
     public EntityId GetNearestOtherEntityByName(WorldPosData pos, EntityId entityId, string name, float radiusSqr)
         => GetNearestOtherEntityByName(pos.X, pos.Y, entityId, name, radiusSqr);
     
+    // Looks for any entity when there's no name
     public EntityId GetNearestOtherEntityByName(float x, float y, EntityId entityId, string name, float radiusSqr) {
-        var min = float.MaxValue;
-        var ret = EntityId.Null;
-        foreach (var id in GetEntityIdsWithin(x, y, radiusSqr)) {
-            if (id == entityId)
-                continue;
-            
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id == EntityId.Null)
-                continue;
-            
-            if (name != null && stats.GetString(StatType.Name) != name)
-                continue;
-            
-            var dist = stats.DistSqr(x, y);
-            if (dist <= radiusSqr && dist < min) {
-                min = dist;
-                ret = stats.Id;
-            }
-        }
+        if (name != null)
+            return GetNearest(GetEntitiesOfType(name, x, y, radiusSqr), x, y, entityId, out _);
 
-        return ret;
+        var entity = GetNearest(new EntityQuery(_chunkMap, false, x, y, radiusSqr), x, y, entityId, out var entityDist);
+        var scenery = GetNearest(new EntityQuery(_chunkMap, true, x, y, radiusSqr), x, y, entityId, out var sceneryDist);
+        return sceneryDist < entityDist ? scenery : entity;
     }
-    
+
     public bool AnyEntityByName(WorldPosData pos, string name, float radiusSqr)
         => CountEntitiesByName(pos, new ReadOnlySpan<string>(in name), radiusSqr, 1) != 0;
 
@@ -364,53 +323,28 @@ public class WorldMap {
     // Stops as soon as it finds the given amount
     private int CountEntitiesByName(WorldPosData pos, ReadOnlySpan<string> names, float radiusSqr, int maxCount) {
         var count = 0;
-        foreach (var id in GetEntityIdsWithin(pos.X, pos.Y, radiusSqr).AsSpan()) {
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id == EntityId.Null || stats.DistSqr(pos.X, pos.Y) > radiusSqr ||
-                names.IndexOf(stats.GetString(StatType.Name)) == -1)
-                continue;
-
-            if (++count >= maxCount)
-                break;
-        }
+        foreach (var name in names)
+            foreach (var _ in GetEntitiesOfType(name, pos.X, pos.Y, radiusSqr))
+                if (++count >= maxCount)
+                    return count;
 
         return count;
     }
 
-    public IEnumerable<EntityId> GetEntitiesByName(WorldPosData pos, string name, float radiusSqr)
-        => GetEntitiesByName(pos.X, pos.Y, name, radiusSqr);
-    
-    public IEnumerable<EntityId> GetEntitiesByName(float x, float y, string name, float radiusSqr) {
-        foreach (var id in GetEntityIdsWithin(x, y, radiusSqr)) {
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id == EntityId.Null)
-                continue;
-            
-            if (stats.GetString(StatType.Name) != name)
-                continue;
-            
-            var dist = stats.DistSqr(x, y);
-            if (dist <= radiusSqr)
-                yield return id;
-        }
-    }
-    
-    public IEnumerable<EntityId> GetEntitiesByName(WorldPosData pos, string[] names, float radiusSqr)
-        => GetEntitiesByName(pos.X, pos.Y, names, radiusSqr);
-    
-    public IEnumerable<EntityId> GetEntitiesByName(float x, float y, string[] names, float radiusSqr) {
-        foreach (var id in GetEntityIdsWithin(x, y, radiusSqr)) {
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id == EntityId.Null)
-                continue;
-            
-            if (!names.Contains(stats.GetString(StatType.Name)))
-                continue;
-            
-            var dist = stats.DistSqr(x, y);
-            if (dist <= radiusSqr)
-                yield return id;
-        }
+    // These return a copy, so the entities can be moved or removed while going through them
+    public List<EntityId> GetEntitiesByName(WorldPosData pos, string name, float radiusSqr)
+        => GetEntitiesByName(pos, new ReadOnlySpan<string>(in name), radiusSqr);
+
+    public List<EntityId> GetEntitiesByName(WorldPosData pos, string[] names, float radiusSqr)
+        => GetEntitiesByName(pos, names.AsSpan(), radiusSqr);
+
+    private List<EntityId> GetEntitiesByName(WorldPosData pos, ReadOnlySpan<string> names, float radiusSqr) {
+        var ret = new List<EntityId>();
+        foreach (var name in names)
+            foreach (var en in GetEntitiesOfType(name, pos.X, pos.Y, radiusSqr))
+                ret.Add(en.Id);
+
+        return ret;
     }
 
     public EntityId GetFarthestPlayer(WorldPosData pos, float radiusSqr)

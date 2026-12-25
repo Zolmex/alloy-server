@@ -23,8 +23,7 @@ public record RemoveObjectOnDeath : BehaviorScript {
 
     public void OnDeath(ref DeathEvent evt) {
         ref var stats = ref evt.World.EntityStats.Get(evt.HostId);
-        foreach (ref var en in evt.World.Map.GetEntitiesWithin(stats.Pos, _range * _range))
-            if (en.Desc.ObjectId == _objName)
-                evt.World.LeaveWorld(en.Id);
+        foreach (var id in evt.World.Map.GetEntitiesByName(stats.Pos, _objName, _range * _range))
+            evt.World.LeaveWorld(id);
     }
 }

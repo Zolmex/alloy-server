@@ -212,6 +212,8 @@ public class World {
 
         if (en.Desc.Static)
             FreeTile(entityId);
+        if (en.Type == EntityType.StaticObject)
+            PlayerSights.SceneryRemoved(entityId);
 
         EntityEvents.Remove(entityId); // First to go is events, so DeathEvent gets called before getting removed from the rest of component managers
         Entities.Remove(entityId);
@@ -312,9 +314,6 @@ public class World {
         var start = TickProfiler.Begin();
         Projectiles.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.Projectiles, start);
-        Map.Tick(ref time);
-        start = TickProfiler.End(ProfiledSystem.Map, start);
-        
         PortalDatas.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.PortalDatas, start);
         MerchantDatas.Tick(ref time);

@@ -1,5 +1,6 @@
 using Common.Game;
 using Common.Structs;
+using Common.Utilities.Collections;
 using GameServer.Game.Entities.Components;
 using GameServer.Game.Worlds;
 using GameServer.Utilities;
@@ -9,6 +10,7 @@ namespace GameServer.Game.Entities.Systems;
 public class EntityBehaviorManager(World world, int capacity) : ManagerBase<EntityBehavior>(world, capacity) {
     private const int ACTIVE_RADIUS = 2; // In chunks
 
+    private readonly PooledList<EntityId> _active = new();
     private bool[] _activeChunks = []; // Indexed by GetChunkIndex
 
     public override void Tick(ref RealmTime time) {
@@ -17,16 +19,23 @@ public class EntityBehaviorManager(World world, int capacity) : ManagerBase<Enti
             return;
 
         FindActiveChunks();
-        var active = 0;
-        foreach (ref var behavior in this) {
-            if (!_activeChunks[GetChunkIndex(_world.EntityStats.Get(behavior.Id).Pos)])
+        FindActiveEntities(); // They can move to another chunk while ticking, so they have to be known beforehand
+        foreach (var id in _active)
+            Get(id).Tick(ref time);
+
+        TickProfiler.AddEnemies(_active.Count, Set.Count - 1); // The first one is never used
+    }
+
+    private void FindActiveEntities() {
+        _active.Reset();
+        for (var i = 0; i < _activeChunks.Length; i++) {
+            if (!_activeChunks[i])
                 continue;
 
-            active++;
-            behavior.Tick(ref time);
+            foreach (var en in _world.Map.GetChunkAt(i % _world.Map.ChunkWidth, i / _world.Map.ChunkWidth).Entities)
+                if (en.Type is EntityType.Enemy or EntityType.Character)
+                    _active.Add(en.Id);
         }
-
-        TickProfiler.AddEnemies(active, Set.Count - 1); // The first one is never used
     }
 
     private void FindActiveChunks() {
@@ -47,10 +56,9 @@ public class EntityBehaviorManager(World world, int capacity) : ManagerBase<Enti
         }
     }
 
-    // Anything out of bounds belongs to the closest chunk
     private int GetChunkIndex(WorldPosData pos) {
-        var x = Math.Clamp((int)pos.X / Chunk.CHUNK_SIZE, 0, _world.Map.ChunkWidth - 1);
-        var y = Math.Clamp((int)pos.Y / Chunk.CHUNK_SIZE, 0, _world.Map.ChunkHeight - 1);
+        var x = Chunk.GetIndex(pos.X, _world.Map.ChunkWidth);
+        var y = Chunk.GetIndex(pos.Y, _world.Map.ChunkHeight);
         return y * _world.Map.ChunkWidth + x;
     }
 }

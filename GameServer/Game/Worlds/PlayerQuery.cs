@@ -31,11 +31,11 @@ public struct PlayerQuery {
 
         // Capped to the map so the largest ones don't overflow
         var radius = MathF.Min(MathF.Sqrt(radiusSqr), Math.Max(chunkMap.Width, chunkMap.Height) * Chunk.CHUNK_SIZE);
-        _minX = Math.Max(0, (int)(x - radius) / Chunk.CHUNK_SIZE);
-        _maxX = Math.Min(chunkMap.Width - 1, (int)(x + radius) / Chunk.CHUNK_SIZE);
-        _maxY = Math.Min(chunkMap.Height - 1, (int)(y + radius) / Chunk.CHUNK_SIZE);
+        _minX = Chunk.GetIndex(x - radius, chunkMap.Width);
+        _maxX = Chunk.GetIndex(x + radius, chunkMap.Width);
+        _maxY = Chunk.GetIndex(y + radius, chunkMap.Height);
         _chunkX = _minX;
-        _chunkY = Math.Max(0, (int)(y - radius) / Chunk.CHUNK_SIZE);
+        _chunkY = Chunk.GetIndex(y - radius, chunkMap.Height);
     }
 
     public bool MoveNext() {

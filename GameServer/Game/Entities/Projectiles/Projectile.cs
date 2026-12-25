@@ -92,14 +92,9 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
     }
 
     private void HitEnemies(WorldPosData pos) {
-        // Queries are shared by everything around the same tile, so use a larger radius than what we need
-        foreach (ref var en in _world.Map.GetEntitiesWithin(pos, 4f * 4f)) {
-            if (en.Type != EntityType.Enemy)
-                continue;
-
-            if (_world.EntityStats.Get(en.Id).DistSqr(pos.X, pos.Y) <= HIT_DIST_SQR)
+        foreach (var en in _world.Map.GetEntitiesWithin(pos, HIT_DIST_SQR))
+            if (en.Type == EntityType.Enemy)
                 TryHitEntity(en.Id);
-        }
     }
 
     public void TryHitEntity(EntityId enId) {

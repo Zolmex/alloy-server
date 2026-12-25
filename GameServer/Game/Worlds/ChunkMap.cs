@@ -1,6 +1,6 @@
-using Common.Game;
-using Common.Structs;
+using System.Runtime.InteropServices;
 using Common.Utilities.Collections;
+using GameServer.Game.Entities;
 
 namespace GameServer.Game.Worlds;
 
@@ -9,6 +9,9 @@ public class ChunkMap {
     public readonly int Width;
     public readonly int Height;
     public readonly Chunk[,] Chunks;
+
+    // Changes every time that scenery is added
+    public int SceneryVersion { get; private set; }
 
     private Membership[] _memberships = new Membership[256];
 
@@ -22,26 +25,34 @@ public class ChunkMap {
             }
     }
 
-    // Moves an entity to the chunk at the given position, adding it if it wasn't in any
-    public void Update(EntityId id, float x, float y, bool isPlayer) {
-        var chunkX = (int)x / Chunk.CHUNK_SIZE;
-        var chunkY = (int)y / Chunk.CHUNK_SIZE;
-        var chunk = chunkX < 0 || chunkX >= Width || chunkY < 0 || chunkY >= Height ? null : Chunks[chunkX, chunkY];
+    // Sets the position of an entity, adding it if it wasn't in the map
+    public void Update(ref Entity en, float x, float y) {
+        var id = en.Id;
+        if (id == EntityId.Null) // Already left the world
+            return;
 
+        var chunk = Chunks[Chunk.GetIndex(x, Width), Chunk.GetIndex(y, Height)];
         if (id.Index >= _memberships.Length)
             Array.Resize(ref _memberships, Math.Max(id.Index + 1, _memberships.Length * 2));
 
-        if (_memberships[id.Index].Chunk == chunk)
+        ref var membership = ref _memberships[id.Index];
+        if (membership.Chunk == chunk) {
+            ref var entry = ref CollectionsMarshal.AsSpan(chunk.GetList(membership.Type))[membership.Slot];
+            entry.X = x;
+            entry.Y = y;
             return;
+        }
 
         Remove(id);
-        if (chunk == null) // Out of bounds
-            return;
 
-        _memberships[id.Index] = new Membership { Chunk = chunk, Slot = chunk.Entities.Count, IsPlayer = isPlayer };
-        chunk.Entities.Add(id);
-        if (isPlayer)
+        var list = chunk.GetList(en.Type);
+        membership = new Membership { Chunk = chunk, Slot = list.Count, Type = en.Type };
+        list.Add(new ChunkEntity { Id = id, X = x, Y = y, ObjectType = en.ObjectType, Type = en.Type });
+
+        if (en.Type == EntityType.Player)
             (chunk.Players ??= []).Add(id);
+        else if (en.Type == EntityType.StaticObject)
+            SceneryVersion++;
     }
 
     public void Remove(EntityId id) {
@@ -52,18 +63,18 @@ public class ChunkMap {
         if (membership.Chunk == null)
             return;
 
-        var entities = membership.Chunk.Entities;
-        if (entities[membership.Slot] != id) // Stale id, its index belongs to another entity now
+        var list = membership.Chunk.GetList(membership.Type);
+        if (list[membership.Slot].Id != id) // Stale id, its index belongs to another entity now
             return;
 
         // Swap with the last element to avoid shifting the list
-        var last = entities[^1];
-        entities[membership.Slot] = last;
-        _memberships[last.Index].Slot = membership.Slot;
-        entities.RemoveAt(entities.Count - 1);
+        var last = list[^1];
+        list[membership.Slot] = last;
+        _memberships[last.Id.Index].Slot = membership.Slot;
+        list.RemoveAt(list.Count - 1);
         _memberships[id.Index] = default;
 
-        if (membership.IsPlayer)
+        if (membership.Type == EntityType.Player)
             membership.Chunk.Players.Remove(id);
     }
 
@@ -71,13 +82,28 @@ public class ChunkMap {
     private struct Membership {
         public Chunk Chunk;
         public int Slot;
-        public bool IsPlayer;
+        public EntityType Type;
     }
 }
 
 public class Chunk {
     public const int CHUNK_SIZE = 16;
 
-    public readonly List<EntityId> Entities = [];
+    public readonly List<ChunkEntity> Entities = []; // Everything except scenery
+    public readonly List<ChunkEntity> Scenery = []; // Static objects. There are a lot more of these, and most queries don't need them
     public List<EntityId> Players; // Also in Entities. Null until one enters, most chunks never have any
+
+    // Index of the chunk in one of the axes. Anything out of bounds belongs to the closest chunk
+    public static int GetIndex(float pos, int count) => Math.Clamp((int)pos / CHUNK_SIZE, 0, count - 1);
+
+    public List<ChunkEntity> GetList(EntityType type) => type == EntityType.StaticObject ? Scenery : Entities;
+}
+
+// A copy of what's needed to search for entities, so queries don't have to look up their components
+public struct ChunkEntity {
+    public EntityId Id;
+    public float X;
+    public float Y;
+    public ushort ObjectType;
+    public EntityType Type;
 }

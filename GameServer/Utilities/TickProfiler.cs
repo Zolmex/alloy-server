@@ -3,12 +3,12 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Common.Utilities;
 using GameServer.Game;
+using GameServer.Game.Entities;
 
 namespace GameServer.Utilities;
 
 public enum ProfiledSystem {
     Projectiles,
-    Map,
     PortalDatas,
     MerchantDatas,
     EntityInventories,
@@ -172,6 +172,8 @@ public static class TickProfiler {
         AppendBehaviors(sb);
         sb.Append($"\n    Enemies: {_activeEnemies / _ticks} active, {_totalEnemies / _ticks} in total");
         sb.Append($"\n    Players: {RealmManager.Users.Count}");
+        AppendEntities(sb);
+        sb.Append($"\n    Memory: {Environment.WorkingSet >> 20} MB used by the process, {GC.GetTotalMemory(false) >> 20} MB of it are objects");
         sb.Append(GCStats.Get().Since(_reportStart, _ticks));
         _log.Info(sb.ToString());
 
@@ -198,6 +200,19 @@ public static class TickProfiler {
         foreach (var (type, stats) in _behaviors.OrderByDescending(i => i.Value.Elapsed).Take(MAX_REPORTED_BEHAVIORS))
             sb.Append($"\n      {type.Name,-30}{ToMs(stats.Elapsed) / _ticks,10:0.000}{stats.Calls / _ticks,10}");
         sb.Append($"\n      {"Outside of behaviors",-30}{ToMs(rest) / _ticks,10:0.000}");
+    }
+
+    // Every world, including the ones without players
+    private static void AppendEntities(StringBuilder sb) {
+        var counts = new int[Enum.GetValues<EntityType>().Length];
+        foreach (var world in RealmManager.GetWorldList())
+            foreach (ref var en in world.Entities)
+                counts[(int)en.Type]++;
+
+        sb.Append($"\n    Entities: {counts.Sum()}");
+        for (var i = 0; i < counts.Length; i++)
+            if (counts[i] != 0)
+                sb.Append($", {(EntityType)i} {counts[i]}");
     }
 
     private static double ToMs(long ticks) {
