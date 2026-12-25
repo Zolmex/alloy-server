@@ -10,8 +10,8 @@ public class Character {
     public int CurrentFame { get; set; }
     public int XpPoints { get; set; }
     public ushort SkinType { get; set; }
-    public ushort TextureOne { get; set; }
-    public ushort TextureTwo { get; set; }
+    public int TextureOne { get; set; }
+    public int TextureTwo { get; set; }
     public ushort PetType { get; set; }
     public int HealthPotions { get; set; }
     public int MagicPotions { get; set; }

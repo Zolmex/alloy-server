@@ -56,6 +56,31 @@ public static class DbClient {
         await DbWriter<T>.WriteAsync(model);
     }
     
+    // Accounts are changed by the game thread while the writer thread saves them, so a copy is what gets written.
+    // Locks only make sense while the server is running, saving them would make the account unusable after a crash
+    public static async Task SaveAccountAsync(Account acc) {
+        await FlushAsync(CopyToSave(acc));
+    }
+
+    // For the AccountServer, clients request the account again as soon as they get a response
+    private static async Task<bool> SaveAccountAndWaitAsync(Account acc) {
+        return await DbWriter<Account>.WriteAndWaitAsync(CopyToSave(acc));
+    }
+
+    private static Account CopyToSave(Account acc) {
+        var copy = DbCon.Mapper.ToObject<Account>(DbCon.Mapper.ToDocument(acc));
+        copy.LockOwner = Guid.Empty;
+        return copy;
+    }
+
+    // To be called by the GameServer before it accepts any player
+    public static void ReleaseAccountLocks() {
+        foreach (var acc in Accounts.Find(i => i.LockOwner != Guid.Empty).ToArray()) {
+            acc.LockOwner = Guid.Empty;
+            Accounts.Update(acc);
+        }
+    }
+
     public static async Task Dispose() {
         await DbWriter<Account>.StopAsync();
         await DbWriter<Login>.StopAsync();
@@ -112,8 +137,8 @@ public static class DbClient {
                 PasswordSalt = salt
             };
 
-            await FlushAsync(acc);
-            await FlushAsync(login);
+            if (!await DbWriter<Account>.WriteAndWaitAsync(acc) || !await DbWriter<Login>.WriteAndWaitAsync(login))
+                status = RegisterStatus.InternalError;
         }
 
         return status;
@@ -160,7 +185,7 @@ public static class DbClient {
         if (acc == null) {
             status = CreateCharacterStatus.InternalError;
         }
-        else if (acc.Characters.Count >= acc.MaxChars) {
+        else if (acc.Characters.Count(c => !c.IsDead && !c.IsDeleted) >= acc.MaxChars) {
             status = CreateCharacterStatus.MaxCharactersReached;
         }
         else if (skinType != 0 && !acc.OwnedSkins.Contains(skinType)) {
@@ -177,12 +202,13 @@ public static class DbClient {
                 ObjectType = objectType,
                 ItemTypes = Enumerable.Repeat(-1, 20).ToArray(),
                 ItemDatas = Enumerable.Repeat((byte)0, 20).ToArray(),
-                TextureOne = (ushort)NewCharsConfig.Config.Tex1,
-                TextureTwo = (ushort)NewCharsConfig.Config.Tex2,
+                TextureOne = NewCharsConfig.Config.Tex1,
+                TextureTwo = NewCharsConfig.Config.Tex2,
                 SkinType = skinType,
                 HealthPotions = NewCharsConfig.Config.HealthPotions,
                 MagicPotions = NewCharsConfig.Config.MagicPotions,
                 HasBackpack = NewCharsConfig.Config.HasBackpack,
+                CreatedAt = DateTime.UtcNow,
                 Stats = new CharacterStats {
                     Hp = classDesc.Stats[StatType.MaxHP].StartValue,
                     MaxHp = classDesc.Stats[StatType.MaxHP].StartValue,
@@ -208,7 +234,7 @@ public static class DbClient {
 
             acc.NextCharId++;
             acc.Characters.Add(chr);
-            await FlushAsync(acc);
+            await SaveAccountAsync(acc);
         }
 
         return (chr, status);
@@ -222,20 +248,68 @@ public static class DbClient {
             success = false;
         }
         else {
-            var chr = acc.Characters[charId];
+            var chr = acc.Characters.FirstOrDefault(c => c.CharId == charId);
             if (chr == null) {
                 success = false;
             }
             else {
                 // Perform a "soft" delete, doesn't actually delete from database, instead we mark it as deleted
                 chr.IsDeleted = true;
-                await FlushAsync(chr);
+                success = await SaveAccountAndWaitAsync(acc); // Characters are stored inside of their account
             }
         }
 
         return success;
     }
     
+    public static Account GetAccount(string name) {
+        return Accounts.FindOne(i => i.Name == name);
+    }
+
+    // For these, use the instance that belongs to the player if they're online. Changes would be overwritten otherwise
+    public static async Task BanAccountAsync(Account acc, int moderatorAccId, string reason, TimeSpan? duration) {
+        acc.IsBanned = true;
+        await SaveAccountAsync(acc);
+        await FlushAsync(new BanRecord {
+            TargetAccId = acc.Id,
+            ModeratorAccId = moderatorAccId,
+            Reason = reason,
+            CreatedAt = DateTime.UtcNow,
+            ExpiresAt = DateTime.UtcNow + (duration ?? TimeSpan.Zero),
+            Permanent = duration == null
+        });
+    }
+
+    public static async Task UnbanAccountAsync(Account acc) {
+        acc.IsBanned = false;
+        await SaveAccountAsync(acc);
+        Bans.DeleteMany(i => i.TargetAccId == acc.Id);
+    }
+
+    public static bool HasActiveBan(int accId) {
+        // Dates are read in local time
+        return Bans.Find(i => i.TargetAccId == accId).ToArray()
+            .Any(i => i.Permanent || i.ExpiresAt.ToUniversalTime() > DateTime.UtcNow);
+    }
+
+    public static async Task MuteAccountAsync(Account acc, int moderatorAccId, string reason) {
+        acc.IsMuted = true;
+        await SaveAccountAsync(acc);
+        await FlushAsync(new MuteRecord {
+            TargetAccId = acc.Id,
+            ModeratorAccId = moderatorAccId,
+            Reason = reason,
+            CreatedAt = DateTime.UtcNow,
+            ExpiresAt = DateTime.MaxValue
+        });
+    }
+
+    public static async Task UnmuteAccountAsync(Account acc) {
+        acc.IsMuted = false;
+        await SaveAccountAsync(acc);
+        Mutes.DeleteMany(i => i.TargetAccId == acc.Id);
+    }
+
     public static async Task<BuyStatus> BuyCharSlotAsync(Account acc) {
         var cost = NewAccountsConfig.Config.CharSlotCost;
         if (acc.Stats.CurrentFame < cost)
@@ -244,18 +318,33 @@ public static class DbClient {
         acc.Stats.CurrentFame -= cost;
         acc.MaxChars++;
 
-        await FlushAsync(acc);
-        return BuyStatus.Success;
+        return await SaveAccountAndWaitAsync(acc) ? BuyStatus.Success : BuyStatus.InternalError;
     }
-    
-    public static Character GetCharacter(int accId, int charId) {
-        var acc = Accounts.FindById(accId);
-        if (acc == null)
-            return null;
 
-        if (charId < 0 || charId >= acc.NextCharId)
-            return null;
-        
-        return acc.Characters[charId];
+    public static async Task<BuyStatus> BuySkinAsync(Account acc, ushort skinType) {
+        if (!XmlLibrary.SkinDescs.ContainsKey(skinType))
+            return BuyStatus.InvalidSkin;
+        if (acc.OwnedSkins.Contains(skinType))
+            return BuyStatus.AlreadyOwned;
+
+        var cost = NewAccountsConfig.Config.SkinCost;
+        if (acc.Stats.CurrentCredits < cost)
+            return BuyStatus.NotEnoughCredits;
+
+        acc.Stats.CurrentCredits -= cost;
+        acc.OwnedSkins.Add(skinType);
+
+        return await SaveAccountAndWaitAsync(acc) ? BuyStatus.Success : BuyStatus.InternalError;
+    }
+
+    public static async Task<bool> ChangePasswordAsync(Account acc, string newPassword) {
+        var lowerName = acc.Name.ToLower();
+        var login = Logins.FindOne(l => l.Name == lowerName);
+        if (login == null)
+            return false;
+
+        login.PasswordSalt = MathUtils.GenerateSalt();
+        login.PasswordHash = (newPassword + login.PasswordSalt).ToSHA1();
+        return await DbWriter<Login>.WriteAndWaitAsync(login);
     }
 }
