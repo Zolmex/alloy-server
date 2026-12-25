@@ -60,6 +60,9 @@ public class World {
 
     public bool Deleted;
 
+    // Enemies that can be given to players as their quest. There are very few compared to everything else in the world
+    public readonly HashSet<EntityId> QuestEnemies = [];
+
     private readonly List<(long Delay, Action<World> Action)> _timedActions = [];
     private readonly ConcurrentQueue<EntityId> _removeEntities = [];
     private long _lastActiveTime;
@@ -141,6 +144,8 @@ public class World {
         var stats = new EntityStats(this, ref en);
         EntityStats.Add(ref stats); // All entities must have
         Map.EntityMoved(en.Id, stats.Pos.X, stats.Pos.Y);
+        if (en.Type == EntityType.Enemy && en.Desc.Quest && en.Desc.Level != -1)
+            QuestEnemies.Add(en.Id);
 
         switch (en.Type) {
             case EntityType.GameObject:
@@ -217,6 +222,7 @@ public class World {
 
         EntityEvents.Remove(entityId); // First to go is events, so DeathEvent gets called before getting removed from the rest of component managers
         Entities.Remove(entityId);
+        QuestEnemies.Remove(entityId);
         EntityBehaviors.Remove(entityId);
         EntityCombat.Remove(entityId);
         EntityConditions.Remove(entityId);

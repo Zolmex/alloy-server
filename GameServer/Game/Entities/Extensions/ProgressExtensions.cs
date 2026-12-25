@@ -23,21 +23,18 @@ public static class ProgressExtensions {
             var ret = EntityId.Null;
             var minLevelDiff = int.MaxValue;
             var minDist = float.MaxValue;
-            foreach (ref var en in world.Entities) {
-                if (en.Type != EntityType.Enemy || !en.Desc.Quest || en.Desc.Level == -1)
-                    continue;
-
-                var levelDiff = Math.Abs(level - en.Desc.Level);
+            foreach (var id in world.QuestEnemies) {
+                var levelDiff = Math.Abs(level - world.Entities.Get(id).Desc.Level);
                 if (levelDiff > minLevelDiff)
                     continue;
 
-                var dist = playerStats.DistSqr(ref world.EntityStats.Get(en.Id));
+                var dist = playerStats.DistSqr(ref world.EntityStats.Get(id));
                 if (levelDiff == minLevelDiff && dist >= minDist)
                     continue;
 
                 minLevelDiff = levelDiff;
                 minDist = dist;
-                ret = en.Id;
+                ret = id;
             }
 
             return ret;
