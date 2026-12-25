@@ -1,4 +1,4 @@
-﻿#region
+#region
 
 using Common.Network;
 using Common.Structs;
@@ -14,6 +14,9 @@ public record Move : IIncomingPacket {
 
     public async Task Handle(User user) {
         if (user.GameInfo.State != GameState.Playing)
+            return;
+
+        if (user.GameInfo.World.PlayerProgress.Get(user.GameInfo.PlayerId).Teleporting)
             return;
 
         ref var player = ref user.GameInfo.Player;

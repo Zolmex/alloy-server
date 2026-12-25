@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq.Expressions;
@@ -222,10 +222,31 @@ public class NetworkHandler {
 
     public void HandleIncomingPackets() {
         while (_pendingReceive.TryDequeue(out var pkt)) {
-            if (User.State == ConnectionState.Disconnected || !Socket.Connected)
+            if (!User.IsActive || !Socket.Connected)
                 break;
 
-            pkt.Handle(User);
+            try {
+                var task = pkt.Handle(User);
+                if (!task.IsCompletedSuccessfully)
+                    _ = ObserveAsync(pkt, task);
+            }
+            catch (Exception ex) {
+                LogHandleError(pkt, ex);
+            }
         }
+    }
+
+    // Packets are handled without waiting for them, so this is the only place where their exceptions show up
+    private static async Task ObserveAsync(IIncomingPacket pkt, Task task) {
+        try {
+            await task;
+        }
+        catch (Exception ex) {
+            LogHandleError(pkt, ex);
+        }
+    }
+
+    private static void LogHandleError(IIncomingPacket pkt, Exception ex) {
+        _log.Error($"Error handling packet {pkt.GetType().Name}: {ex}");
     }
 }

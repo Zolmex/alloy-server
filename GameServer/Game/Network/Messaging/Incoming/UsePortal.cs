@@ -1,6 +1,7 @@
 ﻿using Common.Network;
 using Common.Utilities.Collections;
-using GameServer.Game.Network.Messaging.Outgoing;
+using GameServer.Game.Entities.Components;
+using GameServer.Game.Entities.Extensions;
 
 namespace GameServer.Game.Network.Messaging.Incoming;
 
@@ -16,13 +17,16 @@ public record UsePortal : IIncomingPacket {
         if (portalData.Id == EntityId.Null)
             return;
 
+        // The client disconnects when it receives a failure, so errors are sent as text
         var world = portalData.GetWorldInstance(user);
         if (world == null)
-            user.SendFailure(Failure.PORTAL_DISABLED, "Invalid world.", false);
+            user.SendError("This portal leads nowhere.");
         else if (world.Deleted)
-            user.SendFailure(Failure.PORTAL_DISABLED, "World is deleted.", false);
+            user.SendError("This world is closed.");
         else if (portalData.Disabled)
-            user.SendFailure(Failure.PORTAL_DISABLED, "Portal disabled.", false);
+            user.SendError("This portal is disabled.");
+        else if (PortalData.IsFull(world))
+            user.SendError("This world is full.");
         else
             user.ReconnectTo(world);
     }

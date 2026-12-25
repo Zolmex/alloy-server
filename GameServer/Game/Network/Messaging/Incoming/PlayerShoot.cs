@@ -1,12 +1,13 @@
-﻿using System;
-using System.Drawing.Imaging;
+using System;
 using System.Numerics;
+using Common;
 using Common.Network;
 using Common.Projectiles.ProjectilePaths;
 using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
 using Common.Structs;
 using Common.Utilities;
+using Common.Utilities.Collections;
 using GameServer.Game.Entities;
 using GameServer.Game.Entities.Extensions;
 
@@ -29,12 +30,19 @@ public record PlayerShoot : IIncomingPacket {
         if (projDesc == null)
             return;
 
+        if (player.Conditions.Has(ConditionEffectIndex.Stunned) || player.Conditions.Has(ConditionEffectIndex.Paused)) {
+            player.World.EntityProjectiles.Get(player.Id).Add(EntityId.Null); // Keeps projectile ids in sync with the client
+            return;
+        }
+
         var damage = player.Combat.GetProjectileDamage(projDesc.MinDamage, projDesc.MaxDamage);
         var pos = player.Stats.Pos;
         var world = player.World;
-        GameLogic.Enqueue(() => world.SpawnProjectiles(pos, user.GameInfo.PlayerId, Angle.Rad2Deg(), weapon.ArcGap, damage, weapon.NumProjectiles,
-            ProjectilePathSegment.ParsePath(projDesc).ToPath(), projDesc.LifetimeMS, projDesc.MultiHit,
-            ref GameLogic.WorldTime));
+
+        // The client sends one of these for each of the weapon's projectiles, with the arc already added to the angle
+        world.SpawnProjectiles(pos, user.GameInfo.PlayerId, Angle.Rad2Deg(), 0, damage, 1,
+            ProjectilePathSegment.ParsePath(projDesc).ToPath(), projDesc.LifetimeMS, projDesc.MultiHit, projDesc.ArmorPiercing,
+            projDesc.Effects.ToEffects(), ref GameLogic.WorldTime);
     }
 
     public void Read(ref SpanReader rdr) {

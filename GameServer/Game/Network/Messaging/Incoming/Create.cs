@@ -1,4 +1,4 @@
-﻿using Common.Database;
+using Common.Database;
 using Common.Network;
 using Common.Utilities;
 using GameServer.Game.Network;
@@ -18,6 +18,9 @@ public record Create : IIncomingPacket {
     }
 
     public async Task Handle(User user) {
+        if (user.GameInfo.State != GameState.Loading)
+            return;
+
         var result = await DbClient.CreateCharacterAsync(user.GameInfo.Account, (ushort)ClassType, (ushort)SkinType);
         var chr = result.Char;
         var status = result.Status;

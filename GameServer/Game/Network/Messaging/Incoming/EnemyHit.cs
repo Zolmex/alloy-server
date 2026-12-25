@@ -1,6 +1,7 @@
-﻿using Common.Network;
+using Common.Network;
 using Common.Structs;
 using Common.Utilities.Collections;
+using GameServer.Game.Entities;
 
 namespace GameServer.Game.Network.Messaging.Incoming;
 
@@ -13,24 +14,21 @@ public record EnemyHit : IIncomingPacket {
         if (user.GameInfo.State != GameState.Playing)
             return;
 
-        // TODO: Validate hit
-        ref var targetCombat = ref user.GameInfo.World.EntityCombat.Get(TargetId);
-        if (targetCombat.Id == EntityId.Null)
+        var world = user.GameInfo.World;
+        ref var target = ref world.Entities.Get(TargetId);
+        if (target.Id == EntityId.Null || target.Type != EntityType.Enemy)
             return;
 
-        var plrId = user.GameInfo.PlayerId;
-        var world = user.GameInfo.World;
-        GameLogic.Enqueue(() => {
-            ref var enProjs = ref world.EntityProjectiles.Get(plrId);
-            if (enProjs.Id == EntityId.Null)
-                return;
+        ref var enProjs = ref world.EntityProjectiles.Get(user.GameInfo.PlayerId);
+        if (enProjs.Id == EntityId.Null)
+            return;
             
-            ref var proj = ref world.Projectiles.Get(enProjs.GetGlobalId(ProjectileId));
-            if (proj.Id == EntityId.Null)
-                return;
-            
-            proj.TryHitEntity(TargetId);
-        });
+        ref var proj = ref world.Projectiles.Get(enProjs.GetGlobalId(ProjectileId));
+        if (proj.Id == EntityId.Null)
+            return;
+
+        // TODO: Validate hit position
+        proj.TryHitEntity(TargetId);
     }
 
     public void Read(ref SpanReader rdr) {

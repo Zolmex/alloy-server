@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -12,11 +12,14 @@ using GameServer.Game.Network;
 using GameServer.Game.Network.Messaging;
 using GameServer.Game.Network.Messaging.Outgoing;
 using GameServer.Game.Worlds;
+using GameServer.Game.Worlds.Logic;
 
 namespace GameServer.Game.Network.Messaging.Incoming;
 
 [Packet(PacketId.HELLO)]
 public record Hello : IIncomingPacket {
+    private static readonly Logger _log = new(typeof(Hello));
+
     public string BuildVersion;
     public int GameId;
     public string MapJSON;
@@ -34,6 +37,9 @@ public record Hello : IIncomingPacket {
     }
 
     public async Task Handle(User user) {
+        if (user.State == ConnectionState.Ready) // Already playing
+            return;
+
         if (BuildVersion != GameServerConfig.Config.Version) {
             user.SendFailure(Failure.INCORRECT_VERSION, GameServerConfig.Config.Version);
             return;
@@ -53,6 +59,14 @@ public record Hello : IIncomingPacket {
                 user.SendFailure(Failure.ACCOUNT_IN_USE, "Account in use.");
                 return;
             }
+
+            // The other session has to save its progress first, this one's account was read before that
+            var otherUser = RealmManager.FindUser(acc.Id);
+            if (otherUser != null && otherUser != user) {
+                otherUser.Disconnect("Logged in from another client", DisconnectReason.UserDisconnect);
+                user.SendFailure(Failure.ACCOUNT_IN_USE, "Account in use.");
+                return;
+            }
         }
         
         if (acc == null) {
@@ -62,16 +76,13 @@ public record Hello : IIncomingPacket {
         
         if (acc.IsBanned) {
             // Check if ban has expired
-            var bans = DbClient.Bans.Find(i => i.TargetAccId == acc.Id).ToArray();
-            if (bans.Any(b => b.Permanent) ||
-                bans.Any(b => b.ExpiresAt > DateTime.UtcNow)) // Means the ban hasn't been lifted yet
-            {
+            if (DbClient.HasActiveBan(acc.Id)) {
                 user.SendFailure(Failure.DEFAULT, "Account is banned.");
                 return;
             }
         
             acc.IsBanned = false; // Update bool value 
-            await DbClient.FlushAsync(acc);
+            await DbClient.SaveAccountAsync(acc);
         }
         
         if (GameServerConfig.Config.AdminOnly && !acc.IsAdmin) {
@@ -82,32 +93,28 @@ public record Hello : IIncomingPacket {
         RealmManager.Worlds.TryGetValue(GameId, out var world);
         
         if (GameId == World.TEST_ID) {
-            user.SendFailure(Failure.FORCE_CLOSE_GAME, "Not available");
-            return;
-            // TODO: Test world
-            // if (!acc.IsAdmin) {
-            //     user.SendFailure(Failure.FORCE_CLOSE_GAME, "Only players with admin permissions can make test maps.");
-            //     return;
-            // }
-            //
-            // if (MapJSONLength < 1 || string.IsNullOrEmpty(MapJSON)) {
-            //     user.SendFailure(Failure.FORCE_CLOSE_GAME, "Invalid test map data.");
-            //     return;
-            // }
-            //
-            // var mapFolder = $"{GameServerConfig.Config.WorldsDir}/testMaps"; // Save map in directory
-            //
-            // if (!Directory.Exists(mapFolder))
-            //     Directory.CreateDirectory(mapFolder);
-            //
-            // File.WriteAllText($"{mapFolder}/{acc.Name}_{DateTime.Now.Ticks}.jm", MapJSON);
-            //
-            // world = new TestWorld("Test");
-            // world.DisplayName = $"{acc.Name}'s Test World";
-            // world.LoadJsonMap(MapJSON, world.DisplayName);
-            // RealmManager.AddWorld(world);
+            if (!acc.IsAdmin) {
+                user.SendFailure(Failure.FORCE_CLOSE_GAME, "Only players with admin permissions can make test maps.");
+                return;
+            }
+
+            if (MapJSONLength < 1 || string.IsNullOrEmpty(MapJSON)) {
+                user.SendFailure(Failure.FORCE_CLOSE_GAME, "Invalid test map data.");
+                return;
+            }
+
+            try {
+                world = new TestWorld(acc.Name, MapJSON);
+            }
+            catch (Exception ex) {
+                _log.Error($"Failed to load test map from {acc.Name}: {ex}");
+                user.SendFailure(Failure.FORCE_CLOSE_GAME, "Invalid test map data.");
+                return;
+            }
+
+            RealmManager.AddWorld(world);
         }
-        else if (world == null || world.Deleted) {
+        else if (world == null || world.Deleted || !world.CanEnter(acc)) {
             user.SendFailure(Failure.DEFAULT, $"Invalid target world: {GameId}");
             return;
         }

@@ -9,6 +9,8 @@ public readonly record struct AccountList(int AccountListId, int[] AccountIDs) :
 
     public void Write(ref SpanWriter wtr) {
         wtr.Write(AccountListId);
-        wtr.Write(AccountIDs);
+        wtr.Write((short)AccountIDs.Length);
+        foreach (var id in AccountIDs)
+            wtr.WriteUTF(id.ToString()); // The client reads ids as text
     }
 }

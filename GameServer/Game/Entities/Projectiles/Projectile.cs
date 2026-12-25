@@ -1,4 +1,5 @@
 using System.Numerics;
+using Common;
 using Common.Game;
 using Common.Projectiles.ProjectilePaths;
 using Common.Resources.Xml;
@@ -6,6 +7,7 @@ using Common.Resources.Xml.Descriptors;
 using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
+using GameServer.Game.Entities.Extensions;
 using GameServer.Game.Worlds;
 using GameServer.Utilities;
 
@@ -28,6 +30,9 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
     public int LifetimeMs;
     public long EndTime;
     public bool MultiHit;
+    public bool ArmorPiercing;
+    public bool ServerHits; // Player projectile that has to look for its own targets
+    public (ConditionEffectIndex, int)[] Effects;
     
     public ushort LocalId;
 
@@ -42,13 +47,16 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
         OwnerAccId = user ? userOwner.GameInfo.Account.Id : -1;
     }
 
-    public void SetProps(ProjectilePath path, float angle, int damage, int lifetimeMs, bool multiHit) {
+    public void SetProps(ProjectilePath path, float angle, int damage, int lifetimeMs, bool multiHit, bool armorPiercing,
+        (ConditionEffectIndex, int)[] effects) {
         Angle = angle.Deg2Rad();
         Damage = damage;
         Path = path;
         LifetimeMs = lifetimeMs;
         EndTime = StartTime + lifetimeMs;
         MultiHit = multiHit;
+        ArmorPiercing = armorPiercing;
+        Effects = effects;
     }
 
     public void SetLocalId(ushort localId) {
@@ -63,6 +71,11 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
             return false;
 
         var pos = StartPos + Path.PositionAt((int)(time.TotalElapsedMs - StartTime), LocalId, Angle);
+        if (ServerHits) {
+            HitEnemies(pos);
+            return false;
+        }
+
         var targets = _world.EntityProjectiles.Get(OwnerId);
         if (targets.Id == EntityId.Null)
             return true;
@@ -78,13 +91,25 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
         return false;
     }
 
+    private void HitEnemies(WorldPosData pos) {
+        // Queries are shared by everything around the same tile, so use a larger radius than what we need
+        foreach (ref var en in _world.Map.GetEntitiesWithin(pos, 4f * 4f)) {
+            if (en.Type != EntityType.Enemy)
+                continue;
+
+            if (_world.EntityStats.Get(en.Id).DistSqr(pos.X, pos.Y) <= HIT_DIST_SQR)
+                TryHitEntity(en.Id);
+        }
+    }
+
     public void TryHitEntity(EntityId enId) {
+        if (!MultiHit && Hit.Count != 0) // Projectile stopped at its first target
+            return;
+
         if (Hit.Add(enId, true) == -1)
             return;
 
-        var totalDamage = Damage; // TODO: Condition effects checks + other damage alterations
-        ref var combat = ref _world.EntityCombat.Get(enId);
-        combat.Damage(OwnerId, totalDamage, OwnerAccId);
+        _world.HitEntity(enId, OwnerId, OwnerAccId, Damage, Effects, armorPiercing: ArmorPiercing);
     }
 
     public void Dispose() {
