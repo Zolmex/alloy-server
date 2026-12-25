@@ -3,65 +3,54 @@ using Common.Utilities.Collections;
 
 namespace GameServer.Game.Worlds;
 
+// Shares the results of nearby queries until something moves. They're all stored in the same buffer, which is reused
+// after every invalidation
 internal sealed class SpatialQueryCache
 {
     private const float CACHE_CELL_SIZE = 2f; // quantization grid; tune to taste
 
     private readonly record struct CacheKey(int CellX, int CellY, float RadiusSqr);
-    private readonly record struct CacheEntry(uint Generation, EntityId[] Ids, int Count);
 
-    private readonly Dictionary<CacheKey, CacheEntry> _cache = new(256);
-    private uint _generation;
+    private readonly Dictionary<CacheKey, ArraySegment<EntityId>> _cache = new(256);
+    private EntityId[] _buffer = new EntityId[1024];
+    private int _start; // Where the result being written begins
+    private int _end;
 
-    public uint Generation => _generation;
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Invalidate() => _generation++;
-
-    public EntityId[] GetOrCompute(float x, float y, float radiusSqr,
-                               Func<EntityId[]> compute, out int count)
+    // Results can't be used after this
+    public void Invalidate()
     {
-        var key = MakeKey(x, y, radiusSqr);
-        if (_cache.TryGetValue(key, out var entry) && entry.Generation == _generation)
-        {
-            count = entry.Count;
-            return entry.Ids;
-        }
-
-        var pooled = compute();
-        count = 0;
-        return pooled;
+        _cache.Clear();
+        _start = 0;
+        _end = 0;
     }
 
-    public EntityId[] GetOrComputeWithCount(float x, float y, float radiusSqr,
-                                        Func<(EntityId[] ids, int count)> compute,
-                                        out int count)
+    public bool TryGet(float x, float y, float radiusSqr, out ArraySegment<EntityId> ids)
+        => _cache.TryGetValue(MakeKey(x, y, radiusSqr), out ids);
+
+    // Adds an id to the result being written
+    public void Write(EntityId id)
     {
-        var key = MakeKey(x, y, radiusSqr);
-        if (_cache.TryGetValue(key, out var entry) && entry.Generation == _generation)
-        {
-            count = entry.Count;
-            return entry.Ids;
-        }
+        if (_end == _buffer.Length)
+            Grow();
+        _buffer[_end++] = id;
+    }
 
-        var (pooledIds, freshCount) = compute();
-        count = freshCount;
+    public ArraySegment<EntityId> FinishWriting(float x, float y, float radiusSqr)
+    {
+        var ids = new ArraySegment<EntityId>(_buffer, _start, _end - _start);
+        _cache[MakeKey(x, y, radiusSqr)] = ids;
+        _start = _end;
+        return ids;
+    }
 
-        // Copy to a cache-owned array so we can return pooledIds to ArrayPool.
-        EntityId[] owned;
-        if (freshCount == 0)
-        {
-            owned = [];
-        }
-        else
-        {
-            owned = new EntityId[freshCount];
-            pooledIds.AsSpan(0, freshCount).CopyTo(owned);
-            System.Buffers.ArrayPool<EntityId>.Shared.Return(pooledIds);
-        }
-
-        _cache[key] = new CacheEntry(_generation, owned, freshCount);
-        return owned;
+    // Finished results keep using the old buffer, so only the one being written has to be moved
+    private void Grow()
+    {
+        var newBuffer = new EntityId[_buffer.Length * 2];
+        _buffer.AsSpan(_start, _end - _start).CopyTo(newBuffer);
+        _buffer = newBuffer;
+        _end -= _start;
+        _start = 0;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

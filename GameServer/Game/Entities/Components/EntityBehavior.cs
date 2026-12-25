@@ -19,8 +19,8 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
     public EntityId Id { get; set; }
 
     public readonly World World;
-    public readonly HashSet<State> ActiveStates = [];
-    public readonly HashSet<BehaviorTransition> PastTransitions = [];
+    public readonly List<State> ActiveStates = []; // These never have more than a few elements
+    public readonly List<BehaviorTransition> PastTransitions = [];
     public readonly StateResourceController Resources = new();
     
     public EntityId ParentId;

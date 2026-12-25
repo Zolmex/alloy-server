@@ -20,7 +20,7 @@ public class EntitiesNotWithinTransition : BehaviorTransition {
                 ? GetTargetState()
                 : null;
 
-        if (!host.World.Map.GetEntitiesByName(host.Stats.Pos, _targets, _radius * _radius).Any())
+        if (!host.World.Map.AnyEntityByName(host.Stats.Pos, _targets, _radius * _radius))
             return GetTargetState();
 
         return null;

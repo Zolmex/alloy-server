@@ -66,8 +66,11 @@ public class State : IStateChild {
 
     public void Enter(ref EntityView host) // Perform any initial setups we need for current and child states
     {
-        if (!host.Behavior.ActiveStates.Add(this))
+        var activeStates = host.Behavior.ActiveStates;
+        if (activeStates.Contains(this))
             return;
+
+        activeStates.Add(this);
 
         Parent?.Enter(ref host); // Call parent to enter
 
@@ -83,9 +86,16 @@ public class State : IStateChild {
 
         foreach (var trans in Transitions) { // Check if we have a transition to make
             targetState = trans.Tick(ref host, ref time);
-            if (targetState != null && host.Behavior.PastTransitions.Add(trans))
-                // Make sure transitions only occur once (prevents parent state transitions to happen multiple times)
-                return targetState;
+            if (targetState == null)
+                continue;
+
+            // Make sure transitions only occur once (prevents parent state transitions to happen multiple times)
+            var pastTransitions = host.Behavior.PastTransitions;
+            if (pastTransitions.Contains(trans))
+                continue;
+
+            pastTransitions.Add(trans);
+            return targetState;
         }
 
         foreach (var script in Scripts)

@@ -119,7 +119,7 @@ public record Hello : IIncomingPacket {
             return;
         }
         
-        var seed = (uint)new Random().Next(1, int.MaxValue);
+        var seed = (uint)Random.Shared.Next(1, int.MaxValue);
         user.SetGameInfo(acc, seed, world);
         
         user.SendPacket(new MapInfo(

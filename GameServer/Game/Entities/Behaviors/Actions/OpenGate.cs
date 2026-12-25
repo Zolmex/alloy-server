@@ -38,7 +38,7 @@ public record OpenGate : BehaviorScript {
         for (var x = xMin; x <= xMax; x++)
             for (var y = yMin; y <= yMax; y++) {
                 var tile = host.World.Map[x, y];
-                if (tile == null || tile.ObjectId == EntityId.Null || (target != null && tile.ObjectType != target))
+                if (!tile.Exists || tile.ObjectId == EntityId.Null || (target != null && tile.ObjectType != target))
                     continue;
 
                 host.World.LeaveWorld(tile.ObjectId); // The tile is freed along with it

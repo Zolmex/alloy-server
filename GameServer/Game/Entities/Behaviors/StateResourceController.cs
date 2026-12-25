@@ -1,9 +1,7 @@
-using System.Collections.Concurrent;
-
 namespace GameServer.Game.Entities.Behaviors;
 
 public class StateResourceController {
-    private readonly ConcurrentDictionary<object, object> _stateResources =
+    private readonly Dictionary<object, object> _stateResources =
         new(ReferenceEqualityComparer.Instance); // Scripts are records, equal ones in different states can't share resources
 
     public T ResolveResource<T>(IStateChild child) {
@@ -26,7 +24,7 @@ public class StateResourceController {
     }
 
     public void RemoveResource(object instance) {
-        _stateResources.Remove(instance, out _);
+        _stateResources.Remove(instance);
     }
 
     public void ClearResources() {

@@ -37,7 +37,7 @@ public record Reproduce : BehaviorScript {
         }
 
         var enName = _entityName ?? host.Entity.Desc.ObjectId;
-        if (_maxDensity != 0 && host.World.Map.GetEntitiesByName(host.Stats.Pos, enName, _densityRadius * _densityRadius).Count() >= _maxDensity)
+        if (_maxDensity != 0 && host.World.Map.CountEntitiesByName(host.Stats.Pos, enName, _densityRadius * _densityRadius) >= _maxDensity)
             return BehaviorTickState.BehaviorFailed;
 
         var type = XmlLibrary.Id2Object(enName).ObjectType;

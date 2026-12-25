@@ -17,11 +17,17 @@ namespace GameServer.Game;
 public class RealmManager {
     private static readonly Logger _log = new(typeof(RealmManager));
 
-    // Enumerate these directly in hot paths: it's lock-free and tolerates changes, while Values and Count lock and
-    // Values allocates a copy
+    // Enumerate these directly instead of using Values and Count: it's lock-free and tolerates changes, while the others
+    // lock and Values allocates a copy. The game loop has GetWorldList and GetUserList, which don't allocate at all.
+    // Worlds and Users can only be changed by the methods in this class, so those lists stay up to date
     public static readonly ConcurrentDictionary<int, World> Worlds = new();
     public static readonly ConcurrentDictionary<int, User> Users = new();
     public static readonly ConcurrentDictionary<int, Account> Accounts = new();
+
+    private static World[] _worldList = [];
+    private static User[] _userList = [];
+    private static int _worldsChanged; // 1 when the list is outdated
+    private static int _usersChanged;
 
     private static int _nextWorldId;
     
@@ -35,6 +41,27 @@ public class RealmManager {
         world.Id = world.Id == 0 ? GetNextWorldId() : world.Id;
         if (Worlds.GetOrAdd(world.Id, world) != world) // Adding the same world again is fine, portals do it
             throw new ArgumentException($"A different world with id {world.Id} already exists");
+        Volatile.Write(ref _worldsChanged, 1);
+    }
+
+    // Game thread only. Worlds and users that are added or removed while going through a list will only show up in the
+    // next one
+    public static World[] GetWorldList() {
+        if (Volatile.Read(ref _worldsChanged) != 0) {
+            Interlocked.Exchange(ref _worldsChanged, 0); // Before reading them, so no change gets missed
+            _worldList = Worlds.Values.ToArray();
+        }
+
+        return _worldList;
+    }
+
+    public static User[] GetUserList() {
+        if (Volatile.Read(ref _usersChanged) != 0) {
+            Interlocked.Exchange(ref _usersChanged, 0);
+            _userList = Users.Values.ToArray();
+        }
+
+        return _userList;
     }
 
     // Finds or creates the world a portal leads to. Returns null if the user can't go there
@@ -60,6 +87,8 @@ public class RealmManager {
         if (world.Id == World.NEXUS_ID || !Worlds.TryRemove(world.Id, out _))
             return;
 
+        Volatile.Write(ref _worldsChanged, 1);
+
         var nexus = Worlds[World.NEXUS_ID];
         foreach (var user in world.Users.Values)
             if (user.GameInfo.World == world)
@@ -79,6 +108,7 @@ public class RealmManager {
 
     public static void UserConnected(User user) {
         Users[user.Id] = user;
+        Volatile.Write(ref _usersChanged, 1);
         SendServerProjectiles(user);
         user.StartNetwork();
         _log.Debug($"User {user.Id} connected from {user.Network.IP}");
@@ -86,6 +116,7 @@ public class RealmManager {
     
     public static void UserDisconnected(User user) {
         Users.TryRemove(user.Id, out _);
+        Volatile.Write(ref _usersChanged, 1);
     }
 
     // Only users that have logged into an account can be found

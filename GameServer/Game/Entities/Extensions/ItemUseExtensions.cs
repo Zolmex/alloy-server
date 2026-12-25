@@ -40,7 +40,7 @@ public static class ItemUseExtensions {
             if (player.Trade.IsTrading) // Offered items have to stay where they are
                 return false;
 
-            if (player.Stats.DistSqr(usePos.X, usePos.Y) > PlayerSightManager.SIGHT_RADIUS_SQR)
+            if (!(player.Stats.DistSqr(usePos.X, usePos.Y) <= PlayerSightManager.SIGHT_RADIUS_SQR)) // The position can be NaN
                 return false;
 
             var fromPlayer = slot.ObjectId == player.Id;

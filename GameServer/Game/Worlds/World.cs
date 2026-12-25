@@ -235,7 +235,7 @@ public class World {
     private void FreeTile(EntityId entityId) {
         ref var stats = ref EntityStats.Get(entityId);
         var tile = Map[(int)stats.Pos.X, (int)stats.Pos.Y];
-        if (tile == null || tile.ObjectId != entityId)
+        if (!tile.Exists || tile.ObjectId != entityId)
             return;
 
         tile.ObjectId = EntityId.Null;
@@ -309,21 +309,36 @@ public class World {
 
         HandleTimers();
 
+        var start = TickProfiler.Begin();
         Projectiles.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.Projectiles, start);
         Map.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.Map, start);
         
         PortalDatas.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.PortalDatas, start);
         MerchantDatas.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.MerchantDatas, start);
         EntityInventories.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.EntityInventories, start);
         EntityConditions.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.EntityConditions, start);
         EntityEvents.Tick(ref time); // Before combat, which clears the damage received this tick
+        start = TickProfiler.End(ProfiledSystem.EntityEvents, start);
         EntityCombat.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.EntityCombat, start);
         PlayerProgress.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.PlayerProgress, start);
         PlayerTrades.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.PlayerTrades, start);
         EntityProjectiles.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.EntityProjectiles, start);
         EntityBehaviors.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.EntityBehaviors, start);
         PlayerSights.Tick(ref time);
+        start = TickProfiler.End(ProfiledSystem.PlayerSights, start);
         EntityStats.Tick(ref time);
+        TickProfiler.End(ProfiledSystem.EntityStats, start);
         
         ClearTextCache();
     }

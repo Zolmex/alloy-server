@@ -111,7 +111,6 @@ public class MapTileData { // Don't modify this tile data with game logic, use W
     public TileRegion Region;
     public TerrainType Terrain;
 
-    public EntityId ObjectId; // Set at World.Load()
     public bool BlocksSight;
     public bool FullOccupy;
     public bool EnemyOccupySquare;
@@ -135,12 +134,6 @@ public class MapTileData { // Don't modify this tile data with game logic, use W
             ground = XmlLibrary.TileDescs[GroundType].GroundId, objs = obj.id != null ? new[] { obj } : null,
             regions = Region != TileRegion.None ? new obj[] { new() { id = Region.ToString() } } : null
         };
-    }
-
-    public void Write(ref SpanWriter wtr) {
-        wtr.Write(X);
-        wtr.Write(Y);
-        wtr.Write(GroundType);
     }
 
     public MapTileData Clone() {

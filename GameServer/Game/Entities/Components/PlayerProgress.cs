@@ -19,6 +19,8 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     public long NextTeleport;
     public long NextAbilityUse;
     public bool Teleporting; // The client hasn't acknowledged its new position yet
+    public float MoveAllowance; // Tiles that the client can move right now
+    public long LastMove;
 
     public readonly int[] StatBoosts; // Temporary, in the same order as the boosted stats
 

@@ -21,12 +21,14 @@ public static class DbWriter<T> where T : class {
     
     private static async Task ProcessAsync()
     {
+        var collection = DbClient.DbCon.GetCollection<T>();
+
         // Continuously consume queued database writes off the main thread
         await foreach (var (item, written) in _channel.Reader.ReadAllAsync())
         {
             try
             {
-                DbClient.DbCon.GetCollection<T>().Upsert(item);
+                collection.Upsert(item);
                 written?.TrySetResult(true);
             }
             catch (Exception ex)

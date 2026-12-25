@@ -27,9 +27,9 @@ public class EntityNotWithinTransition : BehaviorTransition {
     }
 
     public override string Tick(ref EntityView host, ref RealmTime time) {
-        if (targetType == BehaviorScript.TargetType.Player && !host.World.Map.GetPlayersWithin(host.Stats.Pos, radius * radius).Any()) return GetTargetState();
+        if (targetType == BehaviorScript.TargetType.Player && !host.World.Map.AnyPlayerWithin(host.Stats.Pos, radius * radius)) return GetTargetState();
 
-        if (targetType == BehaviorScript.TargetType.Entity && !host.World.Map.GetEntitiesByName(host.Stats.Pos, target, radius * radius).Any())
+        if (targetType == BehaviorScript.TargetType.Entity && !host.World.Map.AnyEntityByName(host.Stats.Pos, target, radius * radius))
             return GetTargetState();
 
         return null;

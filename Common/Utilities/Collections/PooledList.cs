@@ -89,14 +89,31 @@ public class PooledList<T> : IEnumerable<T>, IDisposable {
         return _arr.AsSpan(0, Count);
     }
     
-    public IEnumerator<T> GetEnumerator() {
+    public Enumerator GetEnumerator() { // Used by foreach, it doesn't allocate
+        return new Enumerator(this);
+    }
+
+    IEnumerator<T> IEnumerable<T>.GetEnumerator() {
         // Iterate only over the live portion of the rented array
         for (int i = 0; i < Count; i++)
             yield return _arr[i];
     }
 
     IEnumerator IEnumerable.GetEnumerator() {
-        return GetEnumerator();
+        return ((IEnumerable<T>)this).GetEnumerator();
+    }
+
+    public struct Enumerator {
+        private readonly PooledList<T> _list;
+        private int _index;
+
+        internal Enumerator(PooledList<T> list) {
+            _list = list;
+            _index = -1;
+        }
+
+        public bool MoveNext() => ++_index < _list.Count;
+        public T Current => _list._arr[_index];
     }
     
     public void Dispose() {

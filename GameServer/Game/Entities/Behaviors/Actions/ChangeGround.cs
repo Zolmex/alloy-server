@@ -22,7 +22,7 @@ public record ChangeGround : BehaviorScript {
         for (var x = 0; x < _dist; x++)
             for (var y = 0; y < _dist; y++) {
                 var tile = w.Map[x + pos.X, y + pos.Y];
-                if (tile == null) // Out of bounds
+                if (!tile.Exists) // Out of bounds
                     continue;
 
                 var r = Random.Shared.Next(_changeTo.Length);

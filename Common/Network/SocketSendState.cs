@@ -15,7 +15,9 @@ public class SocketSendState : IDisposable {
 
     private static readonly Logger _log = new(typeof(SocketSendState));
 
-    private bool _pending;
+    // Set by the game thread and cleared by the network one. Has to be the last write of whoever changes it, since it
+    // hands over the send buffer
+    private volatile bool _pending;
     private byte[] _sendBuffer;
     private int _sendLength;
     private int _sendOffset;
@@ -98,12 +100,8 @@ public class SocketSendState : IDisposable {
         if (_pending)
             return false;
 
-        if (_writeLength == 0) {
-            _pending = false;
+        if (_writeLength == 0)
             return false;
-        }
-
-        _pending = true;
 
         var tmp = _sendBuffer;
         _sendBuffer = _writeBuffer;
@@ -115,6 +113,7 @@ public class SocketSendState : IDisposable {
 
         args.SetBuffer(_sendBuffer, 0, _sendLength);
 
+        _pending = true;
         return true;
     }
 

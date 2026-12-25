@@ -94,7 +94,7 @@ public record TossObject : BehaviorScript {
 
             var playerId = _targeted ? host.World.Map.GetNearestPlayer(host.Stats.Pos, _range * _range) : EntityId.Null;
             if (_densityRange != 0 && _maxDensity != 0) {
-                var cnt = host.World.Map.GetEntitiesByName(host.Stats.Pos, _children, _densityRange * _densityRange).Count();
+                var cnt = host.World.Map.CountEntitiesByName(host.Stats.Pos, _children, _densityRange * _densityRange);
 
                 if (cnt >= _maxDensity) {
                     tossObjectInfo.CooldownLeft = _cooldownMS;

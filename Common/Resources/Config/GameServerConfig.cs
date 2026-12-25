@@ -28,6 +28,7 @@ public class GameServerConfig {
         Version = e.GetValue<string>("Version");
         AdminOnly = e.HasElement("AdminOnly");
         RealmCount = e.GetValue<int>("RealmCount");
+        Profiler = e.HasElement("Profiler");
     }
 
     public static GameServerConfig Config
@@ -47,6 +48,7 @@ public class GameServerConfig {
     public string Version { get; private set; }
     public bool AdminOnly { get; private set; }
     public int RealmCount { get; private set; }
+    public bool Profiler { get; private set; } // Logs how long each system takes to tick
 
     private static GameServerConfig Load() {
         return new GameServerConfig(XElement.Parse(File.ReadAllText(ConfigFile)));

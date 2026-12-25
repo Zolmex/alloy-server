@@ -20,7 +20,6 @@ public struct EntityStats : IEntityIdentifiable, IDisposable {
     public WorldPosData Pos;
     public WorldPosData PrevPos;
     public WorldPosData SpawnPos;
-    public MapTileData Tile;
     public BitMask256 Flags;
     
     public readonly StatValue[] Stats;
@@ -65,8 +64,8 @@ public struct EntityStats : IEntityIdentifiable, IDisposable {
             speed *= 1.5f;
 
         if (_type == EntityType.Player) {
-            var tileSpeedMult = Tile.Desc.Speed; // Sink level is not supported so just use the tile speed
-            return speed * tileSpeedMult;
+            var tile = _world.Map[(int)Pos.X, (int)Pos.Y];
+            return tile.Exists ? speed * tile.Desc.Speed : speed; // Sink level is not supported so just use the tile speed
         }
 
         return speed;
@@ -103,7 +102,6 @@ public struct EntityStats : IEntityIdentifiable, IDisposable {
         if (!_spawnSet) {
             _spawnSet = true;
             SpawnPos = Pos;
-            Tile = _world.Map[(int)newX, (int)newY];
         }
     }
 
@@ -146,16 +144,14 @@ public struct EntityStats : IEntityIdentifiable, IDisposable {
 
     public void Tick() {
         PrevPos = Pos;
-        Tile = _world.Map[(int)Pos.X, (int)Pos.Y];
         
         StatUpdateCount = 0;
-        if (!_statUpdatesMask.IsEmpty)
-            for (var i = 0; i < STAT_COUNT; i++) {
-                if (_statUpdatesMask.IsSet(i))
-                    StatUpdates[StatUpdateCount++] = new StatData((StatType)i, Stats[i]);
-            }
+        if (!_statUpdatesMask.IsEmpty) {
+            for (var i = _statUpdatesMask.NextSetBit(0); i != -1; i = _statUpdatesMask.NextSetBit(i + 1))
+                StatUpdates[StatUpdateCount++] = new StatData((StatType)i, Stats[i]);
+            _statUpdatesMask.Clear();
+        }
 
-        _statUpdatesMask.Clear();
         PositionUpdate = false;
     }
 

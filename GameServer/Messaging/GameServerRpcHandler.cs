@@ -4,6 +4,7 @@ using Common.Messaging;
 using Common.Structs;
 using Common.Utilities;
 using GameServer.Game;
+using GameServer.Game.Network;
 
 namespace GameServer.Messaging;
 
@@ -20,7 +21,26 @@ public class GameServerRpcHandler : IGameServerRpc {
     }
     
     public Task<GameInfoDto?> GetUserInfo(string name, int accountId) {
-        var target = RealmManager.Users.Values.FirstOrDefault(c => c.GameInfo.Account.Id == accountId || c.GameInfo.Account.Name == name);
-        return Task.FromResult(target?.GameInfo.Data);
+        // Components can only be touched by the game thread, and this runs on a RPC one
+        var tcs = new TaskCompletionSource<GameInfoDto?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        GameLogic.Enqueue(() => {
+            try {
+                tcs.SetResult(FindUserInfo(name, accountId));
+            }
+            catch (Exception ex) {
+                tcs.SetException(ex);
+            }
+        });
+        return tcs.Task;
+    }
+
+    private static GameInfoDto? FindUserInfo(string name, int accountId) {
+        foreach (var user in RealmManager.GetUserList()) {
+            var info = user.GameInfo;
+            if (info.State == GameState.Playing && (info.Account.Id == accountId || info.Account.Name == name))
+                return info.Data;
+        }
+
+        return null;
     }
 }

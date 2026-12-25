@@ -16,6 +16,10 @@ public struct PlayerSight : IEntityIdentifiable, IDisposable {
     public BitArray2D VisibleTiles;
     public BitArray2D DiscoveredTiles;
 
+    // Where and when VisibleTiles was calculated, it stays the same until one of these changes
+    public IntPoint SightPos;
+    public int SightVersion = -1;
+
     public PlayerSight(World world, ref Entity en) {
         Id = en.Id;
         DiscoveredTiles = new BitArray2D(world.Map.Data.Width, world.Map.Data.Height);

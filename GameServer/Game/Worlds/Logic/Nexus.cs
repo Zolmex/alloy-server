@@ -1,5 +1,6 @@
 using Common.Resources.Config;
 using Common.Resources.World;
+using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
 using GameServer.Game.Entities;
@@ -11,12 +12,12 @@ public class Nexus : World {
 
     private static readonly Logger _log = new (typeof(Nexus));
     
-    private readonly Dictionary<Realm, (EntityId PortalId, MapTileData Tile)> _realmPortals = [];
-    private readonly List<MapTileData> _realmPortalTiles = [];
+    private readonly Dictionary<Realm, (EntityId PortalId, IntPoint Tile)> _realmPortals = [];
+    private readonly List<IntPoint> _realmPortalTiles = [];
     
     public Nexus() : base(NEXUS_ID, 0, WorldLibrary.WorldConfigs["Nexus"]) {
         foreach (var pos in Map.Regions[TileRegion.Realm_Portals])
-            _realmPortalTiles.Add(Map[pos.X, pos.Y]);
+            _realmPortalTiles.Add(pos);
 
         for (var i = 0; i < GameServerConfig.Config.RealmCount && _realmPortals.Count < _realmPortalTiles.Count; i++)
             AddRealmPortal();

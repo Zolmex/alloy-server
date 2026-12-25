@@ -11,6 +11,7 @@ using GameServer.Game.Chat.Commands;
 using GameServer.Game.Entities.Behaviors;
 using GameServer.Game.Network;
 using GameServer.Messaging;
+using GameServer.Utilities;
 
 namespace GameServer;
 
@@ -31,6 +32,9 @@ public class Program {
         AppDomain.CurrentDomain.UnhandledException += UnhandledException;
         AppDomain.CurrentDomain.ProcessExit += (s, e) => OnShutdownAsync().GetAwaiter().GetResult(); // The process ends once the handler returns
         
+        // Network callbacks run on the thread pool, which is slow to add threads when lots of players connect at once
+        ThreadPool.SetMinThreads(Environment.ProcessorCount * 2, Environment.ProcessorCount * 2);
+
         var config = GameServerConfig.Config;
         using (var timer = new EasyTimer(LogLevel.Info, "Starting server...", $"Listening on port {config.Port} ([TIME])")) {
             EnumUtils.Load();
@@ -52,6 +56,9 @@ public class Program {
             // Start the socket server to accept and manage TCP connections
             SocketServer.Start(config.Port, config.MaxPlayers);
         }
+
+        if (config.Profiler)
+            TickProfiler.Enable();
 
         GameLogic.Run(config.MsPT);
     }

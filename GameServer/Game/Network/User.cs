@@ -72,7 +72,7 @@ public class User : IIdentifiable {
     
     public void SetGameInfo(Account acc, uint randomSeed, World world) {
         Random = new ClientRandom(randomSeed);
-        ServerRandom = new ClientRandom((uint)new Random().Next(1, int.MaxValue));
+        ServerRandom = new ClientRandom((uint)System.Random.Shared.Next(1, int.MaxValue));
 
         GameInfo.SetWorld(acc, world);
     }

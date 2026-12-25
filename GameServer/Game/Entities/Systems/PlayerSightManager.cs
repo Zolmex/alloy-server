@@ -27,10 +27,10 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     public const int SIGHT_RADIUS = 20;
     public const int SIGHT_RADIUS_SQR = SIGHT_RADIUS * SIGHT_RADIUS;
 
-    private PooledList<MapTileData> _newTiles = new(50);
+    private PooledList<TileData> _newTiles = new(50);
     private PooledList<ObjectData> _newEntities = new(50);
     private PooledList<ObjectDropData> _dropEntities = new(50);
-    private PooledList<IntPoint> _forcedTileUpdates = [];
+    private HashSet<IntPoint> _forcedTileUpdates = [];
     private PooledList<EntityId> _removedEntities = new(50);
 
     private Dictionary<EntityId, ObjectData> _entityDataCache = new(200);
@@ -59,7 +59,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
 
     private void ProcessUpdate(User user, ref EntityStats playerStats, ref PlayerSight sight) {
         GetNewTiles(ref playerStats, ref sight);
-        ProcessEntities(ref playerStats, ref sight);
+        ProcessEntities(user, ref playerStats, ref sight);
 
         if (_newTiles.Count == 0 && _newEntities.Count == 0 && _dropEntities.Count == 0)
             return;
@@ -75,6 +75,15 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         var width = _world.Map.Data.Width;
         var height = _world.Map.Data.Height;
 
+        if (!_world.Map.Contains(pX, pY)) // Clients choose their own position
+            return;
+
+        var pos = new IntPoint(pX, pY);
+        if (sight.SightPos == pos && sight.SightVersion == _world.Map.SightVersion && !HasForcedUpdates(pos))
+            return;
+
+        sight.SightPos = pos;
+        sight.SightVersion = _world.Map.SightVersion;
         sight.VisibleTiles.Clear();
         switch (_world.Config.Blocksight) {
             case World.UNBLOCKED_SIGHT:
@@ -96,6 +105,17 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
                 }
                 break;
         }
+    }
+
+    private bool HasForcedUpdates(IntPoint center) {
+        foreach (var pos in _forcedTileUpdates) {
+            var dx = pos.X - center.X;
+            var dy = pos.Y - center.Y;
+            if (dx * dx + dy * dy <= SIGHT_RADIUS_SQR)
+                return true;
+        }
+
+        return false;
     }
 
     private void Scan(int row, float startSlope, float endSlope, int octant, int px, int py,
@@ -136,7 +156,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
                     }
                 }
 
-                bool currentBlocked = (wx < 0 || wx >= width || wy < 0 || wy >= height) || _world.Map[wx, wy].BlocksSight;
+                bool currentBlocked = (wx < 0 || wx >= width || wy < 0 || wy >= height) || _world.Map.BlocksSight(wx, wy);
 
                 if (prevTileBlocked && !currentBlocked)
                 {
@@ -161,14 +181,15 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     }
 
     private void AddVisibleTile(int x, int y, ref PlayerSight sight) {
-        var tile = _world.Map[x, y];
-        sight.VisibleTiles.Add(tile.Pos);
-        if (_forcedTileUpdates.Contains(tile.Pos) || sight.DiscoveredTiles.Add(tile.Pos)) {
-            _newTiles.Add(tile);
-        }
+        var pos = new IntPoint(x, y);
+        if (!sight.VisibleTiles.Add(pos)) // Octants overlap
+            return;
+
+        if (sight.DiscoveredTiles.Add(pos) || _forcedTileUpdates.Contains(pos))
+            _newTiles.Add(new TileData(x, y, _world.Map.GetGroundType(x, y)));
     }
 
-    private void ProcessEntities(ref EntityStats playerStats, ref PlayerSight sight) {
+    private void ProcessEntities(User user, ref EntityStats playerStats, ref PlayerSight sight) {
         _newEntities.Reset();
         _dropEntities.Reset();
         _removedEntities.Reset();
@@ -176,7 +197,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         foreach (var enId in sight.VisibleEntities) {
             ref var stats = ref _world.EntityStats.Get(enId);
             ref var enInv = ref _world.EntityInventories.Get(enId);
-            if (stats.Id != EntityId.Null && IsVisible(_world.Config.Blocksight, ref sight, ref stats, ref enInv))
+            if (stats.Id != EntityId.Null && IsVisible(user, ref sight, ref stats, ref enInv))
                 continue;
 
             _removedEntities.Add(enId);
@@ -193,7 +214,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         foreach (ref var en in _world.Map.GetEntitiesWithin(playerStats.Pos, SIGHT_RADIUS_SQR)) {
             ref var stats = ref _world.EntityStats.Get(en.Id);
             ref var enInv = ref _world.EntityInventories.Get(en.Id);
-            if (stats.Id == EntityId.Null || !IsVisible(_world.Config.Blocksight, ref sight, ref stats, ref enInv)) {
+            if (stats.Id == EntityId.Null || !IsVisible(user, ref sight, ref stats, ref enInv)) {
                 continue;
             }
 
@@ -243,20 +264,19 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         }
     }
 
+    // Has to be sent even when there's nothing new, the client only sends its position as a response to this
     private void ProcessNewtick(User user, ref PlayerSight sight) {
         user.SendPacket(new NewTick(sight.Statuses));
     }
 
-    private bool IsVisible(int blocksight, ref PlayerSight sight, ref EntityStats stats, ref EntityInventory enInv) {
-        if (enInv.Id != EntityId.Null) {
-            var user = _world.Users[sight.Id];
-            if (!enInv.OwnedBy(user.GameInfo.Account.Id))
-                return false;
-        }
+    private bool IsVisible(User user, ref PlayerSight sight, ref EntityStats stats, ref EntityInventory enInv) {
+        if (enInv.Id != EntityId.Null && !enInv.OwnedBy(user.GameInfo.Account.Id))
+            return false;
 
-        return blocksight switch {
+        return _world.Config.Blocksight switch {
             World.UNBLOCKED_SIGHT => true,
-            World.LINE_OF_SIGHT => _world.Map[(int)stats.Pos.X, (int)stats.Pos.Y] is { } tile && sight.VisibleTiles.Contains(tile.Pos),
+            World.LINE_OF_SIGHT => _world.Map.Contains((int)stats.Pos.X, (int)stats.Pos.Y) &&
+                                   sight.VisibleTiles.Contains(new IntPoint((int)stats.Pos.X, (int)stats.Pos.Y)),
             _ => true
         };
     }

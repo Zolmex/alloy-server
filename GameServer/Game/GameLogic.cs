@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using Common.Game;
 using Common.Utilities;
+using GameServer.Utilities;
 
 namespace GameServer.Game;
 
@@ -25,7 +26,12 @@ public class GameLogic {
             var now = sw.ElapsedMilliseconds;
             var elapsed = now - lastTickMs;
             if (elapsed < mspt) {
-                Thread.Sleep(1); // Yield the core, but keep polling network I/O between ticks
+                // Give up the core, but keep polling network I/O between ticks. Sleeping can take longer than requested,
+                // so it's not an option for the last millisecond
+                if (mspt - elapsed > 1)
+                    Thread.Sleep(1);
+                else
+                    Thread.Yield();
                 continue;
             }
 
@@ -60,17 +66,19 @@ public class GameLogic {
             }
         }
         
-        foreach (var (_, world) in RealmManager.Worlds)
+        foreach (var world in RealmManager.GetWorldList())
             world.Update();
         
-        foreach (var (_, user) in RealmManager.Users) {
+        foreach (var user in RealmManager.GetUserList()) {
             user.Network.HandleIncomingPackets();
             user.Network.SendSocketData();
         }
     }
     
     private static void TickWorlds(ref RealmTime time) {
-        foreach (var (_, world) in RealmManager.Worlds)
+        var start = TickProfiler.Begin();
+        foreach (var world in RealmManager.GetWorldList())
             world.Tick(ref time);
+        TickProfiler.EndTick(start);
     }
 }

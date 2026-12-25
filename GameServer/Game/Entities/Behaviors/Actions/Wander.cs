@@ -59,11 +59,11 @@ public record Wander : BehaviorScript {
                 if (angle2Deg < 0) angle2Deg += 360;
                 while (angle1Deg < angle2Deg)
                     angle1Deg += 360;
-                float angleDeg = new Random().Next((int)angle2Deg, (int)angle1Deg);
+                float angleDeg = Random.Shared.Next((int)angle2Deg, (int)angle1Deg);
                 wanderInfo.AngleDir = angleDeg.Deg2Rad();
             }
             else if (intersect == 0) {
-                float angleDeg = new Random().Next(360);
+                float angleDeg = Random.Shared.Next(360);
                 wanderInfo.AngleDir = angleDeg.Deg2Rad();
             }
 
