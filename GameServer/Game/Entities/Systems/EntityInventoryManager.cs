@@ -1,3 +1,4 @@
+using GameServer.Game.Worlds.Logic;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -7,6 +8,7 @@ using Common.Game;
 using Common.Resources.World;
 using Common.Resources.Xml.Descriptors;
 using Common.Structs;
+using Common.Utilities;
 using Common.Utilities.Collections;
 using GameServer.Game.Entities.Components;
 using GameServer.Game.Network;
@@ -27,10 +29,20 @@ public class EntityInventoryManager(World world, int capacity) : ManagerBase<Ent
     }
 
     private void ExecuteSwap(ref SwapCommand cmd) {
+        // The player may have left this world since the packet was received
+        if (cmd.User.GameInfo.State != GameState.Playing || cmd.User.GameInfo.World != _world)
+            return;
+
+        var playerId = cmd.User.GameInfo.PlayerId;
+        if (_world.PlayerTrades.Get(playerId).IsTrading) { // Offered items have to stay where they are
+            cmd.User.SendPacket(new InvResult(1));
+            return;
+        }
+
         bool success;
         if (cmd.SlotA.ObjectId == cmd.SlotB.ObjectId) // Same inventory swap
         {
-            if (cmd.SlotA.ObjectId == cmd.User.GameInfo.Player.Id) // Player inv swap
+            if (cmd.SlotA.ObjectId == playerId) // Player inv swap
                 success = DoPlayerInvSwap(ref cmd);
             else // Container inv swap
                 success = DoContainerInvSwap(ref cmd);
@@ -55,24 +67,11 @@ public class EntityInventoryManager(World world, int capacity) : ManagerBase<Ent
         if (playerInv.Id == EntityId.Null)
             return false;
 
-        if (cmd.SlotA.SlotId is 255 or 254) { // Handle potion un-stacking
-            if (playerInv[cmd.SlotB.SlotId] != null)
-                return false;
-            
-            var item = playerInv.UnstackPotion(cmd.SlotA.SlotId);
-            var ret = item != null;
-            if (ret)
-                playerInv.SetItem(cmd.SlotB.SlotId, item);
-            return ret;
-        }
+        if (cmd.SlotA.SlotId is EntityInventory.HEALTH_POTION_SLOT or EntityInventory.MAGIC_POTION_SLOT)
+            return Unstack(ref playerInv, cmd.SlotA.SlotId, ref playerInv, cmd.SlotB.SlotId);
         
-        if (cmd.SlotB.SlotId is 255 or 254) { // Handle potion stacking
-            var item = playerInv[cmd.SlotA.SlotId];
-            var ret = playerInv.StackPotion(item);
-            if (ret)
-                playerInv.SetItem(cmd.SlotA.SlotId, null);
-            return ret;
-        }
+        if (cmd.SlotB.SlotId is EntityInventory.HEALTH_POTION_SLOT or EntityInventory.MAGIC_POTION_SLOT)
+            return Stack(ref playerInv, ref playerInv, cmd.SlotA.SlotId);
         
         var item1 = playerInv[cmd.SlotA.SlotId];
         var item2 = playerInv[cmd.SlotB.SlotId];
@@ -86,92 +85,75 @@ public class EntityInventoryManager(World world, int capacity) : ManagerBase<Ent
 
     public bool DoPlayerContainerInvSwap(ref SwapCommand cmd) {
         // inv swap validation rules for player-container inv swap
-        // one entity must be a player
+        // one entity must be the player that sent the request
         // one entity must be a container
         // the player must be the owner of this container, or the container must be public
         // player must be within 3 tiles of the container
         // if we are swapping to hotbar, item must be equippable in that slot
 
-        ref var ent1 = ref _world.EntityInventories.Get(cmd.SlotA.ObjectId);
-        if (ent1.Id == EntityId.Null)
+        var playerId = cmd.User.GameInfo.PlayerId;
+        var playerIsSlotA = cmd.SlotA.ObjectId == playerId;
+        if (!playerIsSlotA && cmd.SlotB.ObjectId != playerId)
             return false;
 
-        ref var ent2 = ref _world.EntityInventories.Get(cmd.SlotB.ObjectId);
-        if (ent2.Id == EntityId.Null)
+        var containerId = playerIsSlotA ? cmd.SlotB.ObjectId : cmd.SlotA.ObjectId;
+        ref var container = ref _world.Entities.Get(containerId);
+        if (container.Id == EntityId.Null || container.Type != EntityType.Container)
             return false;
 
-        ref var en1 = ref _world.Entities.Get(ent1.Id);
-        ref var en2 = ref _world.Entities.Get(ent2.Id);
-        
-        ref var playerStats = ref _world.EntityStats.Get(ent1.Id);
-        ref var containerStats = ref _world.EntityStats.Get(ent2.Id);
-        ref var playerInv = ref ent1;
-        ref var containerInv = ref ent2;
-        
-        if (en1.Type != EntityType.Player) {
-            if (en2.Type == EntityType.Player) {
-                playerStats = ref _world.EntityStats.Get(ent2.Id);
-                containerStats = ref _world.EntityStats.Get(ent1.Id);
-                playerInv = ref ent2;
-                containerInv = ref ent1;
-            }
-            else {
-                return false; // Neither container is player
-            }
-        }
-        
-        if (playerStats.Id == EntityId.Null || containerInv.Id == EntityId.Null)
+        ref var playerInv = ref _world.EntityInventories.Get(playerId);
+        ref var containerInv = ref _world.EntityInventories.Get(containerId);
+        if (playerInv.Id == EntityId.Null || containerInv.Id == EntityId.Null)
             return false;
 
         if (!containerInv.OwnedBy(cmd.User.GameInfo.Account.Id))
             return false;
-        
+
+        ref var playerStats = ref _world.EntityStats.Get(playerId);
+        ref var containerStats = ref _world.EntityStats.Get(containerId);
         if (playerStats.DistSqr(ref containerStats) > 3f * 3f)
             return false;
 
-        var playerIsEnt1 = playerStats.Id == cmd.SlotA.ObjectId;
-        if ((playerIsEnt1 && en2.Desc.Class == "OneWayContainer") || en1.Desc.Class == "OneWayContainer")
-            return false;
+        var playerSlot = playerIsSlotA ? cmd.SlotA.SlotId : cmd.SlotB.SlotId;
+        var containerSlot = playerIsSlotA ? cmd.SlotB.SlotId : cmd.SlotA.SlotId;
+        var takeOnly = container.Desc.Class == "OneWayContainer"; // Gift chests can't be used as storage
 
-        var playerSlot = playerIsEnt1 ? cmd.SlotA.SlotId : cmd.SlotB.SlotId;
-        var containerSlot = playerIsEnt1 ? cmd.SlotB.SlotId : cmd.SlotA.SlotId;
+        if (playerSlot is EntityInventory.HEALTH_POTION_SLOT or EntityInventory.MAGIC_POTION_SLOT) {
+            if (playerIsSlotA)
+                return !takeOnly && Unstack(ref playerInv, playerSlot, ref containerInv, containerSlot);
+
+            if (!Stack(ref playerInv, ref containerInv, containerSlot))
+                return false;
+
+            RemoveEmptyBag(ref containerInv);
+            return true;
+        }
+
         var playerItem = playerInv[playerSlot];
-        var containerItem = playerInv[playerSlot];
-
-        if (cmd.SlotA.SlotId is 255 or 254) { // Handle potion stacking
-            if (!playerIsEnt1) // Illegal action
-                return false;
-            
-            if (containerInv[cmd.SlotB.SlotId] != null) // Can't swap potion with a regular item, needs to be empty slot
-                return false;
-
-            var item = playerInv.UnstackPotion(cmd.SlotA.SlotId);
-            var ret = item != null;
-            if (ret)
-                playerInv.SetItem(cmd.SlotB.SlotId, item);
-            return true;
-        }
-        
-        if (cmd.SlotB.SlotId is 255 or 254) { // Handle potion un-stacking
-            if (playerIsEnt1) // Illegal action
-                return false;
-
-            var item = containerInv[cmd.SlotA.SlotId];
-            var ret = playerInv.StackPotion(item);
-            if (ret)
-                containerInv.SetItem(cmd.SlotA.SlotId, null);
-            return true;
-        }
-        
-        if (!playerInv.IsEquippable(playerItem, playerSlot))
+        var containerItem = containerInv[containerSlot];
+        if (takeOnly && playerItem != null)
             return false;
 
-        Swap(ref playerInv, ref containerInv, playerSlot, containerSlot, playerItem, containerItem);
+        // Soulbound items can't be handed over to other players through a public container
+        if (playerItem is { Soulbound: true } && containerInv.OwnerAccIds.Count == 0)
+            return false;
+
+        if (!playerInv.IsEquippable(containerItem, playerSlot) ||
+            !containerInv.IsEquippable(playerItem, containerSlot))
+            return false;
+
+        playerInv.SetItem(playerSlot, containerItem);
+        containerInv.SetItem(containerSlot, playerItem);
+        RemoveEmptyBag(ref containerInv);
         return true;
     }
 
     // Player can only perform a swap in a container if the container is public or owned by the player
     public bool DoContainerInvSwap(ref SwapCommand cmd) {
+        ref var container = ref _world.Entities.Get(cmd.SlotA.ObjectId);
+        if (container.Id == EntityId.Null || container.Type != EntityType.Container)
+            return false;
+
         ref var containerInv = ref _world.EntityInventories.Get(cmd.SlotA.ObjectId);
         if (containerInv.Id == EntityId.Null)
             return false;
@@ -184,18 +166,49 @@ public class EntityInventoryManager(World world, int capacity) : ManagerBase<Ent
         if (plrStats.DistSqr(ref containerStats) > 3f * 3f)
             return false;
 
-        var itemA = containerInv[cmd.SlotA.SlotId]; // TODO: clone itemA
-        var itemB = containerInv[cmd.SlotB.SlotId];
-        Swap(ref containerInv, ref containerInv, cmd.SlotA.SlotId, cmd.SlotB.SlotId, itemA, itemB);
+        if (!containerInv.IsEquippable(containerInv[cmd.SlotA.SlotId], cmd.SlotB.SlotId) ||
+            !containerInv.IsEquippable(containerInv[cmd.SlotB.SlotId], cmd.SlotA.SlotId))
+            return false;
+
+        containerInv.SwapSlots(cmd.SlotA.SlotId, cmd.SlotB.SlotId);
         return true;
     }
 
-    private void Swap(ref EntityInventory invA, ref EntityInventory invB, int slotA, int slotB, Item itemA, Item itemB) {
-        invA.SetItem(slotA, itemB);
-        invB.SetItem(slotB, itemA);
-        
-        if (invB.IsEmpty()) // Careful, assumed to be a bag
-            _world.LeaveWorld(invB.Id);
+    private static bool Unstack(ref EntityInventory playerInv, int potionSlot, ref EntityInventory toInv, int toSlot) {
+        if (!toInv.IsValidSlot(toSlot) || toInv[toSlot] != null) // Potions can only be taken out to an empty slot
+            return false;
+
+        var item = playerInv.UnstackPotion(potionSlot);
+        if (item == null)
+            return false;
+
+        if (!toInv.IsEquippable(item, toSlot)) {
+            playerInv.StackPotion(item);
+            return false;
+        }
+
+        toInv.SetItem(toSlot, item);
+        return true;
+    }
+
+    private static bool Stack(ref EntityInventory playerInv, ref EntityInventory fromInv, int fromSlot) {
+        if (!playerInv.StackPotion(fromInv[fromSlot]))
+            return false;
+
+        fromInv.SetItem(fromSlot, null);
+        return true;
+    }
+
+    // Only bags disappear when there's nothing left inside, chests are containers too
+    private void RemoveEmptyBag(ref EntityInventory inv) {
+        if (!inv.IsEmpty())
+            return;
+
+        ref var container = ref _world.Entities.Get(inv.Id);
+        if (container.Desc.XML.HasElement("Loot"))
+            _world.LeaveWorld(inv.Id);
+        else if (_world is Vault vault)
+            vault.OnChestEmptied(inv.Id);
     }
     
     public override void Tick(ref RealmTime time) {

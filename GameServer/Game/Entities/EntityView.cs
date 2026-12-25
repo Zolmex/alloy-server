@@ -18,9 +18,12 @@ public readonly ref struct EntityView {
     public ref EntityStats Stats => ref World.EntityStats.Get(Id);
     public ref EntityEvents Events => ref World.EntityEvents.Get(Id);
     public ref EntityCombat Combat => ref World.EntityCombat.Get(Id);
+    public ref EntityConditions Conditions => ref World.EntityConditions.Get(Id);
     public ref EntityInventory Inventory => ref World.EntityInventories.Get(Id);
 
     public ref PlayerSight PlayerSight => ref World.PlayerSights.Get(Id);
+    public ref PlayerProgress PlayerProgress => ref World.PlayerProgress.Get(Id);
+    public ref PlayerTrade Trade => ref World.PlayerTrades.Get(Id);
     public ref PlayerChat PlayerChat => ref World.PlayerChat.Get(Id);
 
     public EntityView(World world, EntityId id) {

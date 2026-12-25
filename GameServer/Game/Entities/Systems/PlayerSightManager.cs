@@ -256,9 +256,9 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
 
         return blocksight switch {
             World.UNBLOCKED_SIGHT => true,
-            World.LINE_OF_SIGHT => !sight.VisibleTiles.Contains(stats.Tile.Pos),
+            World.LINE_OF_SIGHT => _world.Map[(int)stats.Pos.X, (int)stats.Pos.Y] is { } tile && sight.VisibleTiles.Contains(tile.Pos),
             _ => true
-        };;
+        };
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

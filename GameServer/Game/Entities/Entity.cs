@@ -56,11 +56,12 @@ public struct Entity : IEntityIdentifiable, IEquatable<Entity>, IDisposable {
                     if (desc.Enemy)
                         return EntityType.Enemy;
                     return EntityType.Character;
-                case "ClosedVaultChest":
+                case "OneWayContainer":
                 case "Container":
                     return EntityType.Container;
                 case "Merchant":
                 case "GuildMerchant":
+                case "ClosedVaultChest": // Can be bought
                     return EntityType.Merchant;
             }
 

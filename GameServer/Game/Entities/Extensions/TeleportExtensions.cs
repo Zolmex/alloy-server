@@ -1,0 +1,45 @@
+using Common;
+using Common.Structs;
+using Common.Utilities.Collections;
+using GameServer.Game.Network;
+using GameServer.Game.Network.Messaging.Outgoing;
+using GameServer.Game.Worlds;
+
+namespace GameServer.Game.Entities.Extensions;
+
+public static class TeleportExtensions {
+    private const int TELEPORT_COOLDOWN_MS = 10_000;
+
+    extension(User user) {
+        // Returns false while on cooldown. Forced teleports ignore it
+        public bool TeleportTo(WorldPosData pos, bool force = false) {
+            if (user.GameInfo.State != GameState.Playing)
+                return false;
+
+            var world = user.GameInfo.World;
+            var playerId = user.GameInfo.PlayerId;
+            ref var progress = ref world.PlayerProgress.Get(playerId);
+            if (!force) {
+                if (progress.Teleporting || user.GetTeleportCooldown() > 0)
+                    return false;
+
+                progress.NextTeleport = GameLogic.WorldTime.TotalElapsedMs + TELEPORT_COOLDOWN_MS;
+            }
+
+            // Movement sent before the client moves to the new position is ignored until GotoAck
+            progress.Teleporting = true;
+            world.EntityStats.Get(playerId).Move(pos.X, pos.Y);
+            foreach (var other in world.Users.Values) {
+                other.SendPacket(new Goto(playerId, pos));
+                other.SendPacket(new ShowEffect((byte)ShowEffectIndex.Teleport, playerId, 0xFFFFFF, 0, pos, default));
+            }
+
+            return true;
+        }
+
+        public int GetTeleportCooldown() {
+            var nextTeleport = user.GameInfo.World.PlayerProgress.Get(user.GameInfo.PlayerId).NextTeleport;
+            return (int)Math.Max(0, nextTeleport - GameLogic.WorldTime.TotalElapsedMs);
+        }
+    }
+}
