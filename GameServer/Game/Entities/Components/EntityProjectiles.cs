@@ -13,14 +13,17 @@ namespace GameServer.Game.Entities.Components;
 public struct EntityProjectiles : IEntityIdentifiable, IDisposable {
     public const int MAX_PROJECTILES = 2000; // Maximum amount of concurrent projectiles
     
+    public const int MAX_SERVER_SHOTS = 256; // Their ids are sent as a byte
+    
     public EntityId Id { get; set; }
 
     public readonly PooledList<EntityId> TargetIds = new(); // Possible hit targets
     
     private readonly World _world;
-    private readonly EntityId[] _localToGlobalIds = ArrayPool<EntityId>.Shared.Rent(2000); // Stores global Ids
+    private EntityId[] _localToGlobalIds; // Most entities never shoot, so it's only created when needed
     private long _timeToClear;
     private ushort _nextProjId;
+    private byte _nextServerShotId;
     
     public EntityProjectiles(World world, ref Entity en) {
         Id = en.Id;
@@ -41,20 +44,37 @@ public struct EntityProjectiles : IEntityIdentifiable, IDisposable {
             _nextProjId = 0;
         
         var ret = _nextProjId++;
-        _localToGlobalIds[ret] = globalId;
+        SetGlobalId(ret, globalId);
         return ret;
     }
 
+    // The client counts its own projectiles to know their ids, so the ones it doesn't know about need separate ids
+    public ushort AddServerShot(EntityId globalId) {
+        var ret = (ushort)(MAX_PROJECTILES + _nextServerShotId++);
+        SetGlobalId(ret, globalId);
+        return ret;
+    }
+
+    private void SetGlobalId(ushort localId, EntityId globalId) {
+        if (_localToGlobalIds == null) {
+            _localToGlobalIds = ArrayPool<EntityId>.Shared.Rent(MAX_PROJECTILES + MAX_SERVER_SHOTS);
+            Array.Clear(_localToGlobalIds); // Rented arrays aren't empty
+        }
+
+        _localToGlobalIds[localId] = globalId;
+    }
+
     public void Remove(int localId) {
-        _localToGlobalIds[localId] = EntityId.Null;
+        if (_localToGlobalIds != null)
+            _localToGlobalIds[localId] = EntityId.Null;
     }
 
     public EntityId GetGlobalId(int localId) {
-        return _localToGlobalIds[localId];
+        return _localToGlobalIds == null || localId is < 0 or >= MAX_PROJECTILES + MAX_SERVER_SHOTS ? EntityId.Null : _localToGlobalIds[localId];
     }
 
     public void AddTarget(EntityId targetId) {
-        TargetIds.Add(targetId);
+        TargetIds.Add(targetId, true);
     }
     
     public void ClearTargets() {
@@ -62,7 +82,8 @@ public struct EntityProjectiles : IEntityIdentifiable, IDisposable {
     }
     
     public void Dispose() {
-        ArrayPool<EntityId>.Shared.Return(_localToGlobalIds);
+        if (_localToGlobalIds != null)
+            ArrayPool<EntityId>.Shared.Return(_localToGlobalIds);
         TargetIds.Dispose();
     }
 }

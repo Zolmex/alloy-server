@@ -1,0 +1,83 @@
+using Common;
+using Common.Game;
+using Common.Utilities;
+using Common.Utilities.Collections;
+using GameServer.Game.Entities.Extensions;
+using GameServer.Game.Worlds;
+
+namespace GameServer.Game.Entities.Components;
+
+// Everything about a player that changes over time: regeneration, quest target and cooldowns
+public struct PlayerProgress : IEntityIdentifiable, IDisposable {
+    private const int FIND_QUEST_COOLDOWN = 5000;
+    private const float EFFECT_HP_PER_SECOND = 20f; // Healing and Bleeding
+
+    public EntityId Id { get; set; }
+
+    public EntityId QuestId;
+    public int FameXp; // XP left over after converting it to fame
+    public long NextTeleport;
+    public long NextAbilityUse;
+    public bool Teleporting; // The client hasn't acknowledged its new position yet
+
+    public readonly int[] StatBoosts; // Temporary, in the same order as the boosted stats
+
+    private readonly World _world;
+    private long _nextQuestSearch;
+    private float _hpRegen; // Accumulated until it's enough for a full point
+    private float _mpRegen;
+
+    public PlayerProgress(World world, ref Entity en) {
+        Id = en.Id;
+        _world = world;
+        StatBoosts = new int[StatExtensions.BoostedStatCount];
+    }
+
+    public void Tick(ref RealmTime time) {
+        ref var stats = ref _world.EntityStats.Get(Id);
+        if (stats.Id == EntityId.Null || stats.GetInt(StatType.HP) <= 0)
+            return;
+
+        Regenerate(ref stats, time.ElapsedMsDelta / 1000f);
+        UpdateQuest(ref stats, ref time);
+    }
+
+    private void Regenerate(ref EntityStats stats, float seconds) {
+        ref var conditions = ref _world.EntityConditions.Get(Id);
+        if (conditions.Has(ConditionEffectIndex.Bleeding))
+            _hpRegen -= EFFECT_HP_PER_SECOND * seconds;
+        else if (!conditions.Has(ConditionEffectIndex.Sick))
+            _hpRegen += stats.GetInt(StatType.Vitality) * seconds;
+
+        if (conditions.Has(ConditionEffectIndex.Healing))
+            _hpRegen += EFFECT_HP_PER_SECOND * seconds;
+
+        if (!conditions.Has(ConditionEffectIndex.Quiet))
+            _mpRegen += stats.GetInt(StatType.Wisdom) * seconds;
+
+        // Bleeding by itself can't kill
+        var hp = (int)_hpRegen;
+        _hpRegen -= hp;
+        if (hp != 0)
+            stats.Set(StatType.HP, Math.Clamp(stats.GetInt(StatType.HP) + hp, 1,
+                Math.Max(1, stats.GetInt(StatType.MaxHP))));
+
+        var mp = (int)_mpRegen;
+        _mpRegen -= mp;
+        if (mp != 0)
+            stats.Set(StatType.MP, Math.Clamp(stats.GetInt(StatType.MP) + mp, 0,
+                Math.Max(0, stats.GetInt(StatType.MaxMP))));
+    }
+
+    private void UpdateQuest(ref EntityStats stats, ref RealmTime time) {
+        if (_world.Entities.Get(QuestId).Id != EntityId.Null || time.TotalElapsedMs < _nextQuestSearch)
+            return;
+
+        _nextQuestSearch = time.TotalElapsedMs + FIND_QUEST_COOLDOWN;
+        QuestId = _world.FindQuest(ref stats);
+        stats.Set(StatType.QuestId, QuestId.Value, true);
+    }
+
+    public void Dispose() {
+    }
+}

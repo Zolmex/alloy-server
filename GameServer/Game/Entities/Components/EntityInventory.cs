@@ -10,15 +10,27 @@ using Common.Resources.Xml.Descriptors;
 using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
+using GameServer.Game.Entities.Extensions;
 using GameServer.Game.Network;
 using GameServer.Game.Worlds;
 
 namespace GameServer.Game.Entities.Components;
 
 public struct EntityInventory : IEntityIdentifiable, IDisposable {
+    public const int FIRST_BAG_SLOT = 4; // Slots before this one are equipment
+    public const int BACKPACK_SLOT = 12;
+    public const int HEALTH_POTION = 2594;
+    public const int MAGIC_POTION = 2595;
+    public const int HEALTH_POTION_SLOT = 255;
+    public const int MAGIC_POTION_SLOT = 254;
+    public const int MAX_POTIONS = 6;
+
     public EntityId Id { get; set; }
 
     public readonly List<int> OwnerAccIds = [];
+    public readonly int Size => _size;
+    public readonly int HealthPotions => _potionStacks[0];
+    public readonly int MagicPotions => _potionStacks[1];
     public Item this[int slot] {
         get {
             if (slot < 0 || slot >= _size)
@@ -33,6 +45,7 @@ public struct EntityInventory : IEntityIdentifiable, IDisposable {
     private readonly Item[] _items;
     private readonly int[] _potionStacks;
     private BitMask256 _itemUpdates;
+    private bool _potionUpdate;
 
     public EntityInventory(World world, ref Entity en, int size) {
         Id = en.Id;
@@ -58,11 +71,14 @@ public struct EntityInventory : IEntityIdentifiable, IDisposable {
         }
     }
 
-    public void SetItem(int slot, Item item) {
-        if (slot < 0 || slot >= _size)
-            return;
+    public void SetPotions(int healthPotions, int magicPotions) {
+        _potionStacks[0] = Math.Clamp(healthPotions, 0, MAX_POTIONS);
+        _potionStacks[1] = Math.Clamp(magicPotions, 0, MAX_POTIONS);
+        _potionUpdate = true;
+    }
 
-        if (item != null && _slotTypes[slot] != 0 && item.SlotType != _slotTypes[slot])
+    public void SetItem(int slot, Item item) {
+        if (!IsEquippable(item, slot))
             return;
         
         _items[slot] = item;
@@ -72,49 +88,69 @@ public struct EntityInventory : IEntityIdentifiable, IDisposable {
     public void SetItems(IEnumerable<Item> items) {
         var slot = 0;
         foreach (var item in items) {
-            if (item != null && _slotTypes[slot] != 0 && item.SlotType != _slotTypes[slot])
-                continue;
-
-            _items[slot] = item;
-            _itemUpdates.Set(slot);
+            SetItem(slot, item);
             slot++;
         }
     }
 
-    public bool IsEmpty() {
-        foreach (var item in _items)
-            if (item != null)
+    public readonly bool IsValidSlot(int slot) {
+        return slot >= 0 && slot < _size;
+    }
+
+    public readonly bool IsEmpty() {
+        for (var i = 0; i < _size; i++)
+            if (_items[i] != null)
                 return false;
         return true;
     }
-    
-    public bool IsEquippable(Item item, int slot) {
+
+    // An empty slot can always be left empty, so null items are valid anywhere
+    public readonly bool IsEquippable(Item item, int slot) {
+        if (!IsValidSlot(slot))
+            return false;
+
         var slotType = _slotTypes[slot];
-        return slotType == 0 || slotType == item.SlotType;
+        return item == null || slotType == 0 || slotType == item.SlotType;
+    }
+
+    // Returns -1 when there's no room left. Equipment slots are never considered
+    public readonly int GetFreeSlot(int firstSlot = FIRST_BAG_SLOT, int lastSlot = BACKPACK_SLOT) {
+        for (var i = firstSlot; i < Math.Min(lastSlot, _size); i++)
+            if (_items[i] == null)
+                return i;
+        return -1;
     }
 
     public bool StackPotion(Item item) {
-        if (item.ObjectType is not (2594 or 2595))
+        if (item == null || item.ObjectType is not (HEALTH_POTION or MAGIC_POTION))
             return false;
         
-        var stackIdx = item.ObjectType == 2594 ? 0 : 1;
+        var stackIdx = item.ObjectType == HEALTH_POTION ? 0 : 1;
+        if (_potionStacks[stackIdx] >= MAX_POTIONS)
+            return false;
+
         _potionStacks[stackIdx]++;
+        _potionUpdate = true;
         return true;
     }
 
     public Item UnstackPotion(int slotFrom) {
-        if (slotFrom is not (255 or 254))
+        if (slotFrom is not (HEALTH_POTION_SLOT or MAGIC_POTION_SLOT))
             return null;
 
-        var itemType = slotFrom == 255 ? 2594 : 2595;
-        var item = new Item(XmlLibrary.ItemDescs[(ushort)itemType].Root);
-        var stackIdx = item.ObjectType == 2594 ? 0 : 1;
+        var stackIdx = slotFrom == HEALTH_POTION_SLOT ? 0 : 1;
+        if (_potionStacks[stackIdx] <= 0)
+            return null;
+
         _potionStacks[stackIdx]--;
-        return item;
+        _potionUpdate = true;
+
+        var itemType = slotFrom == HEALTH_POTION_SLOT ? HEALTH_POTION : MAGIC_POTION;
+        return new Item(XmlLibrary.ItemDescs[(ushort)itemType].Root);
     }
 
     public void SwapSlots(int slot1, int slot2) {
-        if (slot1 < 0 || slot1 >= _size || slot2 < 0 || slot2 >= _size)
+        if (!IsValidSlot(slot1) || !IsValidSlot(slot2))
             return;
         
         var temp = _items[slot1];
@@ -124,45 +160,106 @@ public struct EntityInventory : IEntityIdentifiable, IDisposable {
         _itemUpdates.Set(slot2);
     }
 
+    // Item data can change without the item leaving its slot
+    public void UpdateSlot(int slot) {
+        if (IsValidSlot(slot))
+            _itemUpdates.Set(slot);
+    }
+
     public bool OwnedBy(int accId) {
         return OwnerAccIds.Count == 0 || OwnerAccIds.Contains(accId);
     }
     
     public void Tick(ref RealmTime time) {
         ref var stats = ref _world.EntityStats.Get(Id);
-        if (stats.Id == EntityId.Null || _itemUpdates.IsEmpty)
+        if (stats.Id == EntityId.Null)
+            return;
+
+        if (_potionUpdate) {
+            stats.Set(StatType.HealthPotionStack, _potionStacks[0]);
+            stats.Set(StatType.MagicPotionStack, _potionStacks[1]);
+            _potionUpdate = false;
+        }
+
+        if (_itemUpdates.IsEmpty)
             return;
         
-        stats.Set(StatType.HealthPotionStack, _potionStacks[0]);
-        stats.Set(StatType.MagicPotionStack, _potionStacks[1]);
+        var equipmentChanged = false;
         for (var i = 0; i < _size; i++)
             if (_itemUpdates.IsSet(i)) {
-                stats.Set(StatType.Inventory0 + i, _items[i]?.ObjectType ?? -1);
+                equipmentChanged |= i < FIRST_BAG_SLOT;
+
+                // Backpack slots don't follow the inventory ones, Inventory11 is followed by Attack
+                var statType = i < BACKPACK_SLOT
+                    ? StatType.Inventory0 + i
+                    : StatType.Backpack0 + (i - BACKPACK_SLOT);
+                stats.Set(statType, _items[i]?.ObjectType ?? -1);
                 stats.Set(StatType.InventoryData0 + i, _items[i]?.ExportString());
             }
 
         _itemUpdates.Clear();
+        if (equipmentChanged && _world.Entities.Get(Id).Type == EntityType.Player)
+            _world.UpdateStatBonuses(Id);
     }
 
-    public void Save(Character chr) {
+    public void Load(int[] itemTypes, byte[] itemDatas) {
+        var items = ReadItems(itemTypes, itemDatas);
+        for (var i = 0; i < _size; i++)
+            SetItem(i, i < items.Length ? items[i] : null);
+    }
+
+    public readonly (int[] ItemTypes, byte[] ItemDatas) Save() {
+        return WriteItems(_items.AsSpan(0, _size));
+    }
+
+    // How a list of items is stored in the database. Empty slots are saved as an item without any fields
+    public static Item[] ReadItems(int[] itemTypes, byte[] itemDatas) {
+        var ret = new Item[itemTypes?.Length ?? 0];
+        using var stream = new MemoryStream(itemDatas ?? []);
+        using var rdr = new BinaryReader(stream);
+        for (var i = 0; i < ret.Length; i++) {
+            var hasData = stream.Position < stream.Length;
+            if (itemTypes[i] == -1 || !XmlLibrary.ItemDescs.TryGetValue((ushort)itemTypes[i], out var desc)) {
+                if (hasData)
+                    rdr.ReadByte();
+                continue;
+            }
+
+            ret[i] = new Item(desc.Root);
+            if (hasData)
+                ret[i].Import(rdr);
+        }
+
+        return ret;
+    }
+
+    public static (int[] ItemTypes, byte[] ItemDatas) WriteItems(ReadOnlySpan<Item> items) {
+        var itemTypes = new int[items.Length];
         var itemDatas = new List<byte>();
-        for (var i = 0; i < _size; i++) {
-            var item = _items[i];
+        for (var i = 0; i < items.Length; i++) {
+            var item = items[i];
             if (item == null) {
-                chr.ItemTypes[i] = -1;
+                itemTypes[i] = -1;
                 itemDatas.Add(0);
                 continue;
             }
-            
-            chr.ItemTypes[i] = item.ObjectType;
+
+            itemTypes[i] = item.ObjectType;
             item.Export(itemDatas);
         }
 
-        chr.ItemDatas = itemDatas.ToArray();
+        return (itemTypes, itemDatas.ToArray());
+    }
+
+    public readonly void Save(Character chr) {
+        (chr.ItemTypes, chr.ItemDatas) = Save();
+        chr.HealthPotions = _potionStacks[0];
+        chr.MagicPotions = _potionStacks[1];
     }
 
     public void Dispose() {
         ArrayPool<int>.Shared.Return(_slotTypes);
-        ArrayPool<Item>.Shared.Return(_items);
+        ArrayPool<Item>.Shared.Return(_items, true);
+        ArrayPool<int>.Shared.Return(_potionStacks);
     }
 }

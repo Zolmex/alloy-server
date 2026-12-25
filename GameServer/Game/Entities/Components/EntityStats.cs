@@ -49,27 +49,24 @@ public struct EntityStats : IEntityIdentifiable, IDisposable {
         Set(StatType.Name, en.Desc.ObjectId);
         Set(StatType.HP, en.Desc.MaxHP);
         Set(StatType.MaxHP, en.Desc.MaxHP);
+        if (en.Desc.Defense != 0)
+            Set(StatType.Defense, en.Desc.Defense);
     }
 
-    public float GetSpeed(float speed) { // TODO: Condition effect system
-        if (_type == EntityType.Player) {
-            // if (p.HasConditionEffect(ConditionEffectIndex.Slowed))
-            //     return 1;
-            //
-            // if (p.HasConditionEffect(ConditionEffectIndex.Speedy))
-            //     speed *= 1.5f;
+    public float GetSpeed(float speed) {
+        ref var conditions = ref _world.EntityConditions.Get(Id);
+        if (_type != EntityType.Player && conditions.Has(ConditionEffectIndex.Paralyzed))
+            return 0;
 
+        if (conditions.Has(ConditionEffectIndex.Slowed))
+            return 1;
+
+        if (conditions.Has(ConditionEffectIndex.Speedy))
+            speed *= 1.5f;
+
+        if (_type == EntityType.Player) {
             var tileSpeedMult = Tile.Desc.Speed; // Sink level is not supported so just use the tile speed
             return speed * tileSpeedMult;
-        }
-
-        if (_type == EntityType.Character) {
-            // if (chr.HasConditionEffect(ConditionEffectIndex.Slowed))
-            //     return 1;
-            //
-            // if (chr.HasConditionEffect(ConditionEffectIndex.Speedy))
-            //     speed *= 1.5f;
-            return speed;
         }
 
         return speed;

@@ -1,3 +1,4 @@
+using Common;
 using System;
 using Common.Game;
 using Common.Resources.World;
@@ -42,6 +43,13 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
             return;
         }
         
+        if (_currentState != null) { // Reloading, the old scripts have to clean up after themselves
+            var oldView = new EntityView(World, Id);
+            var oldState = _currentState;
+            oldState.Exit(ref oldView, ref GameLogic.WorldTime);
+            oldState.ExitInactiveParent(ref oldView, GameLogic.WorldTime, null);
+        }
+
         _rootState = rootState;
         Resources.ClearResources();
 
@@ -76,7 +84,7 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
     }
 
     public void Tick(ref RealmTime time) {
-        if (_currentState == null)
+        if (_currentState == null || World.EntityConditions.Get(Id).Has(ConditionEffectIndex.Stasis))
             return;
 
         var view = new EntityView(World, Id);
