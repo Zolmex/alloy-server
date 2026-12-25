@@ -16,7 +16,7 @@ public class PooledList<T> : IEnumerable<T>, IDisposable {
     }
 
     public int Add(T elem, bool checkForDuplicate = false) {
-        if (checkForDuplicate && _arr.IndexOf(elem) != -1)
+        if (checkForDuplicate && Array.IndexOf(_arr, elem, 0, Count) != -1) // Rented arrays have leftovers past Count
             return -1;
         
         if (Count >= _arr.Length) {

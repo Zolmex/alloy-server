@@ -38,6 +38,21 @@ public class IpcServer {
         }
     }
     
+    public static async Task<int> GetPlayerCountAsync() {
+        var count = 0;
+        foreach (var (guid, gameServer) in Clients) {
+            try {
+                var info = await gameServer.GetGameServer().WaitAsync(TimeSpan.FromSeconds(1));
+                count += info.PlayerCount;
+            }
+            catch (Exception ex) { // Shouldn't keep anyone from getting the server list
+                _log.Warn($"[RPC] GameServer {guid} didn't return its player count: {ex.Message}");
+            }
+        }
+
+        return count;
+    }
+
     private static async Task HandleClientConnectionAsync<THandler>(NamedPipeServerStream pipeStream, CancellationToken cancellationToken) where THandler : IAccountServerHandler, new() {
         await using (pipeStream)
         {

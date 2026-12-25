@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Reflection;
 using Common.Database;
 using Common.Messaging;
@@ -29,7 +29,7 @@ public class Program {
         Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
         
         AppDomain.CurrentDomain.UnhandledException += UnhandledException;
-        AppDomain.CurrentDomain.ProcessExit += async (s, e) => await OnShutdownAsync();
+        AppDomain.CurrentDomain.ProcessExit += (s, e) => OnShutdownAsync().GetAwaiter().GetResult(); // The process ends once the handler returns
         
         var config = GameServerConfig.Config;
         using (var timer = new EasyTimer(LogLevel.Info, "Starting server...", $"Listening on port {config.Port} ([TIME])")) {
@@ -45,6 +45,7 @@ public class Program {
             _log.Info($"[RPC] Connected to AccountServer. GUID: {Guid}");
             
             DbClient.Load(DatabaseConfig.Config.DbFile);
+            DbClient.ReleaseAccountLocks();
 
             RealmManager.Init();
 
@@ -57,6 +58,16 @@ public class Program {
     
     private static async Task OnShutdownAsync()
     {
+        Console.WriteLine("Saving players...");
+        foreach (var (_, user) in RealmManager.Users) {
+            try {
+                user.GameInfo.Save();
+            }
+            catch (Exception ex) {
+                _log.Error($"Failed to save user {user.Id}: {ex}");
+            }
+        }
+
         Console.WriteLine("Stopping database...");
         
         await DbClient.Dispose();

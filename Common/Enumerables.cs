@@ -21,7 +21,12 @@ public enum RegisterStatus {
 public enum BuyStatus {
     [Description("Success.")] Success,
     [Description("Not enough gold.")] NotEnoughCredits,
-    [Description("Not enough fame.")] NotEnoughFame
+    [Description("Not enough fame.")] NotEnoughFame,
+    [Description("Invalid skin.")] InvalidSkin,
+
+    [Description("You already own this skin.")]
+    AlreadyOwned,
+    [Description("Internal server error.")] InternalError
 }
 
 public enum CharResult {
@@ -154,9 +159,9 @@ public enum StatType {
     InventoryData17 = 80,
     InventoryData18 = 81,
     InventoryData19 = 82,
-    Glow = 83,
-    AltTextureIndex = 84,
-    PortalUsable = 85,
+    Unused30 = 83,
+    Unused31 = 84,
+    Unused32 = 85,
     Unused = 86,
     Unused3 = 87,
     Unused2 = 88,
@@ -197,6 +202,11 @@ public enum StatType {
     Unused27 = 123,
     Unused28 = 124,
     Unused29 = 125,
+    Effects = 126,
+    Glow = 127,
+    AltTextureIndex = 128,
+    PortalUsable = 129,
+    Skin = 130,
 
     StatTypeCount, // Don't remove this
     None = int.MaxValue

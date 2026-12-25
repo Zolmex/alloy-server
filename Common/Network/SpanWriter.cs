@@ -104,6 +104,14 @@ public ref struct SpanWriter {
             WriteUTF(value[i]);
     }
 
+    // Alpha comes first regardless of the endianness
+    public void WriteColor(int argb) {
+        Write((byte)(argb >> 24));
+        Write((byte)(argb >> 16));
+        Write((byte)(argb >> 8));
+        Write((byte)argb);
+    }
+
     public void Write(long value) {
         if (!_littleEndian)
             BinaryPrimitives.WriteInt64BigEndian(_cursor, value);

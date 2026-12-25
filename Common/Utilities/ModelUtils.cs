@@ -24,7 +24,7 @@ public static class ModelUtils {
             );
         }
 
-        public XElement ToCharListXml() {
+        public XElement ToCharListXml(int playerCount) {
             return new XElement("Chars",
                 new XAttribute("nextCharId", acc.NextCharId),
                 new XAttribute("maxNumChars", acc.MaxChars),
@@ -38,7 +38,7 @@ public static class ModelUtils {
                         new XElement("Name", GameServerConfig.Config.ServerName),
                         new XElement("DNS", GameServerConfig.Config.Address),
                         new XElement("Port", GameServerConfig.Config.Port),
-                        new XElement("Players", 0),
+                        new XElement("Players", playerCount),
                         new XElement("MaxPlayers", GameServerConfig.Config.MaxPlayers),
                         new XElement("AdminOnly", GameServerConfig.Config.AdminOnly ? "true" : "false")
                     )
@@ -55,6 +55,8 @@ public static class ModelUtils {
                 new XElement("Fame", stat.CurrentFame),
                 new XElement("TotalCredits", stat.TotalCredits),
                 new XElement("Credits", stat.CurrentCredits),
+                new XElement("TotalGuildFame", stat.TotalGuildFame),
+                new XElement("GuildFame", stat.CurrentGuildFame),
                 stat.ClassStats.Select(s => s.ToXml())
             );
         }
@@ -69,7 +71,7 @@ public static class ModelUtils {
                 new("NextLevelXp", GameUtils.GetNextLevelXp(chr.Level)),
                 new("NextClassQuestFame", GameUtils.GetNextClassQuestFame(chr, acc)),
                 new("Experience", chr.XpPoints),
-                new("CurrentFame", chr.CurrentFame),
+                new("Fame", chr.CurrentFame),
                 new("Equipment", chr.ItemTypes.ToCommaSepString(",")),
                 new("ItemDatas", chr.ItemDatas.ToCommaSepString(",")),
                 new("MaxHitPoints", chr.Stats.MaxHp),
@@ -80,7 +82,7 @@ public static class ModelUtils {
                 new("Defense", chr.Stats.Defense),
                 new("Speed", chr.Stats.Speed),
                 new("Dexterity", chr.Stats.Dexterity),
-                new("Vitality", chr.Stats.Vitality),
+                new("LifeRegeneration", chr.Stats.Vitality),
                 new("Wisdom", chr.Stats.Wisdom),
                 new("Tex1", chr.TextureOne),
                 new("Tex2", chr.TextureTwo),
