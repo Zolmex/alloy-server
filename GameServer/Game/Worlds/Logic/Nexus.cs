@@ -1,6 +1,7 @@
 using Common.Resources.Config;
 using Common.Resources.World;
 using Common.Utilities;
+using Common.Utilities.Collections;
 using GameServer.Game.Entities;
 using GameServer.Game.Entities.Extensions;
 
@@ -10,44 +11,41 @@ public class Nexus : World {
 
     private static readonly Logger _log = new (typeof(Nexus));
     
-    private readonly HashSet<MapTileData> _realmPortals = new();
-    private readonly List<MapTileData> _realmPortalTiles = new();
+    private readonly Dictionary<Realm, (EntityId PortalId, MapTileData Tile)> _realmPortals = [];
+    private readonly List<MapTileData> _realmPortalTiles = [];
     
     public Nexus() : base(NEXUS_ID, 0, WorldLibrary.WorldConfigs["Nexus"]) {
         foreach (var pos in Map.Regions[TileRegion.Realm_Portals])
             _realmPortalTiles.Add(Map[pos.X, pos.Y]);
 
-        var realmCount = GameServerConfig.Config.RealmCount;
-        if (realmCount == 0)
-            return;
-        
-        for (var i = 0; i < realmCount; i++)
-        {
-            if (_realmPortals.Count >= _realmPortalTiles.Count)
-                break;
-        
+        for (var i = 0; i < GameServerConfig.Config.RealmCount && _realmPortals.Count < _realmPortalTiles.Count; i++)
             AddRealmPortal();
-        }
     }
 
+    // Opens a new realm
     public void AddRealmPortal() {
-        if (_realmPortals.Count >= _realmPortalTiles.Count) {
+        var freeTiles = _realmPortalTiles.Where(t => _realmPortals.Values.All(p => p.Tile != t)).ToArray();
+        if (freeTiles.Length == 0) {
             _log.Error($"All realm portal regions have been occupied ({_realmPortalTiles.Count}).");
             return;
         }
 
+        var realm = new Realm();
+        RealmManager.AddWorld(realm);
+
         var en = new Entity(0x0704);
         ref var portal = ref EnterWorld(ref en);
-        
-        MapTileData tile = null; // Select a random realm portal tile
-        while (tile == null || _realmPortals.Contains(tile))
-            tile = _realmPortalTiles.RandomElement();
-        
+        var tile = freeTiles.RandomElement();
         portal.Move(this, tile.X, tile.Y);
-        _realmPortals.Add(tile);
+        _realmPortals[realm] = (portal.Id, tile);
 
         ref var portalData = ref PortalDatas.Get(portal.Id);
-        portalData.Init(new Realm());
+        portalData.LinkTo(realm);
         portalData.DisplayPlayerCount = true;
+    }
+
+    public void RemoveRealmPortal(Realm realm) {
+        if (_realmPortals.Remove(realm, out var portal))
+            LeaveWorld(portal.PortalId);
     }
 }

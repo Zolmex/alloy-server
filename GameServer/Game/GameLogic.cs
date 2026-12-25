@@ -51,8 +51,14 @@ public class GameLogic {
     }
 
     private static void Update() {
-        while (_pendingActions.TryDequeue(out var act))
-            act();
+        while (_pendingActions.TryDequeue(out var act)) {
+            try {
+                act();
+            }
+            catch (Exception ex) { // One failed action can't take the whole server down
+                _log.Error($"Error in game action: {ex}");
+            }
+        }
         
         foreach (var (_, world) in RealmManager.Worlds)
             world.Update();

@@ -17,7 +17,7 @@ public static class CombatUtils {
                     return world.Map.GetNearestPlayer(pos, radiusSqr);
                 case BehaviorScript.TargetType.RandomPlayerPerBehavior:
                 case BehaviorScript.TargetType.RandomPlayerPerCycle:
-                    return world.Map.GetPlayersWithin(pos, MathF.Sqrt(radiusSqr)).RandomElement();
+                    return world.Map.GetRandomPlayer(pos, radiusSqr);
                 case BehaviorScript.TargetType.FarthestPlayer:
                     return world.Map.GetFarthestPlayer(pos, radiusSqr);
                 default:

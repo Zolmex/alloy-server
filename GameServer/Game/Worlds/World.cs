@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using Common.Database.Models;
 using Common.Game;
 using Common.Resources.World;
 using Common.Resources.Xml;
@@ -26,9 +27,10 @@ public class World {
     public const int TEST_ID = -2;
     public const int UNBLOCKED_SIGHT = 0;
     public const int LINE_OF_SIGHT = 1;
+    private const int EMPTY_LIFETIME_MS = 60_000;
 
     public int Id;
-    public readonly int MapId;
+    public int MapId { get; private set; }
     public readonly WorldConfig Config;
 
     public readonly EntityManager Entities;
@@ -38,12 +40,16 @@ public class World {
     public readonly EntityStatsManager EntityStats;
     public readonly EntityProjectilesManager EntityProjectiles;
     public readonly EntityCombatManager EntityCombat;
+    public readonly EntityConditionsManager EntityConditions;
     public readonly EntityEventsManager EntityEvents;
     public readonly EntityInventoryManager EntityInventories;
     public readonly PortalDatasManager PortalDatas;
+    public readonly MerchantDatasManager MerchantDatas;
     
     public readonly PlayerSightManager PlayerSights;
     public readonly PlayerChatManager PlayerChat;
+    public readonly PlayerProgressManager PlayerProgress;
+    public readonly PlayerTradesManager PlayerTrades;
 
     public readonly List<string> TextCache = [];
     public ImmutableDictionary<EntityId, User> Users;
@@ -56,10 +62,11 @@ public class World {
 
     private readonly List<(long Delay, Action<World> Action)> _timedActions = [];
     private readonly ConcurrentQueue<EntityId> _removeEntities = [];
+    private long _lastActiveTime;
 
-    public World(int id, int mapId, WorldConfig config) {
+    // The map can be given directly when it isn't one of the world's own
+    public World(int id, int mapId, WorldConfig config, MapData map = null) {
         Id = id;
-        MapId = mapId;
         Config = config;
 
         Entities = new EntityManager(this, 5_000);
@@ -69,22 +76,32 @@ public class World {
         EntityStats = new EntityStatsManager(this, 5_000);
         EntityProjectiles = new EntityProjectilesManager(this, 1_000);
         EntityCombat = new EntityCombatManager(this, 1_000);
+        EntityConditions = new EntityConditionsManager(this, 1_000);
         EntityEvents = new EntityEventsManager(this, 1_000);
         EntityInventories = new EntityInventoryManager(this, 1_000);
         PortalDatas = new PortalDatasManager(this, 1_000);
+        MerchantDatas = new MerchantDatasManager(this, 100);
         
         PlayerSights = new PlayerSightManager(this, 100);
         PlayerChat = new PlayerChatManager(this, 100);
+        PlayerProgress = new PlayerProgressManager(this, 100);
+        PlayerTrades = new PlayerTradesManager(this, 100);
 
         Users = ImmutableDictionary<EntityId, User>.Empty;
 
         DisplayName = config.DisplayName;
         Music = config.Music;
 
-        Load(mapId);
+        Load(mapId, map);
     }
 
-    public void Load(int mapId) {
+    private void Load(int mapId, MapData map) {
+        if (map != null) {
+            Map = new WorldMap(this, map);
+            LoadEntities();
+            return;
+        }
+
         if (!WorldLibrary.MapDatas.TryGetValue(Config.Name, out var maps) || maps == null || maps.Length == 0) {
             _log.Error($"World '{Config.Name}' has no maps");
             Deleted = true; // Nobody can enter, and portals leading here get removed
@@ -94,7 +111,8 @@ public class World {
         if (mapId == -1)
             mapId = Random.Shared.Next(maps.Length);
         
-        Map = new WorldMap(this, maps[mapId]);
+        MapId = Math.Clamp(mapId, 0, maps.Length - 1);
+        Map = new WorldMap(this, maps[MapId]);
         LoadEntities();
     }
 
@@ -104,6 +122,8 @@ public class World {
             ref var newEn = ref EnterWorld(ref en);
             newEn.Init(this, orig.Pos);
         }
+
+        this.SpawnMerchants();
     }
 
     public ref Entity EnterPlayer(ref Entity en, User user) {
@@ -132,11 +152,15 @@ public class World {
                 PortalDatas.Add(ref portalData);
                 break;
             case EntityType.Merchant:
+                var merchantData = new MerchantData(this, ref en);
+                MerchantDatas.Add(ref merchantData);
                 break;
             case EntityType.Character:
             case EntityType.Enemy:
                 var events = new EntityEvents(this, ref en);
                 EntityEvents.Add(ref events);
+                var conditions = new EntityConditions(this, ref en);
+                EntityConditions.Add(ref conditions);
                 var behavior = new EntityBehavior(this, ref en);
                 var enProjectiles = new EntityProjectiles(this, ref en);
                 EntityProjectiles.Add(ref enProjectiles);
@@ -157,10 +181,16 @@ public class World {
                 EntityInventories.Add(ref inv);
                 events = new EntityEvents(this, ref en);
                 EntityEvents.Add(ref events);
+                conditions = new EntityConditions(this, ref en);
+                EntityConditions.Add(ref conditions);
                 var sight = new PlayerSight(this, ref en);
                 PlayerSights.Add(ref sight);
                 var chat = new PlayerChat(this, ref en);
                 PlayerChat.Add(ref chat);
+                var progress = new PlayerProgress(this, ref en);
+                PlayerProgress.Add(ref progress);
+                var trade = new PlayerTrade(this, ref en);
+                PlayerTrades.Add(ref trade);
                 enProjectiles = new EntityProjectiles(this, ref en);
                 EntityProjectiles.Add(ref enProjectiles);
                 combat = new EntityCombat(this, ref en);
@@ -176,27 +206,53 @@ public class World {
     }
     
     private void RemoveEntity(EntityId entityId) {
+        ref var en = ref Entities.Get(entityId);
+        if (en.Id == EntityId.Null) // Can be queued more than once
+            return;
+
+        if (en.Desc.Static)
+            FreeTile(entityId);
+
         EntityEvents.Remove(entityId); // First to go is events, so DeathEvent gets called before getting removed from the rest of component managers
         Entities.Remove(entityId);
         EntityBehaviors.Remove(entityId);
         EntityCombat.Remove(entityId);
+        EntityConditions.Remove(entityId);
         EntityStats.Remove(entityId);
         Map.EntityRemoved(entityId);
         EntityProjectiles.Remove(entityId);
         EntityInventories.Remove(entityId);
         PortalDatas.Remove(entityId);
+        MerchantDatas.Remove(entityId);
         PlayerSights.Remove(entityId);
         PlayerChat.Remove(entityId);
+        PlayerProgress.Remove(entityId);
+        PlayerTrades.Remove(entityId);
         Users = Users.Remove(entityId);
+    }
+
+    // Static entities block the tile they're on, unless another one took their place already
+    private void FreeTile(EntityId entityId) {
+        ref var stats = ref EntityStats.Get(entityId);
+        var tile = Map[(int)stats.Pos.X, (int)stats.Pos.Y];
+        if (tile == null || tile.ObjectId != entityId)
+            return;
+
+        tile.ObjectId = EntityId.Null;
+        tile.SetObject(null);
     }
 
     private void HandleTimers() {
         for (var i = 0; i < _timedActions.Count; i++) {
             var timer = _timedActions[i];
             if (timer.Delay <= GameLogic.WorldTime.TickCount) {
-                timer.Action(this);
-                _timedActions.RemoveAt(i);
-                i--;
+                _timedActions.RemoveAt(i--); // Before running it, so it never runs again if it fails
+                try {
+                    timer.Action(this);
+                }
+                catch (Exception ex) {
+                    _log.Error($"Error in timed action: {ex}");
+                }
             }
         }
     }
@@ -218,13 +274,38 @@ public class World {
             RemoveEntity(entityId);
     }
 
-    public virtual World GetInstance(User user) {
-        return this;
+    public virtual bool CanEnter(Account acc) {
+        return true;
     }
-    
-    public void Tick(ref RealmTime time) {
-        if (Map == null) // Failed to load
+
+    // The player is in the world and its client has finished loading
+    public virtual void OnPlayerEntered(User user) {
+    }
+
+    // Called right before the player's account gets saved
+    public virtual void OnSavingPlayer(User user) {
+    }
+
+    public virtual void OnEnemyKilled(EntityId enemyId) {
+    }
+
+    public virtual void OnRemoved() {
+    }
+
+    private bool HasBeenEmpty(ref RealmTime time) {
+        if (!Users.IsEmpty || _lastActiveTime == 0)
+            _lastActiveTime = time.TotalElapsedMs;
+        return time.TotalElapsedMs - _lastActiveTime > EMPTY_LIFETIME_MS;
+    }
+
+    public virtual void Tick(ref RealmTime time) {
+        if (Map == null || Deleted) // Failed to load
             return;
+
+        if (!Config.LongLasting && HasBeenEmpty(ref time)) {
+            RealmManager.RemoveWorld(this);
+            return;
+        }
 
         HandleTimers();
 
@@ -232,8 +313,13 @@ public class World {
         Map.Tick(ref time);
         
         PortalDatas.Tick(ref time);
+        MerchantDatas.Tick(ref time);
         EntityInventories.Tick(ref time);
+        EntityConditions.Tick(ref time);
+        EntityEvents.Tick(ref time); // Before combat, which clears the damage received this tick
         EntityCombat.Tick(ref time);
+        PlayerProgress.Tick(ref time);
+        PlayerTrades.Tick(ref time);
         EntityProjectiles.Tick(ref time);
         EntityBehaviors.Tick(ref time);
         PlayerSights.Tick(ref time);
