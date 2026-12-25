@@ -47,6 +47,9 @@ public class User : IIdentifiable {
     public ClientRandom Random;
     public ClientRandom ServerRandom;
 
+    public bool LoggingIn; // Waiting for the database. Only touched by the game thread
+    public int ConnectionId => _connectionId;
+
     private volatile int _connectionId; // Users are recycled, this tells connections apart
     
     public User() {
@@ -58,6 +61,7 @@ public class User : IIdentifiable {
     public void Reset() {
         Network.Reset();
         GameInfo.Reset();
+        LoggingIn = false;
     }
 
     public void Setup(string ip, Socket socket) {

@@ -127,6 +127,14 @@ public class RealmManager {
         return null;
     }
 
+    // Users stay here until their progress is saved, but they can't be found once they start disconnecting
+    public static bool IsDisconnecting(int accId) {
+        foreach (var (_, user) in Users)
+            if (user.State == ConnectionState.Disconnected && user.GameInfo.Account?.Id == accId)
+                return true;
+        return false;
+    }
+
     public static User FindUser(string name) {
         foreach (var (_, user) in Users)
             if (user.IsActive && user.GameInfo.Account != null &&

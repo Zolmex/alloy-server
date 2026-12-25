@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Common.Database.Models;
@@ -20,6 +22,9 @@ public static class DbClient {
     public static ILiteCollection<BanRecord> Bans;
     
     public static LiteDatabase DbCon;
+
+    // The last save of each account. Returns when it finished
+    private static readonly ConcurrentDictionary<int, Task<long>> _lastSaves = new();
     
     public static void Load(string dbFilePath) {
         var connectionString = new ConnectionString() {
@@ -59,12 +64,32 @@ public static class DbClient {
     // Accounts are changed by the game thread while the writer thread saves them, so a copy is what gets written.
     // Locks only make sense while the server is running, saving them would make the account unusable after a crash
     public static async Task SaveAccountAsync(Account acc) {
-        await FlushAsync(CopyToSave(acc));
+        _ = WriteAccountAsync(acc);
     }
 
     // For the AccountServer, clients request the account again as soon as they get a response
     private static async Task<bool> SaveAccountAndWaitAsync(Account acc) {
-        return await DbWriter<Account>.WriteAndWaitAsync(CopyToSave(acc));
+        return await WriteAccountAsync(acc);
+    }
+
+    private static Task<bool> WriteAccountAsync(Account acc) {
+        var written = DbWriter<Account>.WriteAndWaitAsync(CopyToSave(acc));
+        _lastSaves[acc.Id] = GetFinishTime(written);
+        return written;
+    }
+
+    private static async Task<long> GetFinishTime(Task written) {
+        await written;
+        return Stopwatch.GetTimestamp();
+    }
+
+    // Whether an account that started being read at the given timestamp could be missing changes made by this process
+    public static bool SavedSince(int accId, long timestamp) {
+        return _lastSaves.TryGetValue(accId, out var save) && (!save.IsCompletedSuccessfully || save.Result >= timestamp);
+    }
+
+    public static Task WaitForSaveAsync(int accId) {
+        return _lastSaves.TryGetValue(accId, out var save) ? save : Task.CompletedTask;
     }
 
     private static Account CopyToSave(Account acc) {
