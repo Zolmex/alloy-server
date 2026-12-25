@@ -23,6 +23,6 @@ public record UseItem : IIncomingPacket {
         if (user.GameInfo.State != GameState.Playing)
             return;
 
-        user.SendPacket(new InvResult(user.UseItem(Slot, UsePos) ? 0 : 1));
+        user.SendPacket(new InvResult(user.UseItem(Slot, UsePos, UseType) ? 0 : 1));
     }
 }

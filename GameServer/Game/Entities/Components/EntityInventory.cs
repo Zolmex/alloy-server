@@ -17,6 +17,7 @@ using GameServer.Game.Worlds;
 namespace GameServer.Game.Entities.Components;
 
 public struct EntityInventory : IEntityIdentifiable, IDisposable {
+    public const int ABILITY_SLOT = 1;
     public const int FIRST_BAG_SLOT = 4; // Slots before this one are equipment
     public const int BACKPACK_SLOT = 12;
     public const int HEALTH_POTION = 2594;

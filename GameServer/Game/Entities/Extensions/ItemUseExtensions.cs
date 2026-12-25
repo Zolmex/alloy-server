@@ -1,40 +1,27 @@
 using Common;
-using Common.Projectiles.ProjectilePaths;
 using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
 using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
+using GameServer.Game.Entities.Abilities;
 using GameServer.Game.Entities.Components;
 using GameServer.Game.Entities.Systems;
 using GameServer.Game.Network;
-using GameServer.Game.Network.Messaging.Outgoing;
-using GameServer.Game.Worlds;
 using GameServer.Utilities;
 
 namespace GameServer.Game.Entities.Extensions;
 
 public static class ItemUseExtensions {
-    private const int ABILITY_SLOT = 1;
     private const float CONTAINER_RADIUS_SQR = 3f * 3f;
-    private const int PORTAL_LIFETIME_SECONDS = 30;
+    private const byte END_USE = 2; // The key of the ability was released. Anything else is a normal use
     private const int XP_STAT = 6; // Items can also give XP as if it was a stat
     private const string CHAR_SLOT = "char";
     private const string VAULT_SLOT = "vault";
 
-    private static readonly ConditionEffectIndex[] _negativeEffects = [
-        ConditionEffectIndex.Quiet, ConditionEffectIndex.Weak, ConditionEffectIndex.Slowed, ConditionEffectIndex.Sick,
-        ConditionEffectIndex.Dazed, ConditionEffectIndex.Stunned, ConditionEffectIndex.Blind,
-        ConditionEffectIndex.Hallucinating, ConditionEffectIndex.Drunk, ConditionEffectIndex.Confused,
-        ConditionEffectIndex.Paralyzed, ConditionEffectIndex.Bleeding, ConditionEffectIndex.ArmorBroken,
-        ConditionEffectIndex.Hexed, ConditionEffectIndex.Unstable, ConditionEffectIndex.Darkness,
-        ConditionEffectIndex.Petrify, ConditionEffectIndex.Curse, ConditionEffectIndex.Silenced,
-        ConditionEffectIndex.Exposed
-    ];
-
     extension(User user) {
         // Returns false if the item couldn't be used, in which case nothing changes
-        public bool UseItem(SlotObjectData slot, WorldPosData usePos) {
+        public bool UseItem(SlotObjectData slot, WorldPosData usePos, byte useType) {
             var world = user.GameInfo.World;
             var player = new EntityView(world, user.GameInfo.PlayerId);
             if (player.Trade.IsTrading) // Offered items have to stay where they are
@@ -44,6 +31,9 @@ public static class ItemUseExtensions {
                 return false;
 
             var fromPlayer = slot.ObjectId == player.Id;
+            if (useType == END_USE)
+                return fromPlayer && slot.SlotId == EntityInventory.ABILITY_SLOT && EndAbility(ref player, usePos);
+
             if (!fromPlayer && !CanUseContainer(ref player, slot.ObjectId, user.GameInfo.Account.Id))
                 return false;
 
@@ -64,8 +54,8 @@ public static class ItemUseExtensions {
             }
 
             // Items aren't wasted when nothing would change
-            string error = null;
-            if (!item.ActivateEffects.Any(ae => user.CanActivate(item, ae, out error))) {
+            if (!AbilityActivator.CanUseAt(ref player, item, usePos, out var error) ||
+                !item.ActivateEffects.Any(ae => user.CanActivate(item, ae, out error))) {
                 if (isPotionStack)
                     inv.StackPotion(item);
                 user.SendError(error);
@@ -73,7 +63,7 @@ public static class ItemUseExtensions {
             }
 
             if (item.Usable) {
-                if (!fromPlayer || slot.SlotId != ABILITY_SLOT || !PayAbility(ref player, item))
+                if (!fromPlayer || slot.SlotId != EntityInventory.ABILITY_SLOT || !PayAbility(ref player, item))
                     return false;
             }
             else if (!isPotionStack) {
@@ -86,11 +76,11 @@ public static class ItemUseExtensions {
             var save = false;
             foreach (var ae in item.ActivateEffects) {
                 if (ae.AEIndex == ActivateEffectIndex.Exchange)
-                    world.EntityInventories.Get(slot.ObjectId).SetItem(slot.SlotId, new Item(XmlLibrary.Id2Item(ae.ObjectId).Root));
+                    world.EntityInventories.Get(slot.ObjectId).SetItem(slot.SlotId, new Item(XmlLibrary.Id2Item(ae.CreatedObjectId).Root));
                 else if (user.ActivatePermanent(item, ae))
                     save = true;
                 else
-                    Activate(ref player, item, ae, usePos);
+                    AbilityActivator.Activate(ref player, item, ae, usePos);
             }
 
             if (save)
@@ -170,6 +160,15 @@ public static class ItemUseExtensions {
                 case ActivateEffectIndex.LevelTwenty:
                     user.BoostToLevel(20);
                     break;
+                case ActivateEffectIndex.Fame:
+                    info.Account.Stats.CurrentFame += ae.Amount;
+                    info.Account.Stats.TotalFame += ae.Amount;
+                    stats.Set(StatType.Fame, info.Account.Stats.CurrentFame);
+                    break;
+                case ActivateEffectIndex.PermaPet: // TODO: Pets have to be spawned again when entering a world
+                    info.Char.PetType = XmlLibrary.Id2Object(ae.CreatedObjectId).ObjectType;
+                    info.World.AbilityObjects.AddPet(info.PlayerId, info.Char.PetType);
+                    break;
                 case ActivateEffectIndex.IncrementStat:
                     if (ae.Stat == XP_STAT) {
                         user.GainXp(ae.Amount);
@@ -205,152 +204,54 @@ public static class ItemUseExtensions {
         ref var progress = ref player.World.PlayerProgress.Get(player.Id);
         var now = GameLogic.WorldTime.TotalElapsedMs;
         var mp = player.Stats.GetInt(StatType.MP);
-        if (now < progress.NextAbilityUse || mp < item.MpCost)
+        var cost = AbilityHelpers.GetMpCost(item);
+        if (now < progress.NextAbilityUse || mp < cost)
             return false;
 
         progress.NextAbilityUse = now + item.Cooldown;
-        player.Stats.Set(StatType.MP, mp - item.MpCost);
+        player.Stats.Set(StatType.MP, mp - cost);
+        return true;
+    }
+
+    // Stops what the item was doing while the key was held, and shoots if there's enough MP left. The cooldown isn't checked
+    // because it only affects the start, which is needed to get here
+    private static bool EndAbility(ref EntityView player, WorldPosData usePos) {
+        ref var progress = ref player.PlayerProgress;
+        var item = player.Inventory[EntityInventory.ABILITY_SLOT];
+        if (item == null || progress.ChannelItem != item)
+            return false;
+
+        progress.StopChannel();
+
+        ref var conditions = ref player.Conditions;
+        var mp = player.Stats.GetInt(StatType.MP);
+        if (mp < item.MpEndCost || conditions.Has(ConditionEffectIndex.Silenced) ||
+            conditions.Has(ConditionEffectIndex.Stasis))
+            return true;
+
+        player.Stats.Set(StatType.MP, mp - item.MpEndCost);
+        AbilityHelpers.ShootTowards(ref player, item, usePos);
         return true;
     }
 
     private static bool IsSupported(ActivateEffectDesc ae) {
         switch (ae.AEIndex) {
-            case ActivateEffectIndex.Heal:
-            case ActivateEffectIndex.HealNova:
-            case ActivateEffectIndex.Magic:
-            case ActivateEffectIndex.MagicNova:
-            case ActivateEffectIndex.ConditionEffectSelf:
-            case ActivateEffectIndex.ConditionEffectAura:
-            case ActivateEffectIndex.Shoot:
             case ActivateEffectIndex.Dye:
             case ActivateEffectIndex.UnlockSkin:
             case ActivateEffectIndex.Backpack:
             case ActivateEffectIndex.LevelTwenty:
-            case ActivateEffectIndex.ClearConditionEffectSelf:
-            case ActivateEffectIndex.RemoveNegativeConditionsSelf:
+            case ActivateEffectIndex.Fame:
                 return true;
             case ActivateEffectIndex.IncrementStat:
                 return ae.Stat == XP_STAT || StatExtensions.TryGetStat(ae.Stat, out _);
-            case ActivateEffectIndex.StatBoostSelf:
-            case ActivateEffectIndex.StatBoostAura:
-                return StatExtensions.TryGetStat(ae.Stat, out _);
             case ActivateEffectIndex.Unlock:
                 return ae.Slot is CHAR_SLOT or VAULT_SLOT;
             case ActivateEffectIndex.Exchange:
-                return ae.ObjectId != null && XmlLibrary.Id2Item(ae.ObjectId) != null;
-            case ActivateEffectIndex.Create:
-            case ActivateEffectIndex.CreatePortal:
-                if (string.IsNullOrWhiteSpace(ae.ObjectId))
-                    return false;
-
-                var desc = XmlLibrary.Id2Object(ae.ObjectId);
-                return desc != null && Entity.ResolveType(desc.ObjectType) == EntityType.Portal;
+                return ae.CreatedObjectId != null && XmlLibrary.Id2Item(ae.CreatedObjectId) != null;
+            case ActivateEffectIndex.PermaPet:
+                return AbilityActivator.IsSummonable(ae);
             default:
-                return false;
-        }
-    }
-
-    private static void Activate(ref EntityView player, Item item, ActivateEffectDesc ae, WorldPosData usePos) {
-        var world = player.World;
-        var pos = player.Stats.Pos;
-        var effect = ae.EffectDesc.Effect;
-        switch (ae.AEIndex) {
-            case ActivateEffectIndex.Heal:
-                world.Heal(player.Id, ae.Amount);
-                break;
-            case ActivateEffectIndex.Magic:
-                world.RestoreMana(player.Id, ae.Amount);
-                break;
-            case ActivateEffectIndex.HealNova:
-                foreach (var id in world.Map.GetPlayersWithin(pos, ae.Range * ae.Range))
-                    world.Heal(id, ae.Amount);
-                ShowNova(ref player, 0xFFFFFF, ae.Range);
-                break;
-            case ActivateEffectIndex.MagicNova:
-                foreach (var id in world.Map.GetPlayersWithin(pos, ae.Range * ae.Range))
-                    world.RestoreMana(id, ae.Amount);
-                ShowNova(ref player, 0x335FFF, ae.Range);
-                break;
-            case ActivateEffectIndex.ConditionEffectSelf:
-                player.Conditions.Apply(effect, ae.DurationMS);
-                ShowNova(ref player, GetEffectColor(ae), 1);
-                break;
-            case ActivateEffectIndex.ConditionEffectAura:
-                foreach (var id in world.Map.GetPlayersWithin(pos, ae.Range * ae.Range))
-                    world.EntityConditions.Get(id).Apply(effect, ae.DurationMS);
-                ShowNova(ref player, GetEffectColor(ae), ae.Range);
-                break;
-            case ActivateEffectIndex.StatBoostSelf:
-                world.BoostStat(player.Id, ae.Stat, ae.Amount, ae.DurationMS);
-                break;
-            case ActivateEffectIndex.StatBoostAura:
-                foreach (var id in world.Map.GetPlayersWithin(pos, ae.Range * ae.Range))
-                    world.BoostStat(id, ae.Stat, ae.Amount, ae.DurationMS);
-                ShowNova(ref player, GetEffectColor(ae), ae.Range);
-                break;
-            case ActivateEffectIndex.ClearConditionEffectSelf:
-                if (ae.ExistingEffect == ConditionEffectIndex.Nothing || player.Conditions.Has(ae.ExistingEffect))
-                    player.Conditions.Remove(effect);
-                break;
-            case ActivateEffectIndex.RemoveNegativeConditionsSelf:
-                foreach (var negativeEffect in _negativeEffects)
-                    player.Conditions.Remove(negativeEffect);
-                break;
-            case ActivateEffectIndex.Shoot:
-                ShootAbility(ref player, item, usePos);
-                break;
-            case ActivateEffectIndex.Create:
-            case ActivateEffectIndex.CreatePortal:
-                var desc = XmlLibrary.Id2Object(ae.ObjectId);
-                var entity = new Entity(desc.ObjectType);
-                ref var portal = ref world.EnterWorld(ref entity);
-                var portalId = portal.Id;
-                portal.Move(world, pos.X, pos.Y);
-
-                var lifetime = desc.XML.GetValue("Timeout", PORTAL_LIFETIME_SECONDS);
-                world.AddTimedAction(lifetime * 1000, w => w.LeaveWorld(portalId));
-                break;
-        }
-    }
-
-    private static int GetEffectColor(ActivateEffectDesc ae) {
-        if (ae.Color != 0)
-            return (int)ae.Color;
-        return ae.EffectDesc.Effect == ConditionEffectIndex.Damaging ? 0xFF0000 : 0xFFFFFF;
-    }
-
-    private static void ShowNova(ref EntityView player, int color, float radius) {
-        var id = player.Id;
-        var pos = player.Stats.Pos;
-        player.World.Map.BroadcastNearby(pos, PlayerSightManager.SIGHT_RADIUS_SQR, user => {
-            if (user.GameInfo.Options.AllyParticles || user.GameInfo.PlayerId == id)
-                user.SendPacket(new ShowEffect((byte)ShowEffectIndex.Nova, id, color, radius, pos, default));
-        });
-    }
-
-    // The client doesn't report hits made by these projectiles, so they're checked on the server
-    private static void ShootAbility(ref EntityView player, Item item, WorldPosData usePos) {
-        if (item.Projectiles.Length == 0)
-            return;
-
-        var desc = item.Projectiles[0];
-        var pos = player.Stats.Pos;
-        var angle = player.Stats.GetAngleBetween(usePos.X, usePos.Y).Rad2Deg() -
-                    item.ArcGap * (item.NumProjectiles - 1) / 2f;
-        for (var i = 0; i < item.NumProjectiles; i++) {
-            var damage = player.Combat.GetProjectileDamage(desc.MinDamage, desc.MaxDamage);
-            var localId = player.World.SpawnProjectiles(pos, player.Id, angle, 0, damage, 1,
-                ProjectilePathSegment.ParsePath(desc).ToPath(), desc.LifetimeMS, desc.MultiHit, desc.ArmorPiercing,
-                desc.Effects.ToEffects(), ref GameLogic.WorldTime, true);
-
-            var shot = new ServerPlayerShoot((byte)(localId - EntityProjectiles.MAX_PROJECTILES), player.Id,
-                item.ObjectType, pos, angle, (short)damage);
-            var ownerId = player.Id;
-            player.World.Map.BroadcastNearby(pos, PlayerSightManager.SIGHT_RADIUS_SQR, user => {
-                if (user.GameInfo.Options.AllyShots || user.GameInfo.PlayerId == ownerId)
-                    user.SendPacket(shot);
-            });
-            angle += item.ArcGap;
+                return AbilityActivator.IsSupported(ae);
         }
     }
 }

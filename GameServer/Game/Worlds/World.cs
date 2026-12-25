@@ -45,6 +45,7 @@ public class World {
     public readonly EntityInventoryManager EntityInventories;
     public readonly PortalDatasManager PortalDatas;
     public readonly MerchantDatasManager MerchantDatas;
+    public readonly AbilityObjectManager AbilityObjects;
     
     public readonly PlayerSightManager PlayerSights;
     public readonly PlayerChatManager PlayerChat;
@@ -84,6 +85,7 @@ public class World {
         EntityInventories = new EntityInventoryManager(this, 1_000);
         PortalDatas = new PortalDatasManager(this, 1_000);
         MerchantDatas = new MerchantDatasManager(this, 100);
+        AbilityObjects = new AbilityObjectManager(this);
         
         PlayerSights = new PlayerSightManager(this, 100);
         PlayerChat = new PlayerChatManager(this, 100);
@@ -135,12 +137,12 @@ public class World {
         return ref ret;
     }
 
-    public ref Entity EnterWorld(ref Entity en) {
-        AddComponents(ref Entities.Add(ref en));
+    public ref Entity EnterWorld(ref Entity en, bool loadBehavior = true) {
+        AddComponents(ref Entities.Add(ref en), loadBehavior);
         return ref Entities.Get(en.Id); // Behaviors may have added more entities, relocating this one
     }
 
-    private void AddComponents(ref Entity en) {
+    private void AddComponents(ref Entity en, bool loadBehavior) {
         var stats = new EntityStats(this, ref en);
         EntityStats.Add(ref stats); // All entities must have
         Map.EntityMoved(en.Id, stats.Pos.X, stats.Pos.Y);
@@ -171,7 +173,9 @@ public class World {
                 EntityProjectiles.Add(ref enProjectiles);
                 var combat = new EntityCombat(this, ref en);
                 EntityCombat.Add(ref combat);
-                EntityBehaviors.Add(ref behavior).Load(); // Last, because scripts can access all other components
+                ref var newBehavior = ref EntityBehaviors.Add(ref behavior);
+                if (loadBehavior)
+                    newBehavior.Load(); // Last, because scripts can access all other components
                 break;
             case EntityType.Container:
                 var desc = XmlLibrary.ContainerDescs[en.Desc.ObjectType];
@@ -338,6 +342,8 @@ public class World {
         start = TickProfiler.End(ProfiledSystem.PlayerTrades, start);
         EntityBehaviors.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.EntityBehaviors, start);
+        AbilityObjects.Tick(ref time); // Before the sights, so players see where these moved to
+        start = TickProfiler.End(ProfiledSystem.AbilityObjects, start);
         PlayerSights.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.PlayerSights, start);
         EntityStats.Tick(ref time);

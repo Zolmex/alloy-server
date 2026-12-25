@@ -15,13 +15,14 @@ public static class CombatExtensions {
     private static readonly float _shotSightRadiusSqr = PlayerSightManager.SIGHT_RADIUS_SQR;
 
     extension(World world) {
-        // Damages an entity and applies condition effects to it. Returns false if it can't be damaged right now
-        public bool HitEntity(EntityId targetId, EntityId fromId, int fromAccId, int damage,
+        // Damages an entity and applies condition effects to it. Returns the damage dealt after defense,
+        // which is 0 if it can't be damaged right now
+        public int HitEntity(EntityId targetId, EntityId fromId, int fromAccId, int damage,
             (ConditionEffectIndex, int)[] effects = null, bool showText = false,
             bool armorPiercing = false) {
             ref var conditions = ref world.EntityConditions.Get(targetId);
             if (conditions.Id == EntityId.Null || !conditions.CanBeDamaged)
-                return false;
+                return 0;
 
             ref var combat = ref world.EntityCombat.Get(targetId);
             damage = combat.ApplyDefense(damage, armorPiercing);
@@ -32,7 +33,7 @@ public static class CombatExtensions {
 
             if (effects != null)
                 conditions.Apply(effects);
-            return true;
+            return damage;
         }
 
         public void EnemyShootProjectiles(WorldPosData startPos,

@@ -18,6 +18,7 @@ public enum ProfiledSystem {
     PlayerProgress,
     PlayerTrades,
     EntityBehaviors,
+    AbilityObjects,
     PlayerSights,
     EntityStats,
     Oryx,

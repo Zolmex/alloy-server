@@ -1,7 +1,9 @@
 using Common;
 using Common.Game;
+using Common.Resources.Xml.Descriptors;
 using Common.Utilities;
 using Common.Utilities.Collections;
+using GameServer.Game.Entities.Abilities;
 using GameServer.Game.Entities.Extensions;
 using GameServer.Game.Worlds;
 
@@ -11,6 +13,7 @@ namespace GameServer.Game.Entities.Components;
 public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     private const int FIND_QUEST_COOLDOWN = 5000;
     private const float EFFECT_HP_PER_SECOND = 20f; // Healing and Bleeding
+    private const float NINJA_MP_PER_SECOND = 10f;
 
     public EntityId Id { get; set; }
 
@@ -21,6 +24,8 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     public bool Teleporting; // The client hasn't acknowledged its new position yet
     public float MoveAllowance; // Tiles that the client can move right now
     public long LastMove;
+    public float MoveAngle; // Direction of the last movement, in radians
+    public Item ChannelItem; // Ability that's being held down
 
     public readonly int[] StatBoosts; // Temporary, in the same order as the boosted stats
 
@@ -44,6 +49,43 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
         UpdateQuest(ref stats, ref time);
     }
 
+    // Some abilities apply an effect for as long as the key is held, which drains MP
+    public void StartChannel(Item item, ConditionEffectIndex effect) {
+        if (ChannelItem != item)
+            StopChannel();
+
+        ChannelItem = item;
+        ref var conditions = ref _world.EntityConditions.Get(Id);
+        if (effect != ConditionEffectIndex.NinjaSpeedy) // Already drains MP by itself
+            conditions.Apply(ConditionEffectIndex.ManaDeplete, EntityConditions.PERMANENT);
+        conditions.Apply(effect, EntityConditions.PERMANENT);
+    }
+
+    public void StopChannel() {
+        RemoveChannelEffects();
+        ChannelItem = null;
+    }
+
+    private void RemoveChannelEffects() {
+        if (ChannelItem == null)
+            return;
+
+        ref var conditions = ref _world.EntityConditions.Get(Id);
+        conditions.Remove(ConditionEffectIndex.ManaDeplete);
+        foreach (var ae in ChannelItem.ActivateEffects)
+            if (ae.AEIndex == ActivateEffectIndex.SheatheAttack)
+                conditions.Remove(AbilityActivator.GetChannelEffect(ae));
+    }
+
+    private float GetManaDrain(ref EntityConditions conditions) {
+        var drain = 0f;
+        if (conditions.Has(ConditionEffectIndex.NinjaSpeedy))
+            drain += NINJA_MP_PER_SECOND;
+        if (ChannelItem != null && conditions.Has(ConditionEffectIndex.ManaDeplete))
+            drain += ChannelItem.MpCostPerSecond;
+        return drain;
+    }
+
     private void Regenerate(ref EntityStats stats, float seconds) {
         ref var conditions = ref _world.EntityConditions.Get(Id);
         if (conditions.Has(ConditionEffectIndex.Bleeding))
@@ -54,7 +96,10 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
         if (conditions.Has(ConditionEffectIndex.Healing))
             _hpRegen += EFFECT_HP_PER_SECOND * seconds;
 
-        if (!conditions.Has(ConditionEffectIndex.Quiet))
+        var drain = GetManaDrain(ref conditions);
+        if (drain > 0)
+            _mpRegen -= drain * seconds;
+        else if (!conditions.Has(ConditionEffectIndex.Quiet))
             _mpRegen += stats.GetInt(StatType.Wisdom) * seconds;
 
         // Bleeding by itself can't kill
@@ -69,6 +114,15 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
         if (mp != 0)
             stats.Set(StatType.MP, Math.Clamp(stats.GetInt(StatType.MP) + mp, 0,
                 Math.Max(0, stats.GetInt(StatType.MaxMP))));
+
+        // The key can still be released after running out of MP, but not if the item was swapped
+        if (ChannelItem == null)
+            return;
+
+        if (_world.EntityInventories.Get(Id)[EntityInventory.ABILITY_SLOT] != ChannelItem)
+            StopChannel();
+        else if (stats.GetInt(StatType.MP) <= 0)
+            RemoveChannelEffects();
     }
 
     private void UpdateQuest(ref EntityStats stats, ref RealmTime time) {

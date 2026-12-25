@@ -78,7 +78,7 @@ public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
         if (conditions.Has(ConditionEffectIndex.Slowed))
             return 1;
 
-        if (conditions.Has(ConditionEffectIndex.Speedy))
+        if (conditions.Has(ConditionEffectIndex.Speedy) || conditions.Has(ConditionEffectIndex.NinjaSpeedy))
             speed *= 1.5f;
 
         if (Type == EntityType.Player) {

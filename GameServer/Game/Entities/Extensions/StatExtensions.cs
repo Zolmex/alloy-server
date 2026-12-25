@@ -46,11 +46,21 @@ public static class StatExtensions {
     }
 
     extension(World world) {
-        public void BoostStat(EntityId playerId, int xmlId, int amount, int durationMs) {
+        // Boosts that don't stack do nothing while the stat has another one
+        public void BoostStat(EntityId playerId, int xmlId, int amount, int durationMs, bool noStack = false) {
+            if (noStack && world.HasStatBoost(playerId, xmlId))
+                return;
+
             if (!world.AddStatBoost(playerId, xmlId, amount))
                 return;
 
             world.AddTimedAction(durationMs, w => w.AddStatBoost(playerId, xmlId, -amount));
+        }
+
+        private bool HasStatBoost(EntityId playerId, int xmlId) {
+            ref var progress = ref world.PlayerProgress.Get(playerId);
+            var index = Array.FindIndex(_boostedStats, i => i.XmlId == xmlId);
+            return progress.Id != EntityId.Null && index != -1 && progress.StatBoosts[index] != 0;
         }
 
         private bool AddStatBoost(EntityId playerId, int xmlId, int amount) {

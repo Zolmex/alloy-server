@@ -34,6 +34,8 @@ public static class MovementExtensions {
             var distance = MathF.Sqrt(stats.Pos.DistSqr(pos));
             if (distance <= progress.MoveAllowance && CanEnterTile(world, stats.Pos, pos)) { // False when it's NaN
                 progress.MoveAllowance -= distance;
+                if (distance > 0)
+                    progress.MoveAngle = stats.Pos.AngleRadians(pos);
                 stats.Move(pos.X, pos.Y);
                 return;
             }
@@ -46,7 +48,8 @@ public static class MovementExtensions {
     // Slowing effects aren't considered because the client doesn't apply them, and neither is slow ground
     private static float GetMaxSpeed(World world, ref EntityStats stats) {
         var speed = MIN_SPEED + Math.Max(0, stats.GetInt(StatType.Speed)) / 75f * (MAX_SPEED - MIN_SPEED);
-        if (world.EntityConditions.Get(stats.Id).Has(ConditionEffectIndex.Speedy))
+        ref var conditions = ref world.EntityConditions.Get(stats.Id);
+        if (conditions.Has(ConditionEffectIndex.Speedy) || conditions.Has(ConditionEffectIndex.NinjaSpeedy))
             speed *= 1.5f;
 
         var tile = world.Map[(int)stats.Pos.X, (int)stats.Pos.Y];
@@ -56,7 +59,7 @@ public static class MovementExtensions {
     }
 
     // Players can always move inside of their own tile, something may have spawned on top of them
-    private static bool CanEnterTile(World world, WorldPosData from, WorldPosData to) {
+    public static bool CanEnterTile(World world, WorldPosData from, WorldPosData to) {
         var tile = world.Map[(int)to.X, (int)to.Y];
         if (!tile.Exists)
             return false;
