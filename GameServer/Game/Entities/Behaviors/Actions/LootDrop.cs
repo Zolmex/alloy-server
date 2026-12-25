@@ -46,8 +46,9 @@ public record LootDrop : BehaviorScript {
             if (!playerDrops.TryGetValue(key, out var drops))
                 drops = playerDrops[key] = new Queue<Item>();
             
+            var boosts = new LootBoosts(ref host.World.PlayerProgress.Get(record.Id));
             foreach (var loot in _loots)
-                loot.Populate(ref host, ref drops, ref record);
+                loot.Populate(ref host, ref drops, ref record, boosts);
         }
 
         foreach (var (accId, drops) in playerDrops)

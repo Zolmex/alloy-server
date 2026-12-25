@@ -92,13 +92,13 @@ public record Follow : BehaviorScript {
         string target = "player") {
         switch (targetType) {
             case TargetType.ClosestPlayer:
-                return host.World.Map.GetNearestPlayer(host.Stats.Pos, acquireRadiusSqr);
+                return host.World.Map.GetNearestTarget(host.Stats.Pos, acquireRadiusSqr);
             case TargetType.RandomPlayerPerBehavior:
-                return host.World.Map.GetRandomPlayer(host.Stats.Pos, acquireRadiusSqr);
+                return host.World.Map.GetRandomTarget(host.Stats.Pos, acquireRadiusSqr);
             case TargetType.Entity:
                 return host.World.Map.GetNearestEntityByName(target, host.Stats.Pos, acquireRadiusSqr);
             case TargetType.FarthestPlayer:
-                return host.World.Map.GetFarthestPlayer(host.Stats.Pos, acquireRadiusSqr);
+                return host.World.Map.GetFarthestTarget(host.Stats.Pos, acquireRadiusSqr);
         }
         return EntityId.Null;
     }

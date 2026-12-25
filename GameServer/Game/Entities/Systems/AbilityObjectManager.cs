@@ -11,10 +11,11 @@ using GameServer.Game.Worlds;
 
 namespace GameServer.Game.Entities.Systems;
 
-// What abilities leave behind in the world. Traps and poisons aren't entities, the client only sees their effects
+// What abilities leave behind in the world. Everything except poisons is an ally entity
 public class AbilityObjectManager(World world) {
     public const int DEFAULT_LIFETIME_MS = 10_000;
 
+    private const ushort TRAP_TYPE = 0x0711; // Invisible, the client only sees its effects
     private const int TRAP_PULSE_MS = 500;
     private const int POISON_FIRST_TICK_MS = 200;
     private const int POISON_TICK_MS = 800;
@@ -36,9 +37,7 @@ public class AbilityObjectManager(World world) {
     }
 
     private class Trap {
-        public EntityId OwnerId;
-        public int OwnerAccId;
-        public WorldPosData Pos;
+        public EntityId Id;
         public float Radius;
         public int Damage;
         public (ConditionEffectIndex, int)[] Effects;
@@ -59,7 +58,6 @@ public class AbilityObjectManager(World world) {
     private class Summon {
         public SummonKind Kind;
         public EntityId Id;
-        public EntityId OwnerId;
         public ushort ObjectType;
         public long ExpiresAt;
 
@@ -73,19 +71,20 @@ public class AbilityObjectManager(World world) {
         public int NumShots;
     }
 
-    public void AddTrap(EntityId ownerId, int ownerAccId, WorldPosData pos, float radius, int damage,
+    public void AddTrap(EntityId ownerId, WorldPosData pos, float radius, int damage,
         (ConditionEffectIndex, int)[] effects, int color, int lifetimeMs) {
+        if (!CanSpawn(ownerId, pos))
+            return;
+
         var now = GameLogic.WorldTime.TotalElapsedMs;
         _traps.Add(new Trap {
-            OwnerId = ownerId,
-            OwnerAccId = ownerAccId,
-            Pos = pos,
+            Id = world.SpawnAlly(TRAP_TYPE, ownerId, pos),
             Radius = radius,
             Damage = damage,
             Effects = effects,
             Color = color,
             ExpiresAt = now + lifetimeMs,
-            NextPulseAt = now
+            NextPulseAt = now + TRAP_PULSE_MS // The client has to know about the trap first
         });
     }
 
@@ -111,7 +110,7 @@ public class AbilityObjectManager(World world) {
         Item item, int numShots) {
         var now = GameLogic.WorldTime.TotalElapsedMs;
         var pos = world.EntityStats.Get(ownerId).Pos;
-        var id = Spawn(objectType, pos);
+        var id = world.SpawnAlly(objectType, ownerId, pos, true);
         ref var ownerStats = ref world.EntityStats.Get(ownerId);
         ref var stats = ref world.EntityStats.Get(id);
         stats.Set(StatType.Tex1, ownerStats.GetInt(StatType.Tex1));
@@ -120,7 +119,6 @@ public class AbilityObjectManager(World world) {
         _summons.Add(new Summon {
             Kind = SummonKind.Decoy,
             Id = id,
-            OwnerId = ownerId,
             ObjectType = objectType,
             ExpiresAt = now + durationMs,
             StartPos = pos,
@@ -136,7 +134,8 @@ public class AbilityObjectManager(World world) {
     public void AddPet(EntityId ownerId, ushort objectType, int lifetimeMs = 0) {
         for (var i = _summons.Count - 1; i >= 0; i--) {
             var old = _summons[i];
-            if (old.Kind != SummonKind.Pet || old.OwnerId != ownerId || old.ObjectType != objectType)
+            if (old.Kind != SummonKind.Pet || old.ObjectType != objectType ||
+                world.AllyEntities.Get(old.Id).OwnerId != ownerId)
                 continue;
 
             world.LeaveWorld(old.Id);
@@ -145,40 +144,35 @@ public class AbilityObjectManager(World world) {
 
         _summons.Add(new Summon {
             Kind = SummonKind.Pet,
-            Id = Spawn(objectType, world.EntityStats.Get(ownerId).Pos),
-            OwnerId = ownerId,
+            Id = world.SpawnAlly(objectType, ownerId, world.EntityStats.Get(ownerId).Pos),
             ObjectType = objectType,
             ExpiresAt = lifetimeMs > 0 ? GameLogic.WorldTime.TotalElapsedMs + lifetimeMs : long.MaxValue
         });
     }
 
     public void AddTossed(EntityId ownerId, ushort objectType, WorldPosData pos, int lifetimeMs) {
-        if (world.EntityStats.Get(ownerId).Id == EntityId.Null)
+        if (!CanSpawn(ownerId, pos))
             return;
 
         _summons.Add(new Summon {
             Kind = SummonKind.Tossed,
-            Id = Spawn(objectType, pos),
-            OwnerId = ownerId,
+            Id = world.SpawnAlly(objectType, ownerId, pos),
             ObjectType = objectType,
             ExpiresAt = GameLogic.WorldTime.TotalElapsedMs + lifetimeMs
         });
     }
 
-    private EntityId Spawn(ushort objectType, WorldPosData pos) {
-        var entity = new Entity(objectType);
-        var id = world.EnterWorld(ref entity, false).Id;
-        ref var stats = ref world.EntityStats.Get(id);
-        stats.Move(pos.X, pos.Y);
-        stats.Flags.Set((int)EntityFlags.Spawned); // Some are enemies, they can't give any XP
-        world.EntityConditions.Get(id).Apply(ConditionEffectIndex.Invincible, EntityConditions.PERMANENT);
-        return id;
+    // Things that are thrown take some time to land, the player could be gone by then
+    private bool CanSpawn(EntityId ownerId, WorldPosData pos) {
+        return world.Entities.Get(ownerId).Id != EntityId.Null && world.Map.Contains((int)pos.X, (int)pos.Y);
     }
 
     public void Tick(ref RealmTime time) {
         for (var i = _traps.Count - 1; i >= 0; i--)
-            if (TickTrap(_traps[i], time.TotalElapsedMs))
+            if (TickTrap(_traps[i], time.TotalElapsedMs)) {
+                world.LeaveWorld(_traps[i].Id);
                 _traps.RemoveAt(i);
+            }
 
         for (var i = _poisons.Count - 1; i >= 0; i--)
             if (TickPoison(_poisons[i], time.TotalElapsedMs))
@@ -193,28 +187,29 @@ public class AbilityObjectManager(World world) {
 
     // All of these return true once they're over
     private bool TickTrap(Trap trap, long now) {
-        if (now >= trap.ExpiresAt)
+        ref var ally = ref world.AllyEntities.Get(trap.Id);
+        if (ally.Id == EntityId.Null || now >= trap.ExpiresAt)
             return true;
 
-        if (IsTriggered(trap)) {
-            world.ShowBurst(trap.Pos, trap.OwnerId, trap.Color, trap.Radius);
-            foreach (var en in world.Map.GetEntitiesWithin(trap.Pos, trap.Radius * trap.Radius))
+        var pos = world.EntityStats.Get(trap.Id).Pos;
+        if (IsTriggered(pos, trap.Radius / 2)) {
+            world.ShowNova(trap.Id, ally.OwnerId, trap.Color, trap.Radius);
+            foreach (var en in world.Map.GetEntitiesWithin(pos, trap.Radius * trap.Radius))
                 if (en.Type == EntityType.Enemy)
-                    world.HitEntity(en.Id, trap.OwnerId, trap.OwnerAccId, trap.Damage, trap.Effects);
+                    world.HitEntity(en.Id, ally.OwnerId, ally.OwnerAccId, trap.Damage, trap.Effects);
             return true;
         }
 
         if (now >= trap.NextPulseAt) {
             trap.NextPulseAt = now + TRAP_PULSE_MS;
-            world.ShowBurst(trap.Pos, trap.OwnerId, trap.Color, trap.Radius / 2);
+            world.ShowNova(trap.Id, ally.OwnerId, trap.Color, trap.Radius / 2);
         }
 
         return false;
     }
 
-    private bool IsTriggered(Trap trap) {
-        var radius = trap.Radius / 2;
-        foreach (var en in world.Map.GetEntitiesWithin(trap.Pos, radius * radius))
+    private bool IsTriggered(WorldPosData pos, float radius) {
+        foreach (var en in world.Map.GetEntitiesWithin(pos, radius * radius))
             if (en.Type == EntityType.Enemy && !world.IsUntouchable(en.Id))
                 return true;
 
@@ -225,19 +220,22 @@ public class AbilityObjectManager(World world) {
         if (now < poison.NextTickAt)
             return false;
 
-        if (world.Entities.Get(poison.TargetId).Id == EntityId.Null)
+        ref var combat = ref world.EntityCombat.Get(poison.TargetId);
+        if (combat.Id == EntityId.Null)
             return true;
 
         poison.NextTickAt += POISON_TICK_MS;
         var damage = Math.Min(poison.TickDamage, poison.RemainingDamage);
-        world.HitEntity(poison.TargetId, poison.OwnerId, poison.OwnerAccId, damage, armorPiercing: true);
+        if (world.EntityConditions.Get(poison.TargetId).CanBeDamaged)
+            combat.Damage(poison.OwnerId, combat.ApplyCurse(damage), poison.OwnerAccId);
         poison.RemainingDamage -= damage;
         return poison.RemainingDamage <= 0;
     }
 
     private bool TickSummon(Summon summon, ref RealmTime time) {
         ref var stats = ref world.EntityStats.Get(summon.Id);
-        ref var ownerStats = ref world.EntityStats.Get(summon.OwnerId);
+        var ownerId = world.AllyEntities.Get(summon.Id).OwnerId;
+        ref var ownerStats = ref world.EntityStats.Get(ownerId);
         if (stats.Id == EntityId.Null || ownerStats.Id == EntityId.Null)
             return true;
 
@@ -245,9 +243,9 @@ public class AbilityObjectManager(World world) {
         switch (summon.Kind) {
             case SummonKind.Decoy:
                 if (expired)
-                    world.ShootItemRing(summon.OwnerId, summon.Item, stats.Pos, summon.NumShots);
+                    world.ShootItemRing(ownerId, summon.Item, stats.Pos, summon.NumShots);
                 else
-                    TickDecoy(summon, ref stats, ref time);
+                    TickDecoy(summon, ownerId, ref stats, ref time);
                 break;
             case SummonKind.Pet:
                 var ownerPos = ownerStats.Pos;
@@ -262,7 +260,7 @@ public class AbilityObjectManager(World world) {
         return expired;
     }
 
-    private void TickDecoy(Summon decoy, ref EntityStats stats, ref RealmTime time) {
+    private void TickDecoy(Summon decoy, EntityId ownerId, ref EntityStats stats, ref RealmTime time) {
         if (time.TotalElapsedMs < decoy.MovesUntil && stats.Pos.DistSqr(decoy.StartPos) < decoy.MaxDistanceSqr) {
             var seconds = time.ElapsedMsDelta / 1000f;
             var x = stats.Pos.X + decoy.Velocity.X * seconds;
@@ -275,6 +273,6 @@ public class AbilityObjectManager(World world) {
             return;
 
         decoy.Burst = true;
-        world.ShowNova(decoy.Id, decoy.OwnerId, 0xFF0000, 1);
+        world.ShowNova(decoy.Id, ownerId, 0xFF0000, 1);
     }
 }

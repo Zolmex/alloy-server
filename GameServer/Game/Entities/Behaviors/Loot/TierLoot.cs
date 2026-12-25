@@ -20,11 +20,12 @@ public class TierLoot : ILoot {
         _threshold = threshold;
     }
     
-    public void Populate(ref EntityView host, ref Queue<Item> drops, ref DamageRecord record) {
+    public void Populate(ref EntityView host, ref Queue<Item> drops, ref DamageRecord record,
+        LootBoosts boosts) {
         if ((float)record.DamageDealt / host.Stats.GetInt(StatType.MaxHP) < _threshold)
             return;
 
-        if (Random.Shared.NextDouble() > _dropChance)
+        if (!boosts.Roll(_dropChance))
             return;
 
         // ItemType values are the same as the slot types. Untiered items have a tier of -1
@@ -34,6 +35,7 @@ public class TierLoot : ILoot {
         if (_items.Length == 0)
             return;
 
-        drops.Enqueue(new Item(_items[Random.Shared.Next(_items.Length)].Root));
+        var item = _items[Random.Shared.Next(_items.Length)];
+        drops.Enqueue(new Item(boosts.UpgradeTier(item).Root));
     }
 }

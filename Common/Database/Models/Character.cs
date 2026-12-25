@@ -18,6 +18,9 @@ public class Character {
     public bool IsDead { get; set; }
     public bool IsDeleted { get; set; }
     public bool HasBackpack { get; set; }
+    public int XpBoostMs { get; set; } // Time left. Can be permanent, until reaching level 20
+    public int LootDropBoostMs { get; set; }
+    public int LootTierBoostMs { get; set; }
     public DateTime CreatedAt { get; set; }
     public int[] ItemTypes { get; set; }
     public byte[] ItemDatas { get; set; }

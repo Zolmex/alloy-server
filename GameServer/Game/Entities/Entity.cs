@@ -21,6 +21,11 @@ public struct Entity : IEntityIdentifiable, IEquatable<Entity>, IDisposable {
         Type = ResolveType(objType);
     }
 
+    public Entity(ushort objType, EntityType type) {
+        ObjectType = objType;
+        Type = type;
+    }
+
     public readonly bool Equals(Entity other) {
         return Id == other.Id;
     }

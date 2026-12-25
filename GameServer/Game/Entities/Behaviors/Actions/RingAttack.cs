@@ -67,7 +67,7 @@ public record RingAttack : BehaviorScript {
         var projProps = host.Entity.Desc.Projectiles[_projectileIndex].Props;
         var angle = _angleOffset;
         if (state.Targeted) {
-            var targetId = host.World.Map.GetNearestPlayer(host.Stats.Pos, _radius * _radius);
+            var targetId = host.World.Map.GetNearestTarget(host.Stats.Pos, _radius * _radius);
             if (targetId == EntityId.Null)
                 return BehaviorTickState.BehaviorFailed;
 

@@ -6,6 +6,7 @@ using Common.Utilities.Collections;
 using GameServer.Game.Entities.Abilities;
 using GameServer.Game.Entities.Extensions;
 using GameServer.Game.Worlds;
+using GameServer.Game.Worlds.Logic;
 
 namespace GameServer.Game.Entities.Components;
 
@@ -27,6 +28,11 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     public float MoveAngle; // Direction of the last movement, in radians
     public Item ChannelItem; // Ability that's being held down
 
+    // Time left of the potions that the player used
+    public int XpBoostMs;
+    public int LootDropBoostMs;
+    public int LootTierBoostMs;
+
     public readonly int[] StatBoosts; // Temporary, in the same order as the boosted stats
 
     private readonly World _world;
@@ -47,6 +53,23 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
 
         Regenerate(ref stats, time.ElapsedMsDelta / 1000f);
         UpdateQuest(ref stats, ref time);
+        if (_world is not (Nexus or Vault or GuildHall)) // Nothing to use them on
+            TickBoosts(time.ElapsedMsDelta);
+    }
+
+    private void TickBoosts(int elapsedMs) {
+        TickBoost(ref XpBoostMs, elapsedMs, "XP");
+        TickBoost(ref LootDropBoostMs, elapsedMs, "loot drop");
+        TickBoost(ref LootTierBoostMs, elapsedMs, "loot tier");
+    }
+
+    private void TickBoost(ref int timeLeft, int elapsedMs, string name) {
+        if (timeLeft <= 0) // Also when it's permanent
+            return;
+
+        timeLeft = Math.Max(0, timeLeft - elapsedMs);
+        if (timeLeft == 0 && _world.Users.TryGetValue(Id, out var user))
+            user.SendInfo($"Your {name} boost has run out.");
     }
 
     // Some abilities apply an effect for as long as the key is held, which drains MP

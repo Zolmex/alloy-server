@@ -52,7 +52,7 @@ public record Orbit : BehaviorScript {
 
         EntityId targetId;
         if (_targetPlayer)
-            targetId = host.World.Map.GetNearestPlayer(host.Stats.Pos, _acquireRange * _acquireRange);
+            targetId = host.World.Map.GetNearestTarget(host.Stats.Pos, _acquireRange * _acquireRange);
         else
             // Keep orbiting the same entity until it's gone
             targetId = host.World.EntityStats.Get(orbitInfo.TargetId).Id != EntityId.Null

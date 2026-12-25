@@ -236,7 +236,7 @@ public static class AbilityActivator {
                 var trapEffects = AbilityHelpers.ToEffects(
                     effect == ConditionEffectIndex.Nothing ? ConditionEffectIndex.Slowed : effect, ae.EffectDesc.DurationMS);
                 var trapLifetime = ae.DurationMS > 0 ? ae.DurationMS : AbilityObjectManager.DEFAULT_LIFETIME_MS;
-                world.AddTimedAction(ae.ThrowTimeMS, w => w.AbilityObjects.AddTrap(playerId, accId, usePos, ae.Radius,
+                world.AddTimedAction(ae.ThrowTimeMS, w => w.AbilityObjects.AddTrap(playerId, usePos, ae.Radius,
                     totalDamage, trapEffects, GetColor(ae, TRAP_COLOR), trapLifetime));
                 break;
             case ActivateEffectIndex.StasisBlast:

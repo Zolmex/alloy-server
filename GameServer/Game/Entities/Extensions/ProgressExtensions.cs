@@ -1,4 +1,5 @@
 using Common;
+using Common.Resources.Xml.Descriptors;
 using Common.Utilities.Collections;
 using GameServer.Game.Chat;
 using GameServer.Game.Entities.Components;
@@ -14,6 +15,8 @@ namespace GameServer.Game.Entities.Extensions;
 public static class ProgressExtensions {
     public const int LEVEL_CAP = 50;
     public const int XP_PER_FAME = 500;
+    public const int XP_BOOST_LEVEL = 20; // Permanent boosts end here
+    private const int XP_BOOST_MULT = 2;
     private const float XP_RADIUS_SQR = PlayerSightManager.SIGHT_RADIUS_SQR * 2;
 
     extension(World world) {
@@ -89,7 +92,12 @@ public static class ProgressExtensions {
             var info = user.GameInfo;
             var goal = info.World.EntityStats.Get(info.PlayerId).GetInt(StatType.NextLevelXp);
             var isQuest = info.World.PlayerProgress.Get(info.PlayerId).QuestId == enemyId;
-            user.GainXp((int)Math.Min(baseXp, goal * (isQuest ? 0.5f : 0.1f)));
+            user.GainBoostedXp((int)Math.Min(baseXp, goal * (isQuest ? 0.5f : 0.1f)));
+        }
+
+        public void GainBoostedXp(int xp) {
+            var info = user.GameInfo;
+            user.GainXp(info.World.PlayerProgress.Get(info.PlayerId).XpBoostMs != 0 ? xp * XP_BOOST_MULT : xp);
         }
 
         public void GainXp(int xp) {
@@ -139,6 +147,13 @@ public static class ProgressExtensions {
             stats.Set(StatType.NextLevelXp, PlayerExtensions.GetNextLevelXPGoal(level), true);
             stats.Set(StatType.HP, stats.GetInt(StatType.MaxHP));
             stats.Set(StatType.MP, stats.GetInt(StatType.MaxMP));
+
+            ref var progress = ref info.World.PlayerProgress.Get(info.PlayerId);
+            if (level >= XP_BOOST_LEVEL && progress.XpBoostMs == Item.PERMANENT_BOOST) {
+                progress.XpBoostMs = 0;
+                user.SendInfo("Your XP boost has run out.");
+            }
+
             if (level == LEVEL_CAP)
                 ChatManager.WorldInfo(info.World, $"{info.Account.Name} has reached the maximum level!");
         }

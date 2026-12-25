@@ -362,6 +362,10 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         if (type == EntityType.Container && !_world.EntityInventories.Get(id).OwnedBy(user.GameInfo.Account.Id))
             return false;
 
+        if (type == EntityType.Ally && !user.GameInfo.Options.AllyEntities &&
+            _world.AllyEntities.Get(id).OwnerId != user.GameInfo.PlayerId)
+            return false;
+
         return IsTileVisible(ref sight, x, y);
     }
 

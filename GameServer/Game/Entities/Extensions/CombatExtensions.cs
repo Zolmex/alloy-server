@@ -25,7 +25,7 @@ public static class CombatExtensions {
                 return 0;
 
             ref var combat = ref world.EntityCombat.Get(targetId);
-            damage = combat.ApplyDefense(damage, armorPiercing);
+            damage = combat.ApplyCurse(combat.ApplyDefense(damage, armorPiercing));
             if (showText)
                 combat.DamageWithText(fromId, damage, fromAccId);
             else

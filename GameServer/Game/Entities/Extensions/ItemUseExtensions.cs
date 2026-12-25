@@ -45,7 +45,7 @@ public static class ItemUseExtensions {
                 return false;
 
             var unsupported = item.ActivateEffects.FirstOrDefault(ae => !IsSupported(ae));
-            if (unsupported != null || item.ActivateEffects.Length == 0) {
+            if (unsupported != null || item.ActivateEffects.Length == 0 && !item.IsBoost) {
                 if (isPotionStack)
                     inv.StackPotion(item);
                 if (unsupported != null)
@@ -55,7 +55,7 @@ public static class ItemUseExtensions {
 
             // Items aren't wasted when nothing would change
             if (!AbilityActivator.CanUseAt(ref player, item, usePos, out var error) ||
-                !item.ActivateEffects.Any(ae => user.CanActivate(item, ae, out error))) {
+                !(item.IsBoost ? user.CanBoost(item, out error) : item.ActivateEffects.Any(ae => user.CanActivate(item, ae, out error)))) {
                 if (isPotionStack)
                     inv.StackPotion(item);
                 user.SendError(error);
@@ -73,7 +73,10 @@ public static class ItemUseExtensions {
                 inv.SetItem(slot.SlotId, null);
             }
 
-            var save = false;
+            var save = item.IsBoost;
+            if (item.IsBoost)
+                user.ApplyBoosts(item);
+
             foreach (var ae in item.ActivateEffects) {
                 if (ae.AEIndex == ActivateEffectIndex.Exchange)
                     world.EntityInventories.Get(slot.ObjectId).SetItem(slot.SlotId, new Item(XmlLibrary.Id2Item(ae.CreatedObjectId).Root));
@@ -87,6 +90,44 @@ public static class ItemUseExtensions {
                 user.GameInfo.Save();
 
             return true;
+        }
+
+        // Boosts that last for some time can be stacked, but not together with the one that lasts until level 20
+        private bool CanBoost(Item item, out string error) {
+            var info = user.GameInfo;
+            error = null;
+            if (!item.XpBoost)
+                return true;
+
+            var permanent = item.BoostDurationMs == Item.PERMANENT_BOOST;
+            var current = info.World.PlayerProgress.Get(info.PlayerId).XpBoostMs;
+            if (current == Item.PERMANENT_BOOST || permanent && current != 0)
+                error = "You already have an XP boost.";
+            else if (permanent && info.World.EntityStats.Get(info.PlayerId).GetInt(StatType.Level) >=
+                     ProgressExtensions.XP_BOOST_LEVEL)
+                error = $"This only works before level {ProgressExtensions.XP_BOOST_LEVEL}.";
+            return error == null;
+        }
+
+        private void ApplyBoosts(Item item) {
+            ref var progress = ref user.GameInfo.World.PlayerProgress.Get(user.GameInfo.PlayerId);
+            if (item.XpBoost)
+                user.ApplyBoost(ref progress.XpBoostMs, item, "XP");
+            if (item.LootDropBoost)
+                user.ApplyBoost(ref progress.LootDropBoostMs, item, "loot drop");
+            if (item.LootTierBoost)
+                user.ApplyBoost(ref progress.LootTierBoostMs, item, "loot tier");
+        }
+
+        private void ApplyBoost(ref int timeLeft, Item item, string name) {
+            if (item.BoostDurationMs == Item.PERMANENT_BOOST) {
+                timeLeft = Item.PERMANENT_BOOST;
+                user.SendInfo($"Your {name} boost will last until level {ProgressExtensions.XP_BOOST_LEVEL}.");
+                return;
+            }
+
+            timeLeft += item.BoostDurationMs;
+            user.SendInfo($"Your {name} boost will last for {Math.Ceiling(timeLeft / 60_000f)} minutes.");
         }
 
         private bool CanActivate(Item item, ActivateEffectDesc ae, out string error) {
@@ -171,7 +212,7 @@ public static class ItemUseExtensions {
                     break;
                 case ActivateEffectIndex.IncrementStat:
                     if (ae.Stat == XP_STAT) {
-                        user.GainXp(ae.Amount);
+                        user.GainBoostedXp(ae.Amount);
                         break;
                     }
 

@@ -35,7 +35,7 @@ public record Charge : BehaviorScript {
         var status = BehaviorTickState.BehaviorActive;
         if (chargeState.RemainingTime <= 0) {
             if (chargeState.Direction == Vector2.Zero) {
-                var plrId = host.World.Map.GetNearestPlayer(host.Stats.Pos, _range * _range);
+                var plrId = host.World.Map.GetNearestTarget(host.Stats.Pos, _range * _range);
                 if (plrId == EntityId.Null)
                     return status;
                 

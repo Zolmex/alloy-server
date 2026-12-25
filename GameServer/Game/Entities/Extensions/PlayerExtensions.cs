@@ -24,6 +24,11 @@ public static class PlayerExtensions {
             ref var inv = ref world.EntityInventories.Get(player.Id);
             Entity.InitPlayerStats(ref stats, acc, chr);
             Entity.InitPlayerInventory(ref inv, acc, chr);
+
+            ref var progress = ref world.PlayerProgress.Get(player.Id);
+            progress.XpBoostMs = chr.XpBoostMs;
+            progress.LootDropBoostMs = chr.LootDropBoostMs;
+            progress.LootTierBoostMs = chr.LootTierBoostMs;
         }
 
         private static void InitPlayerStats(ref EntityStats stats, Account acc, Character chr) {
@@ -88,6 +93,13 @@ public static class PlayerExtensions {
             chr.Stats.Dexterity = stats.GetBase(StatType.Dexterity);
             chr.Stats.Vitality = stats.GetBase(StatType.Vitality);
             chr.Stats.Wisdom = stats.GetBase(StatType.Wisdom);
+
+            ref var progress = ref world.PlayerProgress.Get(player.Id);
+            if (progress.Id != EntityId.Null) {
+                chr.XpBoostMs = progress.XpBoostMs;
+                chr.LootDropBoostMs = progress.LootDropBoostMs;
+                chr.LootTierBoostMs = progress.LootTierBoostMs;
+            }
 
             ref var inv = ref world.EntityInventories.Get(player.Id);
             if (inv.Id != EntityId.Null)

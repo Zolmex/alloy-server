@@ -10,7 +10,6 @@ namespace GameServer.Game.Entities;
 public readonly ref struct EntityView {
     public readonly World World;
     public readonly EntityId Id;
-    public readonly int OwnerAccId;
 
     public ref Entity Entity => ref World.Entities.Get(Id);
 
@@ -20,6 +19,7 @@ public readonly ref struct EntityView {
     public ref EntityCombat Combat => ref World.EntityCombat.Get(Id);
     public ref EntityConditions Conditions => ref World.EntityConditions.Get(Id);
     public ref EntityInventory Inventory => ref World.EntityInventories.Get(Id);
+    public ref AllyEntity Ally => ref World.AllyEntities.Get(Id);
 
     public ref PlayerSight PlayerSight => ref World.PlayerSights.Get(Id);
     public ref PlayerProgress PlayerProgress => ref World.PlayerProgress.Get(Id);
@@ -29,8 +29,5 @@ public readonly ref struct EntityView {
     public EntityView(World world, EntityId id) {
         World = world;
         Id = id;
-        // ref var ally = ref world.AllyEntities.Get(id); // TODO: Ally entities
-        // OwnerId = ally.OwnerId;
-        // OwnerAccId = ally.OwnerAccId;
     }
 }

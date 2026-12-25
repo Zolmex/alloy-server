@@ -7,6 +7,8 @@ using Common.Utilities;
 namespace Common.Resources.Xml.Descriptors;
 
 public class Item : ItemData {
+    public const int PERMANENT_BOOST = -1;
+
     private static readonly Logger _log = new(typeof(Item));
 
     private readonly Dictionary<FieldBoostType, Dictionary<string, ItemFieldBoost>>
@@ -14,6 +16,14 @@ public class Item : ItemData {
 
     private readonly List<FieldBoostType> _fieldBoostUpdates = new();
     public readonly bool MultiPhase;
+
+    // Potions that improve XP or loot for some time. They don't have any activate effects
+    public readonly bool XpBoost;
+    public readonly bool LootDropBoost;
+    public readonly bool LootTierBoost;
+    public readonly int BoostDurationMs;
+    public bool IsBoost => XpBoost || LootDropBoost || LootTierBoost;
+
     public readonly XElement Root;
 
     public readonly TextureDesc Texture;
@@ -76,6 +86,12 @@ public class Item : ItemData {
             .ToArray();
 
         Texture = e.HasElement("Texture") ? new TextureDesc(e.Element("Texture")) : null;
+
+        XpBoost = e.HasElement("XpBoost");
+        LootDropBoost = e.HasElement("LDBoosted");
+        LootTierBoost = e.HasElement("LTBoosted");
+        var boostSeconds = e.GetValue<float>("Timer");
+        BoostDurationMs = boostSeconds < 0 ? PERMANENT_BOOST : (int)(boostSeconds * 1000);
 
         MultiPhase = e.HasElement("MultiPhase");
         MaxCharge = e.GetValue("MaxCharge", 1000);

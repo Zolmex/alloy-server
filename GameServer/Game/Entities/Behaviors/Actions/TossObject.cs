@@ -92,7 +92,7 @@ public record TossObject : BehaviorScript {
                 return BehaviorTickState.BehaviorDeactivate;
             }
 
-            var playerId = _targeted ? host.World.Map.GetNearestPlayer(host.Stats.Pos, _range * _range) : EntityId.Null;
+            var playerId = _targeted ? host.World.Map.GetNearestTarget(host.Stats.Pos, _range * _range) : EntityId.Null;
             if (_densityRange != 0 && _maxDensity != 0) {
                 var cnt = host.World.Map.CountEntitiesByName(host.Stats.Pos, _children, _densityRange * _densityRange);
 

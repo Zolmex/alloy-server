@@ -33,7 +33,7 @@ public class EntityBehaviorManager(World world, int capacity) : ManagerBase<Enti
                 continue;
 
             foreach (var en in _world.Map.GetChunkAt(i % _world.Map.ChunkWidth, i / _world.Map.ChunkWidth).Entities)
-                if (en.Type is EntityType.Enemy or EntityType.Character)
+                if (en.Type is EntityType.Enemy or EntityType.Character or EntityType.Ally)
                     _active.Add(en.Id);
         }
     }

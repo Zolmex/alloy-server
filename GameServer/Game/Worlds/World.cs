@@ -45,6 +45,7 @@ public class World {
     public readonly EntityInventoryManager EntityInventories;
     public readonly PortalDatasManager PortalDatas;
     public readonly MerchantDatasManager MerchantDatas;
+    public readonly AllyEntityManager AllyEntities;
     public readonly AbilityObjectManager AbilityObjects;
     
     public readonly PlayerSightManager PlayerSights;
@@ -85,6 +86,7 @@ public class World {
         EntityInventories = new EntityInventoryManager(this, 1_000);
         PortalDatas = new PortalDatasManager(this, 1_000);
         MerchantDatas = new MerchantDatasManager(this, 100);
+        AllyEntities = new AllyEntityManager(this, 100);
         AbilityObjects = new AbilityObjectManager(this);
         
         PlayerSights = new PlayerSightManager(this, 100);
@@ -137,12 +139,12 @@ public class World {
         return ref ret;
     }
 
-    public ref Entity EnterWorld(ref Entity en, bool loadBehavior = true) {
-        AddComponents(ref Entities.Add(ref en), loadBehavior);
+    public ref Entity EnterWorld(ref Entity en) {
+        AddComponents(ref Entities.Add(ref en));
         return ref Entities.Get(en.Id); // Behaviors may have added more entities, relocating this one
     }
 
-    private void AddComponents(ref Entity en, bool loadBehavior) {
+    private void AddComponents(ref Entity en) {
         var stats = new EntityStats(this, ref en);
         EntityStats.Add(ref stats); // All entities must have
         Map.EntityMoved(en.Id, stats.Pos.X, stats.Pos.Y);
@@ -164,6 +166,7 @@ public class World {
                 break;
             case EntityType.Character:
             case EntityType.Enemy:
+            case EntityType.Ally:
                 var events = new EntityEvents(this, ref en);
                 EntityEvents.Add(ref events);
                 var conditions = new EntityConditions(this, ref en);
@@ -174,7 +177,8 @@ public class World {
                 var combat = new EntityCombat(this, ref en);
                 EntityCombat.Add(ref combat);
                 ref var newBehavior = ref EntityBehaviors.Add(ref behavior);
-                if (loadBehavior)
+                // Most allies don't have a script, they're controlled by the ability that made them
+                if (en.Type != EntityType.Ally || BehaviorLibrary.ClassicBehaviors.ContainsKey(en.Desc.ObjectId))
                     newBehavior.Load(); // Last, because scripts can access all other components
                 break;
             case EntityType.Container:
@@ -236,6 +240,7 @@ public class World {
         EntityInventories.Remove(entityId);
         PortalDatas.Remove(entityId);
         MerchantDatas.Remove(entityId);
+        AllyEntities.Remove(entityId);
         PlayerSights.Remove(entityId);
         PlayerChat.Remove(entityId);
         PlayerProgress.Remove(entityId);
@@ -342,6 +347,7 @@ public class World {
         start = TickProfiler.End(ProfiledSystem.PlayerTrades, start);
         EntityBehaviors.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.EntityBehaviors, start);
+        AllyEntities.Tick(ref time);
         AbilityObjects.Tick(ref time); // Before the sights, so players see where these moved to
         start = TickProfiler.End(ProfiledSystem.AbilityObjects, start);
         PlayerSights.Tick(ref time);

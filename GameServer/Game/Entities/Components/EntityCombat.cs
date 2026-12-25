@@ -19,6 +19,8 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
     private const float MIN_ATTACK_MULT = 0.5f;
     private const float MAX_ATTACK_MULT = 2f;
     private const float MIN_DAMAGE_MULT = 0.15f; // Defense can't block more than the rest
+    private const float CURSE_DAMAGE_MULT = 1.25f;
+    private const int EXPOSED_DEFENSE = 20;
 
     public EntityId Id { get; set; }
     public bool Changed { get; set; } // Damaged, or its HP changed
@@ -53,15 +55,25 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
     
     // Damage left after subtracting the entity's defense
     public int ApplyDefense(int damage, bool armorPiercing) {
+        if (damage <= 0) // Only meant to apply effects
+            return 0;
+
         ref var conditions = ref _world.EntityConditions.Get(Id);
+        var exposed = conditions.Has(ConditionEffectIndex.Exposed) ? EXPOSED_DEFENSE : 0;
         if (armorPiercing || conditions.Has(ConditionEffectIndex.ArmorBroken))
-            return damage;
+            return damage + exposed;
 
         var defense = _world.EntityStats.Get(Id).GetInt(StatType.Defense);
         if (conditions.Has(ConditionEffectIndex.Armored))
             defense *= 2;
+        defense -= exposed; // Can be negative, which does more damage
 
         return Math.Max((int)(damage * MIN_DAMAGE_MULT), damage - defense);
+    }
+
+    // Has to be the last thing that changes the damage
+    public int ApplyCurse(int damage) {
+        return _world.EntityConditions.Get(Id).Has(ConditionEffectIndex.Curse) ? (int)(damage * CURSE_DAMAGE_MULT) : damage;
     }
 
     public void Damage(EntityId fromId, int damage, int fromAccId) { // Applies damage directly, perform any modifications to the amount before calling this

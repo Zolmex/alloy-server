@@ -20,11 +20,12 @@ public class ItemLoot : ILoot {
         _threshold = threshold;
     }
     
-    public void Populate(ref EntityView host, ref Queue<Item> drops, ref DamageRecord record) {
+    public void Populate(ref EntityView host, ref Queue<Item> drops, ref DamageRecord record,
+        LootBoosts boosts) {
         if ((float)record.DamageDealt / host.Stats.GetInt(StatType.MaxHP) < _threshold)
             return;
         
-        if (Random.Shared.NextDouble() > _dropChance)
+        if (!boosts.Roll(_dropChance))
             return;
 
         var item = XmlLibrary.Id2Item(_objectId);
@@ -33,6 +34,6 @@ public class ItemLoot : ILoot {
             return;
         }
 
-        drops.Enqueue(new Item(item.Root));
+        drops.Enqueue(new Item(boosts.UpgradeTier(item).Root));
     }
 }

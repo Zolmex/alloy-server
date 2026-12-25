@@ -221,33 +221,57 @@ public class WorldMap {
         return !_world.EntityConditions.Get(playerId).Has(ConditionEffectIndex.Invisible);
     }
 
-    public EntityId GetRandomPlayer(WorldPosData pos, float radiusSqr) {
-        var ret = EntityId.Null;
-        var count = 0;
-        foreach (var id in GetPlayersWithin(pos, radiusSqr)) {
-            // Every player ends up with the same chance of being picked, without having to store them
-            if (IsTargetable(id) && Random.Shared.Next(++count) == 0)
-                ret = id;
+    public EntityId GetNearestTarget(WorldPosData pos, float radiusSqr) => GetTarget(pos, radiusSqr, TargetOrder.Nearest);
+
+    public EntityId GetFarthestTarget(WorldPosData pos, float radiusSqr) => GetTarget(pos, radiusSqr, TargetOrder.Farthest);
+
+    public EntityId GetRandomTarget(WorldPosData pos, float radiusSqr) => GetTarget(pos, radiusSqr, TargetOrder.Random);
+
+    // What enemies go after. Players are only targeted when there isn't any decoy in range
+    private EntityId GetTarget(WorldPosData pos, float radiusSqr, TargetOrder order) {
+        var picker = new TargetPicker(order);
+        foreach (var id in _world.AllyEntities.Decoys) {
+            var dist = _world.EntityStats.Get(id).DistSqr(pos.X, pos.Y);
+            if (dist <= radiusSqr)
+                picker.Add(id, dist);
         }
 
-        return ret;
+        if (picker.Target != EntityId.Null)
+            return picker.Target;
+
+        foreach (var id in GetPlayersWithin(pos, radiusSqr))
+            if (IsTargetable(id))
+                picker.Add(id, _world.EntityStats.Get(id).DistSqr(pos.X, pos.Y));
+
+        return picker.Target;
     }
 
-    public EntityId GetNearestPlayer(WorldPosData pos, float radiusSqr)
-        => GetNearestPlayer(pos.X, pos.Y, radiusSqr);
-    
-    public EntityId GetNearestPlayer(float x, float y, float radiusSqr) {
-        var min = float.MaxValue;
-        var ret = EntityId.Null;
-        foreach (var id in GetPlayersWithin(x, y, radiusSqr)) {
-            var dist = _world.EntityStats.Get(id).DistSqr(x, y);
-            if (dist < min && IsTargetable(id)) {
-                min = dist;
-                ret = id;
-            }
-        }
+    private enum TargetOrder {
+        Nearest,
+        Farthest,
+        Random
+    }
 
-        return ret;
+    private struct TargetPicker(TargetOrder order) {
+        private float _bestDist;
+        private int _count;
+
+        public EntityId Target { get; private set; } = EntityId.Null;
+
+        public void Add(EntityId id, float dist) {
+            _count++;
+            var isBetter = order switch {
+                TargetOrder.Nearest => dist < _bestDist,
+                TargetOrder.Farthest => dist > _bestDist,
+                // Every target ends up with the same chance of being picked, without having to store them
+                _ => Random.Shared.Next(_count) == 0
+            };
+            if (_count != 1 && !isBetter)
+                return;
+
+            _bestDist = dist;
+            Target = id;
+        }
     }
 
     public bool AnyPlayerWithin(WorldPosData pos, float radiusSqr) {
@@ -343,23 +367,6 @@ public class WorldMap {
         foreach (var name in names)
             foreach (var en in GetEntitiesOfType(name, pos.X, pos.Y, radiusSqr))
                 ret.Add(en.Id);
-
-        return ret;
-    }
-
-    public EntityId GetFarthestPlayer(WorldPosData pos, float radiusSqr)
-        => GetFarthestPlayer(pos.X, pos.Y, radiusSqr);
-    
-    public EntityId GetFarthestPlayer(float x, float y, float radiusSqr) {
-        var max = -1f;
-        var ret = EntityId.Null;
-        foreach (var id in GetPlayersWithin(x, y, radiusSqr)) {
-            var dist = _world.EntityStats.Get(id).DistSqr(x, y);
-            if (dist > max && IsTargetable(id)) {
-                max = dist;
-                ret = id;
-            }
-        }
 
         return ret;
     }
