@@ -66,9 +66,18 @@ public class ActivateEffectDesc : ItemData {
         WisPerTarget = e.GetAttribute<int>("wisPerTarget");
         ArcDegrees = e.GetAttribute("arcDegrees", 45f);
 
-        LevelIncreases = e.Elements("LevelIncrease")
-            .Select(i => new LevelIncreaseDesc(i, this, (byte)ActivateEffectField.LevelIncreases))
-            .ToArray();
+        DungeonName = e.GetAttribute<string>("dungeonName");
+        LockedName = e.GetAttribute<string>("lockedName");
+
+        // What the effects that activate by themselves need to do it. Nothing checks these yet
+        Proc = e.GetAttribute<float>("proc");
+        HealthThreshold = (int)e.GetAttribute<float>("hpMinThreshold");
+        HealthRequired = (int)e.GetAttribute<float>("hpRequired");
+        HealthRequiredRelative = e.GetAttribute<float>("hpRequiredRelative");
+        ManaCost = (int)e.GetAttribute<float>("manaCost");
+        ManaRequired = (int)e.GetAttribute<float>("manaRequired");
+        DamageThreshold = (int)e.GetAttribute<float>("damageThreshold");
+        RequiredConditions = e.GetAttribute<string>("requiredConditions");
 
         _initialized = true;
     }
@@ -157,8 +166,8 @@ public class ActivateEffectDesc : ItemData {
         set => SetValue(9, value);
     }
 
-    public LevelIncreaseDesc[] LevelIncreases {
-        get => GetValue<LevelIncreaseDesc[]>(10);
+    public string DungeonName {
+        get => GetValue<string>(10);
         set => SetValue(10, value);
     }
 
@@ -330,5 +339,50 @@ public class ActivateEffectDesc : ItemData {
     public float ArcDegrees {
         get => GetValue<float>(44);
         set => SetValue(44, value);
+    }
+
+    public string LockedName {
+        get => GetValue<string>(45);
+        set => SetValue(45, value);
+    }
+
+    public float Proc {
+        get => GetValue<float>(46);
+        set => SetValue(46, value);
+    }
+
+    public int HealthThreshold {
+        get => GetValue<int>(47);
+        set => SetValue(47, value);
+    }
+
+    public int HealthRequired {
+        get => GetValue<int>(48);
+        set => SetValue(48, value);
+    }
+
+    public float HealthRequiredRelative {
+        get => GetValue<float>(49);
+        set => SetValue(49, value);
+    }
+
+    public int ManaCost {
+        get => GetValue<int>(50);
+        set => SetValue(50, value);
+    }
+
+    public int ManaRequired {
+        get => GetValue<int>(51);
+        set => SetValue(51, value);
+    }
+
+    public int DamageThreshold {
+        get => GetValue<int>(52);
+        set => SetValue(52, value);
+    }
+
+    public string RequiredConditions {
+        get => GetValue<string>(53);
+        set => SetValue(53, value);
     }
 }

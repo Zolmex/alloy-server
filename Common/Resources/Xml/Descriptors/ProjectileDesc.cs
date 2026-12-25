@@ -44,10 +44,6 @@ public class ProjectileDesc : ItemData {
         Frequency = e.GetValue<float>("Frequency", 1);
         Magnitude = e.GetValue<float>("Magnitude", 3);
 
-        LevelIncreases = e.Elements("LevelIncrease")
-            .Select(i => new LevelIncreaseDesc(i, this, (byte)ProjectileField.LevelIncreases))
-            .ToArray();
-
         if (e.Element("Path") != null) {
             Path = new ProjectilePath();
             foreach (var elem in e.Elements("Path"))
@@ -151,11 +147,6 @@ public class ProjectileDesc : ItemData {
     public int Size {
         get => GetValue<int>(17);
         set => SetValue(17, value);
-    }
-
-    public LevelIncreaseDesc[] LevelIncreases {
-        get => GetValue<LevelIncreaseDesc[]>(18);
-        set => SetValue(18, value);
     }
 
     public ProjectilePath Path { get; set; }

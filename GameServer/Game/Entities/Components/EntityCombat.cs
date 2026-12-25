@@ -140,8 +140,11 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
         }
 
         Killed = true;
-        _world.GiveKillXp(Id);
-        _world.OnEnemyKilled(Id);
+        if (en.Type != EntityType.StaticObject) { // Walls don't count as kills
+            _world.GiveKillXp(Id);
+            _world.OnEnemyKilled(Id);
+        }
+
         _world.LeaveWorld(Id);
     }
 

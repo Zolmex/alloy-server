@@ -208,7 +208,7 @@ public static class AbilityActivator {
                 AbilityHelpers.ShootTowards(ref player, item, usePos);
                 break;
             case ActivateEffectIndex.BulletNova:
-                var novaShots = ae.NumShots != 0 ? ae.NumShots : item.Spell?.NumProjectiles ?? DEFAULT_NOVA_SHOTS;
+                var novaShots = ae.NumShots != 0 ? ae.NumShots : DEFAULT_NOVA_SHOTS;
                 world.ShowLine(usePos, playerId, GetColor(ae, NOVA_COLOR));
                 world.ShootItemRing(playerId, item, usePos, novaShots);
                 break;

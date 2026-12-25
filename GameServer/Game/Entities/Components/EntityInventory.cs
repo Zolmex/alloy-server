@@ -123,7 +123,7 @@ public struct EntityInventory : IEntityIdentifiable, IDisposable {
     }
 
     public bool StackPotion(Item item) {
-        if (item == null || item.ObjectType is not (HEALTH_POTION or MAGIC_POTION))
+        if (item == null || item.ObjectType is not (HEALTH_POTION or MAGIC_POTION) || item.Doses > 1)
             return false;
         
         var stackIdx = item.ObjectType == HEALTH_POTION ? 0 : 1;
@@ -159,6 +159,23 @@ public struct EntityInventory : IEntityIdentifiable, IDisposable {
         _items[slot2] = temp;
         _itemUpdates.Set(slot1);
         _itemUpdates.Set(slot2);
+    }
+
+    // Moves as many doses as possible to another item of the same type, see Item.CanStackOn. The rest stay where they were
+    public static void MoveDoses(ref EntityInventory from, int fromSlot, ref EntityInventory to, int toSlot) {
+        var source = from[fromSlot];
+        var target = to[toSlot];
+        var sourceDoses = Math.Max(source.Doses, 1); // It's one dose when it doesn't say how many
+        var targetDoses = Math.Max(target.Doses, 1);
+        var moved = Math.Min(sourceDoses, target.MaxDoses - targetDoses);
+        target.Doses = targetDoses + moved;
+        to.UpdateSlot(toSlot);
+
+        source.Doses = sourceDoses - moved;
+        if (source.Doses == 0)
+            from.SetItem(fromSlot, null);
+        else
+            from.UpdateSlot(fromSlot);
     }
 
     // Item data can change without the item leaving its slot

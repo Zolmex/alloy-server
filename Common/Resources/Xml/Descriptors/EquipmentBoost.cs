@@ -15,10 +15,6 @@ public class EquipmentBoost : ItemData {
 
         Stat = e.GetAttribute<int>("stat");
         Amount = e.GetAttribute<int>("amount");
-        LevelIncrease = e.HasElement("LevelIncrease")
-            ? new LevelIncreaseDesc(e.Element("LevelIncrease"), this, (byte)EquipmentBoostField.LevelIncrease)
-            : null;
-
         _initialized = true;
     }
 
@@ -32,10 +28,5 @@ public class EquipmentBoost : ItemData {
     public int Amount {
         get => GetValue<int>(1);
         set => SetValue(1, value);
-    }
-
-    public LevelIncreaseDesc LevelIncrease {
-        get => GetValue<LevelIncreaseDesc>(2);
-        set => SetValue(2, value);
     }
 }

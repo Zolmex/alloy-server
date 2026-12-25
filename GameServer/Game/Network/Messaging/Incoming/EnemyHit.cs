@@ -16,7 +16,10 @@ public record EnemyHit : IIncomingPacket {
 
         var world = user.GameInfo.World;
         ref var target = ref world.Entities.Get(TargetId);
-        if (target.Id == EntityId.Null || target.Type != EntityType.Enemy)
+        if (target.Id == EntityId.Null || target.Type is not (EntityType.Enemy or EntityType.StaticObject))
+            return;
+
+        if (world.EntityCombat.Get(TargetId).Id == EntityId.Null) // Most scenery can't be damaged
             return;
 
         ref var enProjs = ref world.EntityProjectiles.Get(user.GameInfo.PlayerId);

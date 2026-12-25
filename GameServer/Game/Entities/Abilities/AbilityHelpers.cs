@@ -25,11 +25,6 @@ public static class AbilityHelpers {
         return (float)(Math.Truncate((value + (double)value * wisdom / 150) * precision) / precision);
     }
 
-    // Spells have the cost inside of their own element
-    public static int GetMpCost(Item item) {
-        return item.MpCost > 0 ? item.MpCost : item.Spell?.MpCost ?? 0;
-    }
-
     public static (ConditionEffectIndex, int)[] ToEffects(ConditionEffectIndex effect, int durationMs) {
         return effect == ConditionEffectIndex.Nothing ? null : [(effect, durationMs)];
     }

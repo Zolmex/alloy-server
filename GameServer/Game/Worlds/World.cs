@@ -155,6 +155,14 @@ public class World {
             case EntityType.GameObject:
                 break;
             case EntityType.StaticObject:
+                if (!en.Desc.Enemy)
+                    break;
+
+                // Destructible walls. They're still scenery, but they can be damaged
+                var wallConditions = new EntityConditions(this, ref en);
+                EntityConditions.Add(ref wallConditions);
+                var wallCombat = new EntityCombat(this, ref en);
+                EntityCombat.Add(ref wallCombat);
                 break;
             case EntityType.Portal:
                 var portalData = new PortalData(this, ref en);

@@ -95,6 +95,11 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
         foreach (var en in _world.Map.GetEntitiesWithin(pos, HIT_DIST_SQR))
             if (en.Type == EntityType.Enemy)
                 TryHitEntity(en.Id);
+
+        var tile = _world.Map[(int)pos.X, (int)pos.Y];
+        if (tile.Exists && tile.ObjectId != EntityId.Null &&
+            _world.EntityCombat.Get(tile.ObjectId).Id != EntityId.Null) // Destructible wall
+            TryHitEntity(tile.ObjectId);
     }
 
     public void TryHitEntity(EntityId enId) {

@@ -86,10 +86,10 @@ public static class StatExtensions {
                 var bonus = boosts?[i] ?? 0;
                 for (var slot = 0; slot < EntityInventory.FIRST_BAG_SLOT; slot++) {
                     var item = inv[slot];
-                    if (item?.StatBoosts == null)
+                    if (item?.ActivateOnEquips == null)
                         continue;
 
-                    foreach (var boost in item.StatBoosts)
+                    foreach (var boost in item.ActivateOnEquips)
                         if (boost.Stat == xmlId)
                             bonus += boost.Amount;
                 }

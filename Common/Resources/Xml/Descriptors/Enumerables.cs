@@ -12,39 +12,53 @@ public enum PathType : byte {
     CombinedPath
 }
 
-public enum ItemField : byte // Values here must equal the class name they use (if it's an ItemData field)
-{
-    ObjectId,
+// Has the same attributes as items in betterSkillys. The client identifies them by these values too, see its ItemData
+public enum ItemField : byte {
     ObjectType,
+    ObjectId,
+    Class,
+    DisplayId,
+    Texture1,
+    Texture2,
     SlotType,
-    Usable,
-    BagType,
-    Consumable,
-    Potion,
-    Soulbound,
-    Tex1,
-    Tex2,
-    Tier,
     Description,
+    Consumable,
+    InvUse,
+    Soulbound,
+    Potion,
+    Usable,
+    Resurrects,
     RateOfFire,
-    MpCost,
+    Tier,
+    BagType,
     FameBonus,
     NumProjectiles,
     ArcGap,
-    DisplayId,
+    MpCost,
+    MpEndCost,
+    ManaCostPerSecond,
     Cooldown,
-    Resurrects,
     Doses,
     MaxDoses,
-    EquipmentBoosts,
+    SuccessorId,
+    Backpack,
+    LDBoosted,
+    LTBoosted,
+    XpBoost,
+    Timer,
+    MultiPhase,
+    Treasure,
+    PermaPet,
+    Quantity,
+    QuantityLimit,
+    ActivateOnEquips,
     ActivateEffects,
-    Projectile,
-    Rarity,
-    GemstoneLimit,
-    Gemstones,
-    Gemstone,
-    ItemLevel,
-    LevelIncreases
+    OnPlayerHitActivateEffects,
+    OnPlayerShootActivateEffects,
+    OnPlayerAbilityActivateEffects,
+    OnPlayerPassiveActivateEffects,
+    OnEnemyHitActivateEffects,
+    Projectiles
 }
 
 public enum ActivateEffectField : byte {
@@ -58,7 +72,7 @@ public enum ActivateEffectField : byte {
     Color,
     MaxTargets,
     ObjectId,
-    LevelIncreases,
+    DungeonName,
     NumShots,
     Stat,
     SkinType,
@@ -92,7 +106,16 @@ public enum ActivateEffectField : byte {
     Type,
     TargetMouseRange,
     WisPerTarget,
-    ArcDegrees
+    ArcDegrees,
+    LockedName,
+    Proc,
+    HealthThreshold,
+    HealthRequired,
+    HealthRequiredRelative,
+    ManaCost,
+    ManaRequired,
+    DamageThreshold,
+    RequiredConditions
 }
 
 public enum ProjectileField : byte {
@@ -113,14 +136,7 @@ public enum ProjectileField : byte {
     Amplitude,
     Frequency,
     Magnitude,
-    Size,
-    LevelIncreases
-}
-
-public enum GemstoneField : byte {
-    SlotTypes,
-    Origin,
-    Boosts
+    Size
 }
 
 public enum ConditionEffectField : byte {
@@ -128,101 +144,7 @@ public enum ConditionEffectField : byte {
     DurationMS
 }
 
-public enum GemstoneBoostField : byte {
-    BoostType,
-    Stat,
-    Amount,
-    BoostTarget
-}
-
-public enum LevelIncreaseField : byte {
-    Field,
-    Rate,
-    Amount
-}
-
 public enum EquipmentBoostField : byte {
     Stat,
-    Amount,
-    LevelIncrease
-}
-
-public enum SheathDescField : byte {
-    Capacity,
-    SlashDamage,
-    Efficiency,
-    ManaPerSlash,
-    SlashCooldownMS,
-    Radius,
-    Effects,
-    StanceDuration
-}
-
-public enum SpellDescField : byte {
-    MpCost,
-    NumProjectiles,
-    ProjectileId,
-    MpRefundPerHit
-}
-
-public enum QuiverDescField : byte {
-    MpCost,
-    ProjectileId,
-    ArrowChance,
-    MaxArrows,
-    UseMpArrows,
-    MpProjectileId
-}
-
-public enum PoisonDescField : byte {
-    MpCost,
-    Effects,
-    Damage,
-    TickSpeed,
-    Duration,
-    ThrowRange,
-    ThrowTravelTime,
-    PoisonRange,
-    SpreadRange,
-    SpreadTargetsNum,
-    SpreadEfficiency,
-    ImpactDamage
-}
-
-public enum HelmDescField : byte {
-    MpCost,
-    Duration,
-    StacksGain,
-    StacksLost,
-    StatsModifier,
-    HoldEffects,
-    MpDrain
-}
-
-public enum CloakDescField : byte {
-    MpCost,
-    Duration,
-    StatsModifier,
-    MinStatEfficiency,
-    BoostDuration
-}
-
-public enum SealDescField : byte {
-    MpCost,
-    Duration,
-    MaxStack,
-    BannerSpeed,
-    Radius,
-    ShieldAmount,
-    MaxAllies,
-    EfficiencyReductionPerPlayer,
-    StatsModifier,
-    BoostDuration
-}
-
-public enum FieldBoostType {
-    All,
-    ItemLevel,
-    Gemstone,
-    Modifiers
+    Amount
 }

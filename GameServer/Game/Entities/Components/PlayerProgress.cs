@@ -110,7 +110,7 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
         if (conditions.Has(ConditionEffectIndex.NinjaSpeedy))
             drain += NINJA_MP_PER_SECOND;
         if (ChannelItem != null && conditions.Has(ConditionEffectIndex.ManaDeplete))
-            drain += ChannelItem.MpCostPerSecond;
+            drain += ChannelItem.ManaCostPerSecond;
         return drain;
     }
 

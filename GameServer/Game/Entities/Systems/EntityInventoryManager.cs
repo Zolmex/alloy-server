@@ -79,7 +79,7 @@ public class EntityInventoryManager(World world, int capacity) : ManagerBase<Ent
             !playerInv.IsEquippable(item2, cmd.SlotA.SlotId))
             return false;
 
-        playerInv.SwapSlots(cmd.SlotA.SlotId, cmd.SlotB.SlotId);
+        SwapOrStack(ref playerInv, cmd.SlotA.SlotId, cmd.SlotB.SlotId);
         return true;
     }
 
@@ -131,7 +131,10 @@ public class EntityInventoryManager(World world, int capacity) : ManagerBase<Ent
 
         var playerItem = playerInv[playerSlot];
         var containerItem = containerInv[containerSlot];
-        if (takeOnly && playerItem != null)
+        var stacks = playerIsSlotA
+            ? playerItem?.CanStackOn(containerItem) == true
+            : containerItem?.CanStackOn(playerItem) == true;
+        if (takeOnly && playerItem != null && (playerIsSlotA || !stacks)) // Nothing is left in the chest when taking doses out of it
             return false;
 
         // Soulbound items can't be handed over to other players through a public container
@@ -142,8 +145,15 @@ public class EntityInventoryManager(World world, int capacity) : ManagerBase<Ent
             !containerInv.IsEquippable(playerItem, containerSlot))
             return false;
 
-        playerInv.SetItem(playerSlot, containerItem);
-        containerInv.SetItem(containerSlot, playerItem);
+        if (!stacks) {
+            playerInv.SetItem(playerSlot, containerItem);
+            containerInv.SetItem(containerSlot, playerItem);
+        }
+        else if (playerIsSlotA)
+            EntityInventory.MoveDoses(ref playerInv, playerSlot, ref containerInv, containerSlot);
+        else
+            EntityInventory.MoveDoses(ref containerInv, containerSlot, ref playerInv, playerSlot);
+
         RemoveEmptyBag(ref containerInv);
         return true;
     }
@@ -170,8 +180,15 @@ public class EntityInventoryManager(World world, int capacity) : ManagerBase<Ent
             !containerInv.IsEquippable(containerInv[cmd.SlotB.SlotId], cmd.SlotA.SlotId))
             return false;
 
-        containerInv.SwapSlots(cmd.SlotA.SlotId, cmd.SlotB.SlotId);
+        SwapOrStack(ref containerInv, cmd.SlotA.SlotId, cmd.SlotB.SlotId);
         return true;
+    }
+
+    private static void SwapOrStack(ref EntityInventory inv, int fromSlot, int toSlot) {
+        if (inv[fromSlot]?.CanStackOn(inv[toSlot]) == true)
+            EntityInventory.MoveDoses(ref inv, fromSlot, ref inv, toSlot);
+        else
+            inv.SwapSlots(fromSlot, toSlot);
     }
 
     private static bool Unstack(ref EntityInventory playerInv, int potionSlot, ref EntityInventory toInv, int toSlot) {

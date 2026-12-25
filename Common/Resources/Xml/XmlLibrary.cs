@@ -30,7 +30,6 @@ public static class XmlLibrary {
     public static readonly ConcurrentDictionary<ushort, TileDesc> TileDescs = new();
     private static readonly ConcurrentDictionary<string, TileDesc> _id2Tile = new();
     public static readonly ConcurrentDictionary<TerrainType, List<ObjectDesc>> TerrainEnemies = new();
-    public static readonly ConcurrentDictionary<ushort, Item> Gemstones = new();
     public static readonly ConcurrentDictionary<ushort, SkinDesc> SkinDescs = new();
 
     /// <summary>
@@ -71,8 +70,6 @@ public static class XmlLibrary {
                     var item = new Item(xml);
                     ItemDescs.TryAdd(type, item);
                     _id2Item.TryAdd(id, item);
-                    if (xml.HasElement("Gemstone"))
-                        Gemstones.TryAdd(type, item);
                 }
 
                 if (xml.HasElement("Skin"))

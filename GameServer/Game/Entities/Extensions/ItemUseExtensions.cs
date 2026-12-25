@@ -67,10 +67,11 @@ public static class ItemUseExtensions {
                     return false;
             }
             else if (!isPotionStack) {
-                if (!item.Consumable) // Equipment has no use by itself
+                if (!item.TypeOfConsumable) // Equipment has no use by itself
                     return false;
 
-                inv.SetItem(slot.SlotId, null);
+                if (item.Consumable) // The rest can be used as many times as wanted
+                    ConsumeDose(ref inv, slot.SlotId, item);
             }
 
             var save = item.IsBoost;
@@ -113,9 +114,9 @@ public static class ItemUseExtensions {
             ref var progress = ref user.GameInfo.World.PlayerProgress.Get(user.GameInfo.PlayerId);
             if (item.XpBoost)
                 user.ApplyBoost(ref progress.XpBoostMs, item, "XP");
-            if (item.LootDropBoost)
+            if (item.LDBoosted)
                 user.ApplyBoost(ref progress.LootDropBoostMs, item, "loot drop");
-            if (item.LootTierBoost)
+            if (item.LTBoosted)
                 user.ApplyBoost(ref progress.LootTierBoostMs, item, "loot tier");
         }
 
@@ -168,13 +169,13 @@ public static class ItemUseExtensions {
             switch (ae.AEIndex) {
                 case ActivateEffectIndex.Dye:
                     if (item.Root.HasElement("Tex1")) {
-                        info.Char.TextureOne = item.Tex1;
-                        stats.Set(StatType.Tex1, item.Tex1);
+                        info.Char.TextureOne = item.Texture1;
+                        stats.Set(StatType.Tex1, item.Texture1);
                     }
 
                     if (item.Root.HasElement("Tex2")) {
-                        info.Char.TextureTwo = item.Tex2;
-                        stats.Set(StatType.Tex2, item.Tex2);
+                        info.Char.TextureTwo = item.Texture2;
+                        stats.Set(StatType.Tex2, item.Texture2);
                     }
 
                     break;
@@ -228,6 +229,18 @@ public static class ItemUseExtensions {
         }
     }
 
+    private static void ConsumeDose(ref EntityInventory inv, int slot, Item item) {
+        if (item.IsStackable && item.Doses > 1) {
+            item.Doses--;
+            inv.UpdateSlot(slot);
+            return;
+        }
+
+        // Without a limit of doses, there's another item for when it has one less
+        var successor = item.IsStackable || item.SuccessorId == null ? null : XmlLibrary.Id2Item(item.SuccessorId);
+        inv.SetItem(slot, successor == null ? null : new Item(successor.Root));
+    }
+
     private static bool CanUseContainer(ref EntityView player, EntityId containerId, int accId) {
         ref var container = ref player.World.Entities.Get(containerId);
         if (container.Id == EntityId.Null || container.Type != EntityType.Container)
@@ -245,11 +258,11 @@ public static class ItemUseExtensions {
         ref var progress = ref player.World.PlayerProgress.Get(player.Id);
         var now = GameLogic.WorldTime.TotalElapsedMs;
         var mp = player.Stats.GetInt(StatType.MP);
-        var cost = AbilityHelpers.GetMpCost(item);
+        var cost = item.MpCost;
         if (now < progress.NextAbilityUse || mp < cost)
             return false;
 
-        progress.NextAbilityUse = now + item.Cooldown;
+        progress.NextAbilityUse = now + (long)(item.Cooldown * 1000);
         player.Stats.Set(StatType.MP, mp - cost);
         return true;
     }
