@@ -48,11 +48,6 @@ public struct EntityConditions : IEntityIdentifiable, IDisposable {
         UpdateStats();
     }
 
-    public void Apply(ReadOnlySpan<(ConditionEffectIndex Effect, int DurationMs)> effects) {
-        foreach (var (effect, durationMs) in effects)
-            Apply(effect, durationMs);
-    }
-
     public void Remove(ConditionEffectIndex effect) {
         if (!Has(effect))
             return;
@@ -78,7 +73,7 @@ public struct EntityConditions : IEntityIdentifiable, IDisposable {
         UpdateStats();
     }
 
-    private readonly bool IsImmune(ConditionEffectIndex effect) {
+    public readonly bool IsImmune(ConditionEffectIndex effect) {
         return effect switch {
             ConditionEffectIndex.Stunned => Has(ConditionEffectIndex.StunImmune),
             ConditionEffectIndex.Slowed => Has(ConditionEffectIndex.SlowedImmune),

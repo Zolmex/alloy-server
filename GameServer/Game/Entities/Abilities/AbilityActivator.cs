@@ -374,7 +374,7 @@ public static class AbilityActivator {
                 continue;
 
             world.AbilityObjects.AddPoison(en.Id, playerId, accId, ae.TotalDamage, ae.DurationMS, wisdom);
-            world.HitEntity(en.Id, playerId, accId, impactDamage, effects, armorPiercing: true);
+            world.HitEntity(en.Id, playerId, accId, impactDamage, effects, true, true);
         }
     }
 
@@ -395,7 +395,7 @@ public static class AbilityActivator {
                 continue;
 
             var hp = world.EntityStats.Get(en.Id).GetInt(StatType.HP);
-            var dealt = Math.Min(hp, world.HitEntity(en.Id, player.Id, accId, damage));
+            var dealt = Math.Min(hp, world.HitEntity(en.Id, player.Id, accId, damage, showText: true));
             if (dealt <= 0)
                 continue;
 
@@ -460,23 +460,13 @@ public static class AbilityActivator {
         var aim = pos.AngleRadians(usePos);
         var arc = ae.ArcDegrees * MathF.PI / 180f;
         var target = FindLightningTarget(world, pos, MAX_ABILITY_DIST, [], aim, arc);
-        if (target == EntityId.Null) {
-            for (var i = -1; i <= 1; i++) {
-                var angle = aim + arc * i;
-                world.ShowLine(new WorldPosData(pos.X + MAX_ABILITY_DIST * MathF.Cos(angle),
-                    pos.Y + MAX_ABILITY_DIST * MathF.Sin(angle)), player.Id, GetColor(ae, LIGHTNING_COLOR));
-            }
-
-            return;
-        }
-
         var effects = AbilityHelpers.ToEffects(ae.EffectDesc.Effect, ae.EffectDesc.DurationMS);
         var maxTargets = ae.MaxTargets > 0 ? ae.MaxTargets : DEFAULT_LIGHTNING_TARGETS;
         var hit = new List<EntityId>(maxTargets);
         var previous = player.Id;
         while (target != EntityId.Null) {
             hit.Add(target);
-            world.HitEntity(target, player.Id, accId, damage, effects);
+            world.HitEntity(target, player.Id, accId, damage, effects, true);
 
             var targetPos = world.EntityStats.Get(target).Pos;
             world.ShowEffectNearby(targetPos, player.Id, new ShowEffect((byte)ShowEffectIndex.Lightning, previous,

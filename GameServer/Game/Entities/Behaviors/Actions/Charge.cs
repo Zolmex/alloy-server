@@ -32,7 +32,7 @@ public record Charge : BehaviorScript {
         if (host.Conditions.Has(ConditionEffectIndex.Paralyzed))
             return BehaviorTickState.BehaviorFailed;
 
-        var status = BehaviorTickState.BehaviorActive;
+        var status = BehaviorTickState.BehaviorFailed; // Doesn't move while resting
         if (chargeState.RemainingTime <= 0) {
             if (chargeState.Direction == Vector2.Zero) {
                 var plrId = host.World.Map.GetNearestTarget(host.Stats.Pos, _range * _range);
@@ -65,6 +65,8 @@ public record Charge : BehaviorScript {
             var newX = host.Stats.Pos.X + chargeState.Direction.X * dist;
             var newY = host.Stats.Pos.Y + chargeState.Direction.Y * dist;
             host.Stats.Move(newX, newY);
+            if (status == BehaviorTickState.BehaviorFailed)
+                status = BehaviorTickState.BehaviorActive;
         }
 
         chargeState.RemainingTime -= time.ElapsedMsDelta;

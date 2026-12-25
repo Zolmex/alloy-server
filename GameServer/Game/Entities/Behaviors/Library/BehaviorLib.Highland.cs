@@ -11,14 +11,14 @@ public partial class BehaviorLib {
     public static State Minotaur =>
         new(
             new LootDrop( // Threshold: 1%
-                // new TierLoot(5, ItemType.Weapon, 0.26),
-                // new TierLoot(6, ItemType.Weapon, 0.18),
-                // new TierLoot(7, ItemType.Weapon, 0.10),
-                // new TierLoot(5, ItemType.Armor, 0.26),
-                // new TierLoot(6, ItemType.Armor, 0.18),
-                // new TierLoot(7, ItemType.Armor, 0.10),
-                // new TierLoot(3, ItemType.Ring, 0.10),
-                // new TierLoot(3, ItemType.Ability, 0.2)
+                new TierLoot(5, ItemType.Weapon, 0.26f, 0.01f),
+                new TierLoot(6, ItemType.Weapon, 0.18f, 0.01f),
+                new TierLoot(7, ItemType.Weapon, 0.10f, 0.01f),
+                new TierLoot(5, ItemType.Armor, 0.26f, 0.01f),
+                new TierLoot(6, ItemType.Armor, 0.18f, 0.01f),
+                new TierLoot(7, ItemType.Armor, 0.10f, 0.01f),
+                new TierLoot(3, ItemType.Ring, 0.10f, 0.01f),
+                new TierLoot(3, ItemType.Ability, 0.2f, 0.01f)
             ),
             new State("idle",
                 //new StayAbove(0.6, 160),
@@ -56,8 +56,10 @@ public partial class BehaviorLib {
                 new Shoot(path: new LinePath(9f), targeted: false, projName: "Blade", damage: 28, lifetimeMs: 430,
                     maxRadius: 7, fixedAngle: 15, count: 6, shootAngle: 60, cooldownMS: 800, coolDownOffset: 1000,
                     multiHit: true, passesCover: true),
-                new Follow(4.07f, acquireRange: 10, distFromTarget: 1),
-                new Wander(4.07f),
+                new Prioritize(
+                    new Follow(4.07f, acquireRange: 10, distFromTarget: 1),
+                    new Wander(4.07f)
+                ),
                 new TimedTransition(3500, "pause")
             ),
             new State("pause",
@@ -70,13 +72,13 @@ public partial class BehaviorLib {
     public static State OgreKing =>
         new(
             new LootDrop( // Threshold: 1%
-                // new TierLoot(4, ItemType.Weapon, 0.2),
-                // new TierLoot(5, ItemType.Weapon, 0.1),
-                // new TierLoot(4, ItemType.Armor, 0.2),
-                // new TierLoot(5, ItemType.Armor, 0.15),
-                // new TierLoot(6, ItemType.Armor, 0.10),
-                // new TierLoot(2, ItemType.Ring, 0.15),
-                // new TierLoot(2, ItemType.Ability, 0.18)
+                new TierLoot(4, ItemType.Weapon, 0.2f, 0.01f),
+                new TierLoot(5, ItemType.Weapon, 0.1f, 0.01f),
+                new TierLoot(4, ItemType.Armor, 0.2f, 0.01f),
+                new TierLoot(5, ItemType.Armor, 0.15f, 0.01f),
+                new TierLoot(6, ItemType.Armor, 0.10f, 0.01f),
+                new TierLoot(2, ItemType.Ring, 0.15f, 0.01f),
+                new TierLoot(2, ItemType.Ability, 0.18f, 0.01f)
             ),
             new Spawn("Ogre Warrior", maxSpawnsPerReset: 4, cooldownMs: 12000),
             new Spawn("Ogre Mage", maxSpawnsPerReset: 2, cooldownMs: 16000),
@@ -99,8 +101,10 @@ public partial class BehaviorLib {
                 new State("slow_follow",
                     new Shoot(path: new LinePath(10f), targeted: true, projName: "Blade", damage: 50,
                         lifetimeMs: 400, maxRadius: 13, cooldownMS: 1000),
-                    new Follow(2.96f, acquireRange: 9, distFromTarget: 3.5f),
-                    new Wander(2.96f),
+                    new Prioritize(
+                        new Follow(2.96f, acquireRange: 9, distFromTarget: 3.5f),
+                        new Wander(2.96f)
+                    ),
                     new TimedTransition(4000, "grenade1")
                 ),
                 new HpLessTransition(0.45f, "furious")
@@ -117,10 +121,12 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(10f), targeted: true, projName: "Blade", damage: 45, lifetimeMs: 400,
                 maxRadius: 3, predictive: 0.5f, cooldownMS: 1000),
-            new Protect(1.2f, "Ogre King", 15, 10, 5),
-            new Follow(1.4f, acquireRange: 10.5f, distFromTarget: 1.6f, cooldownOffsetMS: 2600, cooldownMS: 2200),
-            new Orbit(4.07f, 6),
-            new Wander(2.96f)
+            new Prioritize(
+                new Protect(1.2f, "Ogre King", 15, 10, 5),
+                new Follow(1.4f, acquireRange: 10.5f, distFromTarget: 1.6f, cooldownOffsetMS: 2600, cooldownMS: 2200),
+                new Orbit(4.07f, 6),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Ogre Mage")]
@@ -128,9 +134,11 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(6.7f), targeted: true, projName: "Green Magic", damage: 38,
                 lifetimeMs: 1500, maxRadius: 10, predictive: 0.3f, cooldownMS: 1000),
-            new Protect(1.2f, "Ogre King", 30, 10),
-            new Orbit(3.5f, 6),
-            new Wander(2.96f)
+            new Prioritize(
+                new Protect(1.2f, "Ogre King", 30, 10),
+                new Orbit(3.5f, 6),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Ogre Wizard")]
@@ -138,31 +146,35 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(5f), targeted: true, projName: "Green Bolt", damage: 40, lifetimeMs: 2200,
                 maxRadius: 10, cooldownMS: 300),
-            new Protect(1.2f, "Ogre King", 30, 10),
-            new Orbit(3.5f, 6),
-            new Wander(2.96f)
+            new Prioritize(
+                new Protect(1.2f, "Ogre King", 30, 10),
+                new Orbit(3.5f, 6),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Lizard God")]
     public static State LizardGod =>
         new(
             new LootDrop( // Threshold 1%
-                // new TierLoot(5, ItemType.Weapon, 0.28),
-                // new TierLoot(6, ItemType.Weapon, 0.20),
-                // new TierLoot(7, ItemType.Weapon, 0.10),
-                // new TierLoot(5, ItemType.Armor, 0.26),
-                // new TierLoot(6, ItemType.Armor, 0.18),
-                // new TierLoot(7, ItemType.Armor, 0.10),
-                // new TierLoot(3, ItemType.Ring, 0.15),
-                // new TierLoot(3, ItemType.Ability, 0.15)
+                new TierLoot(5, ItemType.Weapon, 0.28f, 0.01f),
+                new TierLoot(6, ItemType.Weapon, 0.20f, 0.01f),
+                new TierLoot(7, ItemType.Weapon, 0.10f, 0.01f),
+                new TierLoot(5, ItemType.Armor, 0.26f, 0.01f),
+                new TierLoot(6, ItemType.Armor, 0.18f, 0.01f),
+                new TierLoot(7, ItemType.Armor, 0.10f, 0.01f),
+                new TierLoot(3, ItemType.Ring, 0.15f, 0.01f),
+                new TierLoot(3, ItemType.Ability, 0.15f, 0.01f)
             ),
             new Spawn("Night Elf Archer", maxSpawnsPerReset: 4),
             new Spawn("Night Elf Warrior", maxSpawnsPerReset: 3),
             new Spawn("Night Elf Mage", maxSpawnsPerReset: 2),
             new Spawn("Night Elf Veteran", maxSpawnsPerReset: 2),
             new Spawn("Night Elf King", maxSpawnsPerReset: 1),
-            new Follow(6.4f, 7),
-            new Wander(2.96f),
+            new Prioritize(
+                new Follow(6.4f, 7),
+                new Wander(2.96f)
+            ),
             new State("idle",
                 new EntityWithinTransition("normal_attack", radius: 10.2f)
             ),
@@ -187,8 +199,10 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(7.5f), targeted: true, projName: "Blue Arrow", damage: 36,
                 lifetimeMs: 2000, maxRadius: 10, predictive: 1f, cooldownMS: 1000),
-            new Follow(9f, 7),
-            new Wander(2.96f)
+            new Prioritize(
+                new Follow(9f, 7),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Night Elf Warrior")]
@@ -196,8 +210,10 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(10f), targeted: true, projName: "Blade", damage: 36, lifetimeMs: 800,
                 maxRadius: 3, predictive: 1f, cooldownMS: 1000),
-            new Follow(9f, 1),
-            new Wander(2.96f)
+            new Prioritize(
+                new Follow(9f, 1),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Night Elf Mage")]
@@ -205,8 +221,10 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(6f), targeted: true, projName: "Blue Magic", damage: 40, lifetimeMs: 2000,
                 maxRadius: 10, predictive: 1f, cooldownMS: 1000, multiHit: true),
-            new Follow(9f, 7),
-            new Wander(2.96f)
+            new Prioritize(
+                new Follow(9f, 7),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Night Elf Veteran")]
@@ -214,8 +232,10 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(8f), targeted: true, projName: "Gold Arrow", damage: 45, lifetimeMs: 2000,
                 maxRadius: 10, predictive: 1f, cooldownMS: 1000, size: 120, multiHit: true),
-            new Follow(9f, 7),
-            new Wander(2.96f)
+            new Prioritize(
+                new Follow(9f, 7),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Night Elf King")]
@@ -223,30 +243,34 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(7f), targeted: true, projName: "Green Magic", damage: 55, lifetimeMs: 1200,
                 maxRadius: 10, predictive: 1f, cooldownMS: 1000),
-            new Follow(9f, 7),
-            new Wander(2.96f)
+            new Prioritize(
+                new Follow(9f, 7),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Undead Dwarf God")]
     public static State UndeadDwarfGod =>
         new(
             new LootDrop(
-                // new TierLoot(5, ItemType.Weapon, 0.26),
-                // new TierLoot(6, ItemType.Weapon, 0.18),
-                // new TierLoot(7, ItemType.Weapon, 0.1),
-                // new TierLoot(5, ItemType.Armor, 0.26),
-                // new TierLoot(6, ItemType.Armor, 0.18),
-                // new TierLoot(7, ItemType.Armor, 0.1),
-                // new TierLoot(3, ItemType.Ring, 0.1),
-                // new TierLoot(3, ItemType.Ability, 0.2)
+                new TierLoot(5, ItemType.Weapon, 0.26f, 0.01f),
+                new TierLoot(6, ItemType.Weapon, 0.18f, 0.01f),
+                new TierLoot(7, ItemType.Weapon, 0.1f, 0.01f),
+                new TierLoot(5, ItemType.Armor, 0.26f, 0.01f),
+                new TierLoot(6, ItemType.Armor, 0.18f, 0.01f),
+                new TierLoot(7, ItemType.Armor, 0.1f, 0.01f),
+                new TierLoot(3, ItemType.Ring, 0.1f, 0.01f),
+                new TierLoot(3, ItemType.Ability, 0.2f, 0.01f)
             ),
             new Spawn("Undead Dwarf Warrior", maxSpawnsPerReset: 3),
             new Spawn("Undead Dwarf Axebearer", maxSpawnsPerReset: 3),
             new Spawn("Undead Dwarf Mage", maxSpawnsPerReset: 3),
             new Spawn("Undead Dwarf King", maxSpawnsPerReset: 2),
             new Spawn("Soulless Dwarf", maxSpawnsPerReset: 1),
-            new Follow(6.3f, 7),
-            new Wander(2.96f),
+            new Prioritize(
+                new Follow(6.3f, 7),
+                new Wander(2.96f)
+            ),
             new Shoot(path: new LinePath(7f), targeted: true, projName: "Pink Bolt", damage: 30, lifetimeMs: 1700,
                 maxRadius: 10, count: 3, shootAngle: 15, cooldownMS: 1000),
             new Shoot(path: new LinePath(6f), targeted: true, projName: "Blue Star", damage: 0, lifetimeMs: 2200,
@@ -258,8 +282,10 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(6f), targeted: true, projName: "Blade", damage: 40, lifetimeMs: 1200,
                 maxRadius: 3, cooldownMS: 1000),
-            new Follow(6.3f, 1),
-            new Wander(2.96f)
+            new Prioritize(
+                new Follow(6.3f, 1),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Undead Dwarf Axebearer")]
@@ -267,8 +293,10 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(12f), targeted: true, projName: "Blade", damage: 46, lifetimeMs: 400,
                 maxRadius: 3, cooldownMS: 1000),
-            new Follow(6.3f, 1),
-            new Wander(2.96f)
+            new Prioritize(
+                new Follow(6.3f, 1),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Undead Dwarf Mage")]
@@ -278,9 +306,11 @@ public partial class BehaviorLib {
                 new Shoot(path: new LinePath(5), targeted: true, projName: "Blue Bolt", damage: 32,
                     lifetimeMs: 2400, maxRadius: 8, predictive: 0.3f, cooldownMS: 1000, coolDownOffset: 500,
                     multiHit: true),
-                new Protect(4.62f, "Undead Dwarf King", 11, 10, 3),
-                new Orbit(4.62f, 3.5f, 11),
-                new Wander(4.62f),
+                new Prioritize(
+                    new Protect(4.62f, "Undead Dwarf King", 11, 10, 3),
+                    new Orbit(4.62f, 3.5f, 11),
+                    new Wander(4.62f)
+                ),
                 new TimedTransition(3500, "circle_king")
             ),
             new State("circle_king",
@@ -290,9 +320,11 @@ public partial class BehaviorLib {
                 new Shoot(path: new LinePath(5), targeted: true, projName: "Blue Bolt", damage: 32,
                     lifetimeMs: 2400, maxRadius: 8, count: 5, shootAngle: 72, fixedAngle: 33, predictive: 0.3f,
                     cooldownMS: 1600, coolDownOffset: 1300, multiHit: true),
-                new Orbit(7.4f, 2.5f, target: "Undead Dwarf King", acquireRange: 12, radiusVariance: 0.1f,
-                    speedVariance: 0.1f),
-                new Wander(4.62f),
+                new Prioritize(
+                    new Orbit(7.4f, 2.5f, target: "Undead Dwarf King", acquireRange: 12, radiusVariance: 0.1f,
+                        speedVariance: 0.1f),
+                    new Wander(4.62f)
+                ),
                 new TimedTransition(3500, "circle_player")
             )
         );
@@ -302,8 +334,10 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(10f), targeted: true, projName: "Blade", damage: 52, lifetimeMs: 600,
                 maxRadius: 3, cooldownMS: 1000),
-            new Follow(5.1f, 1.4f),
-            new Wander(2.96f)
+            new Prioritize(
+                new Follow(5.1f, 1.4f),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Soulless Dwarf")]
@@ -315,21 +349,27 @@ public partial class BehaviorLib {
                 new EntityWithinTransition("run1", 10.5f)
             ),
             new State("run1",
-                new Protect(6.84f, "Undead Dwarf God", 16, 10),
-                new Wander(2.96f),
+                new Prioritize(
+                    new Protect(6.84f, "Undead Dwarf God", 16, 10),
+                    new Wander(2.96f)
+                ),
                 new TimedTransition(2000, "run2")
             ),
             new State("run2",
-                new StayAwayFrom(5.1f, 4),
-                new Wander(2.96f),
+                new Prioritize(
+                    new StayAwayFrom(5.1f, 4),
+                    new Wander(2.96f)
+                ),
                 new TimedTransition(1400, "run3")
             ),
             new State("run3",
-                new Protect(6.3f, "Undead Dwarf King", 16, 2, 2),
-                new Protect(6.3f, "Undead Dwarf Axebearer", 16, 2,
-                    2),
-                new Protect(6.3f, "Undead Dwarf Warrior", 16, 2, 2),
-                new Wander(2.96f),
+                new Prioritize(
+                    new Protect(6.3f, "Undead Dwarf King", 16, 2, 2),
+                    new Protect(6.3f, "Undead Dwarf Axebearer", 16, 2,
+                        2),
+                    new Protect(6.3f, "Undead Dwarf Warrior", 16, 2, 2),
+                    new Wander(2.96f)
+                ),
                 new TimedTransition(2000, "idle")
             )
         );
@@ -338,20 +378,22 @@ public partial class BehaviorLib {
     public static State FlayerGod =>
         new(
             new LootDrop( // Threshold 1%
-                // new TierLoot(5, ItemType.Weapon, 0.26),
-                // new TierLoot(6, ItemType.Weapon, 0.18),
-                // new TierLoot(7, ItemType.Weapon, 0.1),
-                // new TierLoot(5, ItemType.Armor, 0.26),
-                // new TierLoot(6, ItemType.Armor, 0.18),
-                // new TierLoot(7, ItemType.Armor, 0.1),
-                // new TierLoot(3, ItemType.Ring, 0.15),
-                // new TierLoot(3, ItemType.Ability, 0.15)
+                new TierLoot(5, ItemType.Weapon, 0.26f, 0.01f),
+                new TierLoot(6, ItemType.Weapon, 0.18f, 0.01f),
+                new TierLoot(7, ItemType.Weapon, 0.1f, 0.01f),
+                new TierLoot(5, ItemType.Armor, 0.26f, 0.01f),
+                new TierLoot(6, ItemType.Armor, 0.18f, 0.01f),
+                new TierLoot(7, ItemType.Armor, 0.1f, 0.01f),
+                new TierLoot(3, ItemType.Ring, 0.15f, 0.01f),
+                new TierLoot(3, ItemType.Ability, 0.15f, 0.01f)
             ),
             new Spawn("Flayer", maxSpawnsPerReset: 2),
             new Spawn("Flayer Veteran", maxSpawnsPerReset: 3),
             new Spawn("Flayer God", maxSpawnsPerReset: 2, maxDensity: 2, cooldownMs: 60000),
-            new Follow(6.3f, 7),
-            new Wander(2.96f),
+            new Prioritize(
+                new Follow(6.3f, 7),
+                new Wander(2.96f)
+            ),
             new Shoot(path: new LinePath(5f), targeted: true, projName: "Green Magic", damage: 60, lifetimeMs: 2200,
                 maxRadius: 10, predictive: 0.5f, cooldownMS: 400),
             new Shoot(path: new LinePath(7f), targeted: true, projName: "Grey Star", damage: 0, lifetimeMs: 2200,
@@ -363,8 +405,10 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(5f), targeted: true, projName: "Blue Magic", damage: 40, lifetimeMs: 2700,
                 maxRadius: 10, predictive: 0.5f, cooldownMS: 1000),
-            new Follow(7.4f, 7),
-            new Wander(2.96f)
+            new Prioritize(
+                new Follow(7.4f, 7),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Flayer Veteran")]
@@ -372,13 +416,18 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(8f), targeted: true, projName: "Purple Magic", damage: 50,
                 lifetimeMs: 1500, maxRadius: 10, predictive: 0.5f, cooldownMS: 1000),
-            new Follow(7.4f, 7),
-            new Wander(2.96f)
+            new Prioritize(
+                new Follow(7.4f, 7),
+                new Wander(2.96f)
+            )
         );
 
     [CharacterBehavior("Flamer King")]
     public static State FlamerKing =>
         new(
+            new LootDrop(
+                new TierLoot(2, ItemType.Ring, 0.04f)
+            ),
             new Spawn("Flamer", maxSpawnsPerReset: 5, cooldownMs: 10000),
             new State("Attacking",
                 new State("Charge",
@@ -416,12 +465,14 @@ public partial class BehaviorLib {
     public static State Flamer =>
         new(
             new LootDrop(
-                // new TierLoot(5, ItemType.Weapon, 0.04)
+                new TierLoot(5, ItemType.Weapon, 0.04f)
             ),
             new State("Attacking",
                 new State("Charge",
-                    new Protect(4.62f, "Flamer King"),
-                    new Follow(4.62f, 0.1f),
+                    new Prioritize(
+                        new Protect(4.62f, "Flamer King"),
+                        new Follow(4.62f, 0.1f)
+                    ),
                     new EntityWithinTransition("Bullet", radius: 2)
                 ),
                 new State("Bullet",
@@ -464,41 +515,54 @@ public partial class BehaviorLib {
         new(
             new Shoot(path: new LinePath(7f), targeted: true, projName: "Red Fire", damage: 30, lifetimeMs: 2300,
                 maxRadius: 10, count: 2, shootAngle: 20, predictive: 0.3f, cooldownMS: 750, size: 80),
-            new Follow(11.84f, 2.5f, 10.5f, cooldownOffsetMS: 2200, cooldownMS: 3200),
-            new Wander(5.73f)
+            new Prioritize(
+                new Follow(11.84f, 2.5f, 10.5f, cooldownOffsetMS: 2200, cooldownMS: 3200),
+                new Wander(5.73f)
+            )
         );
 
     [CharacterBehavior("Juvenile White Dragon")]
     public static State JuvenileWhiteDragon =>
         new(
+            new LootDrop(
+                new TierLoot(7, ItemType.Weapon, 0.01f, 0.01f),
+                new TierLoot(6, ItemType.Armor, 0.07f, 0.01f),
+                new TierLoot(7, ItemType.Armor, 0.02f, 0.01f)
+            ),
             new Shoot(path: new LinePath(7f), targeted: true, projName: "Red Fire", damage: 43, lifetimeMs: 2200,
                 maxRadius: 10, count: 2, shootAngle: 20, predictive: 0.3f, cooldownMS: 750),
-            new Follow(10.73f, 2.2f, 10.5f, cooldownOffsetMS: 3000, cooldownMS: 3000),
-            new Wander(4.9f)
+            new Prioritize(
+                new Follow(10.73f, 2.2f, 10.5f, cooldownOffsetMS: 3000, cooldownMS: 3000),
+                new Wander(4.9f)
+            )
         );
 
     [CharacterBehavior("Adult White Dragon")]
     public static State AdultWhiteDragon =>
         new(
             new LootDrop( // Threshold 1%
-                // new TierLoot(7, ItemType.Armor, 0.05),
+                new TierLoot(7, ItemType.Armor, 0.05f, 0.01f),
                 new ItemLoot("Seal of the Divine", 0.015f, 0.01f),
                 new ItemLoot("White Drake Egg", 0.004f, 0.01f)
             ),
             new Shoot(path: new LinePath(7f), targeted: true, projName: "Red Fire", damage: 70, lifetimeMs: 2200,
                 maxRadius: 10, count: 3, shootAngle: 15, predictive: 0.3f, cooldownMS: 750, size: 120),
-            new Follow(8.5f, 1.8f, 10.5f, cooldownOffsetMS: 4000, cooldownMS: 2000),
-            new Wander(4.9f)
+            new Prioritize(
+                new Follow(8.5f, 1.8f, 10.5f, cooldownOffsetMS: 4000, cooldownMS: 2000),
+                new Wander(4.9f)
+            )
         );
 
     [CharacterBehavior("Shield Orc Shield")]
     public static State ShieldOrcShield =>
         new(
             new LootDrop(
-                // new TierLoot(2, ItemType.Ring, 0.01)
+                new TierLoot(2, ItemType.Ring, 0.01f)
             ),
-            new Orbit(6.3f, 3, target: "Shield Orc Flooder"),
-            new Wander(1.3f),
+            new Prioritize(
+                new Orbit(6.3f, 3, target: "Shield Orc Flooder"),
+                new Wander(1.3f)
+            ),
             new State("Attacking",
                 new State("Attack",
                     new Flash(0x000000, 10, 100),
@@ -524,7 +588,7 @@ public partial class BehaviorLib {
     public static State ShieldOrcFlooder =>
         new(
             new LootDrop(
-                // new TierLoot(4, ItemType.Ability, 0.01)
+                new TierLoot(4, ItemType.Ability, 0.01f)
             ),
             new Wander(1.3f),
             new State("Attacking",
@@ -552,7 +616,7 @@ public partial class BehaviorLib {
     public static State ShieldOrcKey =>
         new(
             new LootDrop(
-                // new TierLoot(4, ItemType.Armor, 0.01)
+                new TierLoot(4, ItemType.Armor, 0.01f)
             ),
             new Spawn("Shield Orc Flooder", maxSpawnsPerReset: 1, cooldownMs: 10000),
             new Spawn("Shield Orc Shield", maxSpawnsPerReset: 1, cooldownMs: 10000),
@@ -684,17 +748,20 @@ public partial class BehaviorLib {
     public static State Urgle =>
         new(
             new LootDrop(
-                // new TierLoot(5, ItemType.Weapon, 0.26),
-                // new TierLoot(6, ItemType.Weapon, 0.18),
-                // new TierLoot(7, ItemType.Weapon, 0.1),
-                // new TierLoot(5, ItemType.Armor, 0.26),
-                // new TierLoot(6, ItemType.Armor, 0.18),
-                // new TierLoot(7, ItemType.Armor, 0.1),
-                // new TierLoot(3, ItemType.Ring, 0.15),
-                // new TierLoot(3, ItemType.Ability, 0.15)
+                new TierLoot(5, ItemType.Weapon, 0.26f, 0.01f),
+                new TierLoot(6, ItemType.Weapon, 0.18f, 0.01f),
+                new TierLoot(7, ItemType.Weapon, 0.1f, 0.01f),
+                new TierLoot(5, ItemType.Armor, 0.26f, 0.01f),
+                new TierLoot(6, ItemType.Armor, 0.18f, 0.01f),
+                new TierLoot(7, ItemType.Armor, 0.1f, 0.01f),
+                new TierLoot(3, ItemType.Ring, 0.15f, 0.01f),
+                new TierLoot(3, ItemType.Ability, 0.15f, 0.01f)
             ),
             new DropPortalOnDeath("Spider Den Portal", 0.9f),
-            new Wander(3.5f, distanceFromSpawn: 3),
+            new Prioritize(
+                new ReturnToSpawn(5.18f, 3),
+                new Wander(3.5f, distanceFromSpawn: 3)
+            ),
             new Shoot(path: new LinePath(7f), targeted: true, projName: "White Bullet", damage: 48,
                 lifetimeMs: 1500, maxRadius: 8, predictive: 0.3f, cooldownMS: 1000, size: 80, multiHit: true),
             new State("idle",
@@ -738,7 +805,7 @@ public partial class BehaviorLib {
                 new ItemLoot("Potion of Defense", 1, 0.01f),
                 new ItemLoot("Potion of Speed", 1, 0.01f)
             ),
-            // new ScaleHP2(30),
+            new ScaleHP(30),
             new DropPortalOnDeath("Manor of the Immortals Portal"),
             new State("yay i am good",
                 new Taunt("Kyoufu no kage!", 0, 0.5f),

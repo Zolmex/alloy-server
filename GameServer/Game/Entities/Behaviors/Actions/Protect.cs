@@ -43,6 +43,7 @@ public record Protect : BehaviorScript {
             return BehaviorTickState.BehaviorFailed;
 
         Vector2 vect;
+        var moved = false;
         var s = protectInfo.State;
         var entityId = host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, _protectee, _acquireRange * _acquireRange);
         switch (s) {
@@ -71,6 +72,7 @@ public record Protect : BehaviorScript {
                     var newX = host.Stats.Pos.X + vect.X * dist;
                     var newY = host.Stats.Pos.Y + vect.Y * dist;
                     host.Stats.Move(newX, newY);
+                    moved = true;
                 }
                 else {
                     s = ProtectState.Protected;
@@ -99,6 +101,6 @@ public record Protect : BehaviorScript {
         }
 
         protectInfo.State = s;
-        return BehaviorTickState.BehaviorActive;
+        return moved ? BehaviorTickState.BehaviorActive : BehaviorTickState.BehaviorFailed;
     }
 }

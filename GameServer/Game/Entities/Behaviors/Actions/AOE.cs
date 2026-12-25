@@ -160,12 +160,12 @@ public class AOEDamager {
         if (Color.HasValue)
             foreach (var user in World.Map.GetUsersWithin(Pos.X, Pos.Y, AOE.SHOW_RADIUS_SQR))
                 user.SendPacket(new ShowEffect(
-                    (byte)ShowEffectIndex.Nova,
+                    (byte)ShowEffectIndex.Burst, // Novas can only be centered on an entity
                     EntityId.Null,
                     Color.Value,
-                    Radius,
+                    0,
                     new WorldPosData(Pos.X, Pos.Y),
-                    new WorldPosData()));
+                    new WorldPosData(Pos.X + Radius, Pos.Y)));
 
         if (++_activateCount < ActivateCount)
             World.AddTimedAction(CooldownMS, AOEActivate);

@@ -6,6 +6,7 @@ using Common.Resources.World;
 using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
+using GameServer.Game.Entities.Abilities;
 using GameServer.Game.Entities.Components.Data;
 using GameServer.Game.Entities.Events;
 using GameServer.Game.Entities.Extensions;
@@ -82,7 +83,11 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
 
         TotalDamageReceived += damage;
         _world.EntityCombat.MarkChanged(Id);
+        AddRecord(fromId, damage, fromAccId);
+    }
 
+    // Counts for loot and XP, without taking any HP
+    public void AddRecord(EntityId fromId, int damage, int fromAccId) {
         foreach (ref var record in DamageRecords.AsSpan())
             if (record.Id == fromId) {
                 record.DamageDealt += damage;
@@ -99,6 +104,8 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
         Damage(fromId, damage, fromAccId);
         if (_world.Users.TryGetValue(Id, out var user)) // Only players have an user
             user.SendPacket(new Notification(Id, "-" + damage, 0xFF0000));
+        else if (damage > 0)
+            _world.ShowDamage(Id, fromId, damage);
     }
 
     public void Tick(ref RealmTime time) {

@@ -30,7 +30,8 @@ public record PlayerShoot : IIncomingPacket {
         if (projDesc == null)
             return;
 
-        if (player.Conditions.Has(ConditionEffectIndex.Stunned) || player.Conditions.Has(ConditionEffectIndex.Paused)) {
+        if (player.Conditions.Has(ConditionEffectIndex.Stunned) || player.Conditions.Has(ConditionEffectIndex.Paused) ||
+            !player.TryShoot(weapon)) {
             player.World.EntityProjectiles.Get(player.Id).Add(EntityId.Null); // Keeps projectile ids in sync with the client
             return;
         }

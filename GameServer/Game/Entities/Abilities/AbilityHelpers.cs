@@ -69,9 +69,26 @@ public static class AbilityHelpers {
         public void ShowNotification(EntityId targetId, EntityId ownerId, string text, int color) {
             var pos = world.EntityStats.Get(targetId).Pos;
             world.Map.BroadcastNearby(pos, PlayerSightManager.SIGHT_RADIUS_SQR, user => {
-                if (user.GameInfo.Options.AllyNotifs || user.GameInfo.PlayerId == ownerId)
+                var playerId = user.GameInfo.PlayerId;
+                if (user.GameInfo.Options.AllyNotifs || playerId == ownerId || playerId == targetId)
                     user.SendPacket(new Notification(targetId, text, color));
             });
+        }
+
+        // For damage that the client doesn't know about
+        public void ShowDamage(EntityId targetId, EntityId ownerId, int damage) {
+            var pos = world.EntityStats.Get(targetId).Pos;
+            world.Map.BroadcastNearby(pos, PlayerSightManager.SIGHT_RADIUS_SQR, user => {
+                if (user.GameInfo.Options.AllyDamage || user.GameInfo.PlayerId == ownerId)
+                    user.SendPacket(new Notification(targetId, "-" + damage, 0xFF0000));
+            });
+        }
+
+        // The idle effect of traps, the client decides how big it is
+        public void ShowRing(EntityId targetId, EntityId ownerId, int color) {
+            var pos = world.EntityStats.Get(targetId).Pos;
+            world.ShowEffectNearby(pos, ownerId,
+                new ShowEffect((byte)ShowEffectIndex.Ring, targetId, color, 0, pos, default));
         }
 
         // Fires one of the item's projectiles. The client doesn't report hits made by these, so they're checked on the server

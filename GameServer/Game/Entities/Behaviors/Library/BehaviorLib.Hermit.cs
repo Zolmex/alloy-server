@@ -10,12 +10,12 @@ public partial class BehaviorLib {
     public static State HermitGod =>
         new(
             new LootDrop(
-                // LootTemplates.BasicDrop(threshold: 0.005f),
+                LootTemplates.BasicDrop(0.005f),
                 new ItemLoot("Potion of Vitality", 1f, 0.01f),
                 new ItemLoot("Potion of Dexterity", 1f, 0.01f),
                 new ItemLoot("Helm of the Juggernaut", 0.004f, 0.01f)
             ),
-            // new ScaleHP2(20),
+            new ScaleHP(20),
             new SpawnSetpieceOnDeath("HermitDeath", true),
             new OrderOnDeath(20, "Hermit God Tentacle Spawner", "Die"),
             new OrderOnDeath(20, "Hermit God Drop", "Die"),
@@ -99,10 +99,12 @@ public partial class BehaviorLib {
                 new ItemLoot("Health Potion", 0.1f),
                 new ItemLoot("Magic Potion", 0.1f)
             ),
-            new Follow(0.6f * 5.55f + 0.74f, acquireRange: 4, distFromTarget: 1), // Adjusted speed
-            new Orbit(0.3f * 5.55f + 0.74f, 10f, target: "Hermit God", speedVariance: 0.2f,
-                radiusVariance: 1.5f), // Adjusted speed
-            new Wander(0.6f * 5.55f + 0.74f), // Adjusted speed
+            new Prioritize(
+                new Follow(0.6f * 5.55f + 0.74f, acquireRange: 4, distFromTarget: 1),
+                new Orbit(0.3f * 5.55f + 0.74f, 10f, target: "Hermit God", speedVariance: 0.2f,
+                    radiusVariance: 1.5f),
+                new Wander(0.6f * 5.55f + 0.74f)
+            ),
             new Shoot(
                 projectilePropsId: 0,
                 maxRadius: 6,

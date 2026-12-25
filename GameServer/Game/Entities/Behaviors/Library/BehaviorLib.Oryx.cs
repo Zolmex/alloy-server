@@ -13,19 +13,19 @@ public partial class BehaviorLib {
                 new ItemLoot("Potion of Vitality", 1f, 0.29f),
                 new ItemLoot("Potion of Attack", 0.3f, 0.05f),
                 new ItemLoot("Potion of Defense", 0.3f, 0.05f),
-                new ItemLoot("Potion of Wisdom", 0.3f, 0.05f)
+                new ItemLoot("Potion of Wisdom", 0.3f, 0.05f),
                 // new ItemLoot("Oryx's Arena Key", 0.01f, 0.20f)
-                // new TierLoot(10, ItemType.Weapon, 0.07f, 0.1f),
-                // new TierLoot(11, ItemType.Weapon, 0.06f, 0.1f),
-                // new TierLoot(12, ItemType.Weapon, 0.05f, 0.1f),
-                // new TierLoot(5, ItemType.Ability, 0.07f, 0.1f),
-                // new TierLoot(6, ItemType.Ability, 0.05f, 0.1f),
-                // new TierLoot(11, ItemType.Armor, 0.07f, 0.1f),
-                // new TierLoot(12, ItemType.Armor, 0.06f, 0.1f),
-                // new TierLoot(13, ItemType.Armor, 0.05f, 0.1f),
-                // new TierLoot(5, ItemType.Ring, 0.06f, 0.1f)
+                new TierLoot(10, ItemType.Weapon, 0.07f, 0.1f),
+                new TierLoot(11, ItemType.Weapon, 0.06f, 0.1f),
+                new TierLoot(12, ItemType.Weapon, 0.05f, 0.1f),
+                new TierLoot(5, ItemType.Ability, 0.07f, 0.1f),
+                new TierLoot(6, ItemType.Ability, 0.05f, 0.1f),
+                new TierLoot(11, ItemType.Armor, 0.07f, 0.1f),
+                new TierLoot(12, ItemType.Armor, 0.06f, 0.1f),
+                new TierLoot(13, ItemType.Armor, 0.05f, 0.1f),
+                new TierLoot(5, ItemType.Ring, 0.06f, 0.1f)
             ),
-            // new ScaleHP2(30),
+            new ScaleHP(30),
             new State("Attack",
                 new Wander(0.05f * 5.55f + 0.74f), // Adjusted speed
                 new Shoot(
@@ -215,12 +215,12 @@ public partial class BehaviorLib {
             new LootDrop(
                 // new ItemLoot("Oryx's Arena Key", 0.005f, 0.20f),
                 new ItemLoot("Potion of Attack", 0.3f, 0.05f),
-                new ItemLoot("Potion of Defense", 0.3f, 0.05f)
-                // new TierLoot(10, ItemType.Weapon, 0.07f, 0.1f),
-                // new TierLoot(11, ItemType.Weapon, 0.06f, 0.1f),
-                // new TierLoot(5, ItemType.Ability, 0.07f, 0.1f),
-                // new TierLoot(11, ItemType.Armor, 0.07f, 0.1f),
-                // new TierLoot(5, ItemType.Ring, 0.06f, 0.1f)
+                new ItemLoot("Potion of Defense", 0.3f, 0.05f),
+                new TierLoot(10, ItemType.Weapon, 0.07f, 0.1f),
+                new TierLoot(11, ItemType.Weapon, 0.06f, 0.1f),
+                new TierLoot(5, ItemType.Ability, 0.07f, 0.1f),
+                new TierLoot(11, ItemType.Armor, 0.07f, 0.1f),
+                new TierLoot(5, ItemType.Ring, 0.06f, 0.1f)
             ),
             new State("0",
                 new DropPortalOnDeath("Wine Cellar Portal", 100, 120),
@@ -460,7 +460,7 @@ public partial class BehaviorLib {
     public static State MinionOfOryx =>
         new(
             new LootDrop(
-                // new TierLoot(7, ItemType.Weapon, 0.2f),
+                new TierLoot(7, ItemType.Weapon, 0.2f),
                 new ItemLoot("Magic Potion", 0.03f)
             ),
             new Wander(0.4f * 5.55f + 0.74f), // Adjusted speed
@@ -545,8 +545,10 @@ public partial class BehaviorLib {
     public static State HenchmanOfOryx =>
         new(
             new State("Attack",
-                new Orbit(0.2f * 5.55f + 0.74f, 2f, target: "Oryx the Mad God 2", radiusVariance: 1),
-                new Wander(0.3f * 5.55f + 0.74f), // Adjusted speed
+                new Prioritize(
+                    new Orbit(0.2f * 5.55f + 0.74f, 2f, target: "Oryx the Mad God 2", radiusVariance: 1),
+                    new Wander(0.3f * 5.55f + 0.74f)
+                ),
                 new Shoot(
                     projectilePropsId: 0,
                     maxRadius: 15,
@@ -580,9 +582,11 @@ public partial class BehaviorLib {
             ),
             new State("Attack",
                 new TimedTransition(10000, "Wait"),
-                new Orbit(0.1f * 5.55f + 0.74f, 6f, target: "Oryx the Mad God 2", radiusVariance: 3),
-                new Follow(0.1f * 5.55f + 0.74f, acquireRange: 15),
-                new Wander(0.2f * 5.55f + 0.74f), // Adjusted speed
+                new Prioritize(
+                    new Orbit(0.1f * 5.55f + 0.74f, 6f, target: "Oryx the Mad God 2", radiusVariance: 3),
+                    new Follow(0.1f * 5.55f + 0.74f, acquireRange: 15),
+                    new Wander(0.2f * 5.55f + 0.74f)
+                ),
                 new TossObject("Monstrosity Scarab", 1, 0, 10000, 1000)
             )
         );
@@ -592,8 +596,10 @@ public partial class BehaviorLib {
         new(
             new State("Attack",
                 new State("Charge",
-                    new Charge(1f * 5.55f + 0.74f, 25),
-                    new Wander(0.3f * 5.55f + 0.74f), // Adjusted speed
+                    new Prioritize(
+                        new Charge(1f * 5.55f + 0.74f, 25),
+                        new Wander(0.3f * 5.55f + 0.74f)
+                    ),
                     new EntityWithinTransition(radius: 1, targetState: "Boom")
                 ),
                 new State("Boom",
@@ -614,11 +620,13 @@ public partial class BehaviorLib {
     public static State VintnerOfOryx =>
         new(
             new State("Attack",
-                new Protect(6.29f, "Oryx the Mad God 2", protectionRange: 4, reprotectRange: 3),
-                new Charge(6.29f, 15, 2000),
-                new Protect(6.29f, "Henchman of Oryx"),
-                new StayAwayFrom(6.29f, 15),
-                new Wander(6.29f), // Adjusted speed
+                new Prioritize(
+                    new Protect(6.29f, "Oryx the Mad God 2", protectionRange: 4, reprotectRange: 3),
+                    new Charge(6.29f, 15, 2000),
+                    new Protect(6.29f, "Henchman of Oryx"),
+                    new StayAwayFrom(6.29f, 15),
+                    new Wander(6.29f)
+                ),
                 new Shoot(
                     projectilePropsId: 0,
                     maxRadius: 10,
@@ -631,8 +639,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Aberrant of Oryx")]
     public static State AberrantOfOryx =>
         new(
-            new Protect(0.2f * 5.55f + 0.74f, "Oryx the Mad God 2"),
-            new Wander(0.7f * 5.55f + 0.74f), // Adjusted speed
+            new Prioritize(
+                new Protect(0.2f * 5.55f + 0.74f, "Oryx the Mad God 2"),
+                new Wander(0.7f * 5.55f + 0.74f)
+            ),
             new State("Wait",
                 new EntityWithinTransition(radius: 15, targetState: "Attack")
             ),
@@ -698,13 +708,15 @@ public partial class BehaviorLib {
     [CharacterBehavior("Bile of Oryx")]
     public static State BileOfOryx =>
         new(
-            new Protect(
-                0.4f * 5.55f + 0.74f, // Adjusted speed
-                "Oryx the Mad God 2",
-                protectionRange: 5,
-                reprotectRange: 4
-            ),
-            new Wander(0.5f * 5.55f + 0.74f) // Adjusted speed
+            new Prioritize(
+                new Protect(
+                    0.4f * 5.55f + 0.74f, // Adjusted speed
+                    "Oryx the Mad God 2",
+                    protectionRange: 5,
+                    reprotectRange: 4
+                ),
+                new Wander(0.5f * 5.55f + 0.74f)
+            )
         );
 
     [CharacterBehavior("Abomination of Oryx")]
@@ -756,11 +768,13 @@ public partial class BehaviorLib {
             new State("Wait",
                 new EntityWithinTransition(radius: 2, targetState: "Shoot")
             ),
-            new Charge(
-                3f * 5.55f + 0.74f, // Adjusted speed
-                10,
-                3000
-            ),
-            new Wander(0.5f * 5.55f + 0.74f) // Adjusted speed
+            new Prioritize(
+                new Charge(
+                    3f * 5.55f + 0.74f, // Adjusted speed
+                    10,
+                    3000
+                ),
+                new Wander(0.5f * 5.55f + 0.74f)
+            )
         );
 }

@@ -1,9 +1,12 @@
+using System.Text.RegularExpressions;
 using Common;
 using Common.Game;
 using Common.Projectiles.ProjectilePaths;
 using Common.Resources.Xml.Descriptors;
 using Common.Structs;
 using Common.Utilities.Collections;
+using GameServer.Game.Entities.Abilities;
+using GameServer.Game.Entities.Components;
 using GameServer.Game.Entities.Projectiles;
 using GameServer.Game.Entities.Systems;
 using GameServer.Game.Network.Messaging.Outgoing;
@@ -12,6 +15,13 @@ using GameServer.Game.Worlds;
 namespace GameServer.Game.Entities.Extensions;
 
 public static class CombatExtensions {
+    private const int EFFECT_TEXT_COLOR = 0xFF0000;
+
+    // With spaces in-between words, like "Armor Broken"
+    private static readonly string[] _effectNames = Enumerable.Range(0, (int)ConditionEffectIndex.ConditionCount)
+        .Select(i => Regex.Replace(((ConditionEffectIndex)i).ToString(), "(?<=[a-z])(?=[A-Z])", " "))
+        .ToArray();
+
     private static readonly float _shotSightRadiusSqr = PlayerSightManager.SIGHT_RADIUS_SQR;
 
     extension(World world) {
@@ -32,8 +42,23 @@ public static class CombatExtensions {
                 combat.Damage(fromId, damage, fromAccId);
 
             if (effects != null)
-                conditions.Apply(effects);
+                foreach (var (effect, durationMs) in effects)
+                    world.ApplyWithText(ref conditions, fromId, effect, durationMs);
             return damage;
+        }
+
+        // Only shows the ones that weren't active yet, or that the target is immune to
+        private void ApplyWithText(ref EntityConditions conditions, EntityId fromId, ConditionEffectIndex effect,
+            int durationMs) {
+            if (conditions.IsImmune(effect)) {
+                world.ShowNotification(conditions.Id, fromId, _effectNames[(int)effect] + " Immune", EFFECT_TEXT_COLOR);
+                return;
+            }
+
+            var wasActive = conditions.Has(effect);
+            conditions.Apply(effect, durationMs);
+            if (!wasActive && conditions.Has(effect))
+                world.ShowNotification(conditions.Id, fromId, _effectNames[(int)effect], EFFECT_TEXT_COLOR);
         }
 
         public void EnemyShootProjectiles(WorldPosData startPos,

@@ -11,10 +11,10 @@ public partial class BehaviorLib {
         new(
             new LootDrop(
                 new ItemLoot("Ancient Stone Sword", 0.003f, 0.03f),
-                // LootTemplates.BasicDrop(threshold: 0.005f),
+                LootTemplates.BasicDrop(0.005f),
                 new ItemLoot("Potion of Defense", 1f, 0.0001f)
             ),
-            // new ScaleHP2(23),
+            new ScaleHP(23),
             new OrderOnDeath(30, "Oryx Stone Guardian Left", "6"),
             new State("Idle",
                 new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable),
@@ -144,10 +144,10 @@ public partial class BehaviorLib {
     public static State OryxStoneGuardianLeft =>
         new(
             new LootDrop(
-                // LootTemplates.BasicDrop(threshold: 0.005f),
+                LootTemplates.BasicDrop(0.005f),
                 new ItemLoot("Potion of Defense", 1f, 0.0001f)
             ),
-            // new ScaleHP2(23),
+            new ScaleHP(23),
             new OrderOnDeath(30, "Oryx Stone Guardian Right", "6"),
             new State("Idle",
                 new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable),
@@ -330,8 +330,10 @@ public partial class BehaviorLib {
                 new EntityWithinTransition(radius: 10, targetState: "tim 4 rekkings")
             ),
             new State("tim 4 rekkings",
-                new Wander(0.2f * 5.55f + 0.74f), // Adjusted speed
-                new Follow(0.6f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 3), // Adjusted speed
+                new Prioritize(
+                    new Follow(0.6f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 3),
+                    new Wander(0.2f * 5.55f + 0.74f)
+                ),
                 new Shoot(
                     projectilePropsId: 0,
                     maxRadius: 10,
@@ -343,8 +345,10 @@ public partial class BehaviorLib {
                 new TimedTransition(5000, "tim 4 singular rekt")
             ),
             new State("tim 4 singular rekt",
-                new Wander(0.2f * 5.55f + 0.74f), // Adjusted speed
-                new Follow(0.7f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 3), // Adjusted speed
+                new Prioritize(
+                    new Follow(0.7f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 3),
+                    new Wander(0.2f * 5.55f + 0.74f)
+                ),
                 new Shoot(
                     projectilePropsId: 0,
                     maxRadius: 10,
@@ -403,9 +407,11 @@ public partial class BehaviorLib {
     public static State OryxInsectMinion =>
         new(
             new State("its SWARMING time",
-                new Wander(0.2f * 5.55f + 0.74f), // Adjusted speed
-                new Wander(0.4f * 5.55f + 0.74f, distanceFromSpawn: 8), // Adjusted speed
-                new Follow(0.8f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 1), // Adjusted speed
+                new Prioritize(
+                    new ReturnToSpawn(2.96f, 8),
+                    new Follow(0.8f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 1),
+                    new Wander(0.2f * 5.55f + 0.74f)
+                ),
                 new Shoot(
                     projectilePropsId: 0,
                     maxRadius: 10,
@@ -434,8 +440,10 @@ public partial class BehaviorLib {
                 new TimedTransition(1500, "jordan is stanking")
             ),
             new State("jordan is stanking",
-                new Wander(0.2f * 5.55f + 0.74f), // Adjusted speed
-                new Follow(0.4f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 2), // Adjusted speed
+                new Prioritize(
+                    new Follow(0.4f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 2),
+                    new Wander(0.2f * 5.55f + 0.74f)
+                ),
                 new SetAltTexture(1),
                 new Shoot(
                     projectilePropsId: 0,
@@ -496,8 +504,10 @@ public partial class BehaviorLib {
                 new EntityWithinTransition(radius: 10, targetState: "piddle")
             ),
             new State("piddle",
-                new Wander(0.2f * 5.55f + 0.74f), // Adjusted speed
-                new Follow(0.4f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 1), // Adjusted speed
+                new Prioritize(
+                    new Follow(0.4f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 1),
+                    new Wander(0.2f * 5.55f + 0.74f)
+                ),
                 new Shoot(
                     projectilePropsId: 1,
                     maxRadius: 10,
@@ -510,8 +520,10 @@ public partial class BehaviorLib {
                 new TimedTransition(5000, "charge")
             ),
             new State("charge",
-                new Wander(0.3f * 5.55f + 0.74f), // Adjusted speed
-                new Follow(1.2f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 1), // Adjusted speed
+                new Prioritize(
+                    new Follow(1.2f * 5.55f + 0.74f, acquireRange: 10, distFromTarget: 1),
+                    new Wander(0.3f * 5.55f + 0.74f)
+                ),
                 new Shoot(
                     projectilePropsId: 1,
                     maxRadius: 10,

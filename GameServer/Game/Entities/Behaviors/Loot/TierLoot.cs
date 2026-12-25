@@ -7,6 +7,10 @@ namespace GameServer.Game.Entities.Behaviors.Loot;
 
 // Drops a random item from the given tier
 public class TierLoot : ILoot {
+    private static readonly int[] _weaponSlots = [1, 2, 3, 8, 17, 24];
+    private static readonly int[] _armorSlots = [6, 7, 14];
+    private static readonly int[] _abilitySlots = [4, 5, 11, 12, 13, 15, 16, 18, 19, 20, 21, 22, 23, 25, 27, 28];
+
     private readonly int _tier;
     private readonly ItemType _itemType;
     private readonly float _dropChance;
@@ -28,14 +32,24 @@ public class TierLoot : ILoot {
         if (!boosts.Roll(_dropChance))
             return;
 
-        // ItemType values are the same as the slot types. Untiered items have a tier of -1
+        // Untiered items have a tier of -1
         _items ??= XmlLibrary.ItemDescs.Values
-            .Where(i => i.Tier == _tier && (_itemType == ItemType.All || i.SlotType == (int)_itemType))
+            .Where(i => i.Tier == _tier && MatchesType(i.SlotType))
             .ToArray();
         if (_items.Length == 0)
             return;
 
         var item = _items[Random.Shared.Next(_items.Length)];
         drops.Enqueue(new Item(boosts.UpgradeTier(item).Root));
+    }
+
+    private bool MatchesType(int slotType) {
+        return _itemType switch {
+            ItemType.All => true,
+            ItemType.Weapon => _weaponSlots.Contains(slotType),
+            ItemType.Armor => _armorSlots.Contains(slotType),
+            ItemType.Ability => _abilitySlots.Contains(slotType),
+            _ => slotType == (int)_itemType // The other values are the same as the slot types
+        };
     }
 }

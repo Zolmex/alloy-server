@@ -238,7 +238,12 @@ public enum ItemType {
     Prism,
     Scepter,
     Katana,
-    Shuriken
+    Shuriken,
+
+    // Groups of slot types, only used by loot
+    Weapon = 100,
+    Armor,
+    Ability
 }
 
 [Flags]

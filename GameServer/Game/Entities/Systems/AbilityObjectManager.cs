@@ -44,6 +44,7 @@ public class AbilityObjectManager(World world) {
         public int Color;
         public long ExpiresAt;
         public long NextPulseAt;
+        public bool Armed;
     }
 
     private class Poison {
@@ -84,7 +85,7 @@ public class AbilityObjectManager(World world) {
             Effects = effects,
             Color = color,
             ExpiresAt = now + lifetimeMs,
-            NextPulseAt = now + TRAP_PULSE_MS // The client has to know about the trap first
+            NextPulseAt = now + 1 // Next tick, the client has to know about the trap first
         });
     }
 
@@ -191,18 +192,25 @@ public class AbilityObjectManager(World world) {
         if (ally.Id == EntityId.Null || now >= trap.ExpiresAt)
             return true;
 
+        if (!trap.Armed && now < trap.NextPulseAt)
+            return false;
+
         var pos = world.EntityStats.Get(trap.Id).Pos;
         if (IsTriggered(pos, trap.Radius / 2)) {
             world.ShowNova(trap.Id, ally.OwnerId, trap.Color, trap.Radius);
             foreach (var en in world.Map.GetEntitiesWithin(pos, trap.Radius * trap.Radius))
                 if (en.Type == EntityType.Enemy)
-                    world.HitEntity(en.Id, ally.OwnerId, ally.OwnerAccId, trap.Damage, trap.Effects);
+                    world.HitEntity(en.Id, ally.OwnerId, ally.OwnerAccId, trap.Damage, trap.Effects, true);
             return true;
         }
 
         if (now >= trap.NextPulseAt) {
             trap.NextPulseAt = now + TRAP_PULSE_MS;
-            world.ShowNova(trap.Id, ally.OwnerId, trap.Color, trap.Radius / 2);
+            if (trap.Armed)
+                world.ShowRing(trap.Id, ally.OwnerId, trap.Color);
+            else
+                world.ShowNova(trap.Id, ally.OwnerId, trap.Color, trap.Radius / 2);
+            trap.Armed = true;
         }
 
         return false;
@@ -227,7 +235,7 @@ public class AbilityObjectManager(World world) {
         poison.NextTickAt += POISON_TICK_MS;
         var damage = Math.Min(poison.TickDamage, poison.RemainingDamage);
         if (world.EntityConditions.Get(poison.TargetId).CanBeDamaged)
-            combat.Damage(poison.OwnerId, combat.ApplyCurse(damage), poison.OwnerAccId);
+            combat.DamageWithText(poison.OwnerId, combat.ApplyCurse(damage), poison.OwnerAccId);
         poison.RemainingDamage -= damage;
         return poison.RemainingDamage <= 0;
     }

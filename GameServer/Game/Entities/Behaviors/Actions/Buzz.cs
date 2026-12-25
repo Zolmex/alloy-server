@@ -7,26 +7,36 @@ namespace GameServer.Game.Entities.Behaviors.Actions;
 
 public class BuzzInfo {
     public Vector2 Direction;
+    public int CooldownLeft;
     public float RemainingDistance;
 }
 
 public record Buzz : BehaviorScript {
+    private readonly int _cooldownMS;
     private readonly float _distance;
     private readonly float _speed;
 
-    public Buzz(float speed = 2, float distance = 0.5f) {
+    // The cooldown is the time that it rests after moving the distance
+    public Buzz(float speed = 2, float distance = 0.5f, int cooldownMS = 0) {
+        _cooldownMS = cooldownMS;
         _speed = speed;
         _distance = distance;
     }
 
     public override void Start(ref EntityView host) {
         var buzzState = host.Behavior.Resources.ResolveResource<BuzzInfo>(this);
+        buzzState.CooldownLeft = _cooldownMS;
     }
 
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
         var buzzState = host.Behavior.Resources.ResolveResource<BuzzInfo>(this);
         if (host.Conditions.Has(ConditionEffectIndex.Paralyzed))
             return BehaviorTickState.BehaviorFailed;
+
+        if (buzzState.CooldownLeft > 0) {
+            buzzState.CooldownLeft -= time.ElapsedMsDelta;
+            return BehaviorTickState.OnCooldown;
+        }
 
         if (buzzState.RemainingDistance <= 0) {
             do {
@@ -44,6 +54,8 @@ public record Buzz : BehaviorScript {
         host.Stats.Move(newX, newY);
 
         buzzState.RemainingDistance -= dist;
+        if (buzzState.RemainingDistance <= 0)
+            buzzState.CooldownLeft = _cooldownMS;
 
         return BehaviorTickState.BehaviorActive;
     }

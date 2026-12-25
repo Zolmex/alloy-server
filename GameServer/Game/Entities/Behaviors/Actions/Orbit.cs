@@ -34,7 +34,7 @@ public record Orbit : BehaviorScript {
         _speedVariance = speedVariance;
         _orbitClockwise = orbitClockwise;
         _target = target;
-        _targetPlayer = targetPlayer;
+        _targetPlayer = targetPlayer || target == null;
     }
 
     public override void Start(ref EntityView host) {

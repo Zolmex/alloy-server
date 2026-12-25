@@ -11,6 +11,7 @@ public partial class BehaviorLib {
     public static State MalphasProtector =>
         new(
             new LootDrop(
+                new ItemLoot("Health Potion", 0.04f, 0.01f),
                 new ItemLoot("Magic Potion", 0.06f, 0.01f),
                 new ItemLoot("Admin Staff", 1f, 0.01f)
             ),
@@ -26,14 +27,17 @@ public partial class BehaviorLib {
     public static State BruteWarriorAbyss =>
         new(
             new LootDrop(
+                new ItemLoot("Spirit Salve Tome", 0.02f),
                 new ItemLoot("Glass Sword", 0.01f, 0.5f),
                 new ItemLoot("Ring of Greater Dexterity", 0.01f, 0.5f),
                 new ItemLoot("Magesteel Quiver", 0.01f, 0.5f)
             ),
             new State(
                 "0", // Speed from old sources needs to be transformed into tiles/sec like this: spd = spd * 5.55f + 0.74f
-                new Follow(4.45f, 1, 8),
-                new Wander(2.12f),
+                new Prioritize(
+                    new Follow(4.45f, 1, 8),
+                    new Wander(2.12f)
+                ),
                 new Shoot(path: new LinePath(8), targeted: true, projName: "Blade", damage: 80, lifetimeMs: 400,
                     maxRadius: 8, count: 3, shootAngle: 10, cooldownMS: 500)
             )
@@ -62,8 +66,10 @@ public partial class BehaviorLib {
                 new ItemLoot("Mithril Armor", 0.01f, 0.5f)
             ),
             new State("0",
-                new Follow(6.3f, 5, 8),
-                new Wander(2.12f),
+                new Prioritize(
+                    new Follow(6.3f, 5, 8),
+                    new Wander(2.12f)
+                ),
                 new Shoot(path: new LinePath(5), targeted: true, projName: "Red Fire", damage: 120,
                     lifetimeMs: 3000, maxRadius: 8, count: 3, shootAngle: 10, cooldownMS: 1000, size: 140)
             )
@@ -77,8 +83,10 @@ public partial class BehaviorLib {
                 new ItemLoot("Steel Shield", 0.025f)
             ),
             new State("0",
-                new Follow(6.3f, 5, 8),
-                new Wander(2.12f),
+                new Prioritize(
+                    new Follow(6.3f, 5, 8),
+                    new Wander(2.12f)
+                ),
                 new Shoot(path: new LinePath(6), targeted: true, projName: "Red Fire", damage: 80, lifetimeMs: 3000,
                     maxRadius: 8, count: 3, shootAngle: 10, cooldownMS: 1000)
             )
@@ -96,8 +104,10 @@ public partial class BehaviorLib {
                 new ItemLoot("Demonhunter Trap", 0.01f, 0.1f)
             ),
             new State("0",
-                new Follow(6.3f, 5, 8),
-                new Wander(2.12f),
+                new Prioritize(
+                    new Follow(6.3f, 5, 8),
+                    new Wander(2.12f)
+                ),
                 new Shoot(path: new LinePath(8), targeted: true, projName: "Red Fire", damage: 80, lifetimeMs: 3000,
                     maxRadius: 8, count: 3, shootAngle: 10, cooldownMS: 1000)
             )
@@ -112,8 +122,10 @@ public partial class BehaviorLib {
                 new ItemLoot("Steel Helm", 0.02f, 0.1f)
             ),
             new State("0",
-                new Follow(9f, 1, 8),
-                new Wander(2.12f),
+                new Prioritize(
+                    new Follow(9f, 1, 8),
+                    new Wander(2.12f)
+                ),
                 new Shoot(path: new LinePath(12), targeted: true, projName: "Blade", damage: 80, lifetimeMs: 400,
                     maxRadius: 8, count: 3, shootAngle: 10, cooldownMS: 500)
             )
@@ -255,15 +267,16 @@ public partial class BehaviorLib {
     [CharacterBehavior("Archdemon Malphas")]
     public static State ArchdemonMalphas =>
         new(
+            new ScaleHP(30),
             new LootDrop( // Need to implement better loot handling
-                // new TierLoot(10, ItemType.Weapon, .07),
-                // new TierLoot(11, ItemType.Weapon, .07),
-                // new TierLoot(4, ItemType.Ability, .07),
-                // new TierLoot(5, ItemType.Ability, .07),
-                // new TierLoot(11, ItemType.Armor, .07),
-                // new TierLoot(12, ItemType.Armor, .07),
-                // new TierLoot(4, ItemType.Ring, .07),
-                // new TierLoot(5, ItemType.Ring, .07)
+                new TierLoot(10, ItemType.Weapon, .07f, 0.005f),
+                new TierLoot(11, ItemType.Weapon, .07f, 0.005f),
+                new TierLoot(4, ItemType.Ability, .07f, 0.005f),
+                new TierLoot(5, ItemType.Ability, .07f, 0.005f),
+                new TierLoot(11, ItemType.Armor, .07f, 0.005f),
+                new TierLoot(12, ItemType.Armor, .07f, 0.005f),
+                new TierLoot(4, ItemType.Ring, .07f, 0.005f),
+                new TierLoot(5, ItemType.Ring, .07f, 0.005f),
                 new ItemLoot("Demon Blade", 0.7f, 0.01f)
             ),
             new DropPortalOnDeath("Realm Portal"),

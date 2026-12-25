@@ -14,6 +14,9 @@ namespace GameServer.Game.Entities.Components;
 public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     private const int FIND_QUEST_COOLDOWN = 5000;
     private const float EFFECT_HP_PER_SECOND = 20f; // Healing and Bleeding
+    private const float BASE_REGEN = 1f; // HP and MP per second, before counting the stats
+    private const float HP_PER_VITALITY = 0.36f;
+    private const float MP_PER_WISDOM = 0.24f;
     private const float NINJA_MP_PER_SECOND = 10f;
 
     public EntityId Id { get; set; }
@@ -25,6 +28,8 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     public bool Teleporting; // The client hasn't acknowledged its new position yet
     public float MoveAllowance; // Tiles that the client can move right now
     public long LastMove;
+    public float ShotAllowance; // Weapon projectiles that the client can shoot right now
+    public long LastShot;
     public float MoveAngle; // Direction of the last movement, in radians
     public Item ChannelItem; // Ability that's being held down
 
@@ -114,7 +119,7 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
         if (conditions.Has(ConditionEffectIndex.Bleeding))
             _hpRegen -= EFFECT_HP_PER_SECOND * seconds;
         else if (!conditions.Has(ConditionEffectIndex.Sick))
-            _hpRegen += stats.GetInt(StatType.Vitality) * seconds;
+            _hpRegen += (BASE_REGEN + stats.GetInt(StatType.Vitality) * HP_PER_VITALITY) * seconds;
 
         if (conditions.Has(ConditionEffectIndex.Healing))
             _hpRegen += EFFECT_HP_PER_SECOND * seconds;
@@ -123,7 +128,7 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
         if (drain > 0)
             _mpRegen -= drain * seconds;
         else if (!conditions.Has(ConditionEffectIndex.Quiet))
-            _mpRegen += stats.GetInt(StatType.Wisdom) * seconds;
+            _mpRegen += (BASE_REGEN + stats.GetInt(StatType.Wisdom) * MP_PER_WISDOM) * seconds;
 
         // Bleeding by itself can't kill
         var hp = (int)_hpRegen;
