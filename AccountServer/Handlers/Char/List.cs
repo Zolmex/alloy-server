@@ -4,6 +4,7 @@ using System;
 using System.Collections.Specialized;
 using System.Threading.Tasks;
 using Common.Database;
+using Common.Messaging;
 using Common.Utilities;
 
 #endregion
@@ -17,6 +18,6 @@ public class ListMembers : RequestHandler {
         var verify = DbClient.VerifyAccount(query["username"], query["password"], Guid.Empty);
 
         var acc = verify.Acc ?? Common.Database.Models.Account.Guest;
-        return acc.ToCharListXml().ToString();
+        return acc.ToCharListXml(await IpcServer.GetPlayerCountAsync()).ToString();
     }
 }
