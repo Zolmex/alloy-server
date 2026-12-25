@@ -72,7 +72,7 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
 
         var pos = StartPos + Path.PositionAt((int)(time.TotalElapsedMs - StartTime), LocalId, Angle);
         if (ServerHits) {
-            HitEnemies(pos);
+            HitEnemies(pos.ToWorldPos());
             return false;
         }
 
