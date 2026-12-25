@@ -3,6 +3,7 @@ using Common.Game;
 using Common.Resources.World;
 using Common.Utilities.Collections;
 using GameServer.Game.Network;
+using GameServer.Utilities;
 
 namespace GameServer.Game.Worlds.Logic;
 
@@ -30,7 +31,10 @@ public class Realm : World {
 
     public override void Tick(ref RealmTime time) {
         base.Tick(ref time);
-        if (!Closed && !Deleted)
+        if (!Closed && !Deleted) {
+            var start = TickProfiler.Begin();
             Oryx.Tick(ref time);
+            TickProfiler.End(ProfiledSystem.Oryx, start);
+        }
     }
 }

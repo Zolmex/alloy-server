@@ -12,10 +12,11 @@ using GameServer.Utilities;
 
 namespace GameServer.Game.Entities.Components;
 
-public struct EntityStats : IEntityIdentifiable, IDisposable {
+public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
     public const int STAT_COUNT = (int)StatType.StatTypeCount;
 
     public EntityId Id { get; set; }
+    public bool Changed { get; set; }
 
     public WorldPosData Pos;
     public WorldPosData PrevPos;
@@ -99,6 +100,7 @@ public struct EntityStats : IEntityIdentifiable, IDisposable {
 
         Pos = new WorldPosData(newX, newY);
         PositionUpdate = true;
+        _world.EntityStats.MarkChanged(Id);
         if (!_spawnSet) {
             _spawnSet = true;
             SpawnPos = Pos;
@@ -136,6 +138,9 @@ public struct EntityStats : IEntityIdentifiable, IDisposable {
 
         Stats[id] = sv;
         _statUpdatesMask.Set(id);
+        _world.EntityStats.MarkChanged(Id);
+        if (statType == StatType.HP)
+            _world.EntityCombat.MarkChanged(Id); // Takes care of deaths
 
         if (!isPrivate)
             PublicMask.Set(id);

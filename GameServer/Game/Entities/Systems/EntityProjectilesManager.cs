@@ -17,8 +17,6 @@ namespace GameServer.Game.Entities.Systems;
 public class EntityProjectilesManager(World world, int capacity) : ManagerBase<EntityProjectiles>(world, capacity) {
 
     public override void Tick(ref RealmTime time) {
-        foreach (ref var enProjs in this) {
-            enProjs.Tick(ref time);
-        }
+        // Nothing to do, targets are cleared when shooting
     }
 }

@@ -7,6 +7,7 @@ using System.Threading;
 using Common.Network;
 using Common.Utilities;
 using GameServer.Game.Network.Messaging;
+using GameServer.Utilities;
 
 
 namespace GameServer.Game.Network;
@@ -225,6 +226,7 @@ public class NetworkHandler {
             if (!User.IsActive || !Socket.Connected)
                 break;
 
+            var start = TickProfiler.Begin();
             try {
                 var task = pkt.Handle(User);
                 if (!task.IsCompletedSuccessfully)
@@ -233,6 +235,7 @@ public class NetworkHandler {
             catch (Exception ex) {
                 LogHandleError(pkt, ex);
             }
+            TickProfiler.EndPacket(pkt, start);
         }
     }
 

@@ -45,9 +45,11 @@ public class GameLogic {
                 WorldTime.TickCount += ticks;
             }
 
-            if (WorldTime.ElapsedMsDelta >= lagMs)
+            var lagged = WorldTime.ElapsedMsDelta >= lagMs;
+            if (lagged)
                 _log.Warn($"LAGGED | MsPT: {mspt} Elapsed: {WorldTime.ElapsedMsDelta}");
 
+            TickProfiler.EndFrame(WorldTime.ElapsedMsDelta, lagged);
             TickWorlds(ref WorldTime);
         }
     }
@@ -57,6 +59,7 @@ public class GameLogic {
     }
 
     private static void Update() {
+        var start = TickProfiler.Begin();
         while (_pendingActions.TryDequeue(out var act)) {
             try {
                 act();
@@ -65,13 +68,17 @@ public class GameLogic {
                 _log.Error($"Error in game action: {ex}");
             }
         }
+        start = TickProfiler.End(ProfiledSystem.PendingActions, start);
         
         foreach (var world in RealmManager.GetWorldList())
             world.Update();
+        start = TickProfiler.End(ProfiledSystem.EntityRemovals, start);
         
         foreach (var user in RealmManager.GetUserList()) {
             user.Network.HandleIncomingPackets();
+            start = TickProfiler.End(ProfiledSystem.IncomingPackets, start);
             user.Network.SendSocketData();
+            start = TickProfiler.End(ProfiledSystem.OutgoingPackets, start);
         }
     }
     
@@ -79,6 +86,6 @@ public class GameLogic {
         var start = TickProfiler.Begin();
         foreach (var world in RealmManager.GetWorldList())
             world.Tick(ref time);
-        TickProfiler.EndTick(start);
+        TickProfiler.End(ProfiledSystem.AllWorlds, start);
     }
 }

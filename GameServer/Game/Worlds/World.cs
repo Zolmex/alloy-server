@@ -331,8 +331,6 @@ public class World {
         start = TickProfiler.End(ProfiledSystem.PlayerProgress, start);
         PlayerTrades.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.PlayerTrades, start);
-        EntityProjectiles.Tick(ref time);
-        start = TickProfiler.End(ProfiledSystem.EntityProjectiles, start);
         EntityBehaviors.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.EntityBehaviors, start);
         PlayerSights.Tick(ref time);

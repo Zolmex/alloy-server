@@ -30,13 +30,11 @@ public struct EntityProjectiles : IEntityIdentifiable, IDisposable {
         _world = world;
     }
 
-    public void Tick(ref RealmTime time) {
-        if (time.TotalElapsedMs >= _timeToClear)
-            ClearTargets();
-    }
-
-    public void ScheduleClear(long timeToClear) {
-        _timeToClear = timeToClear;
+    // To be called before adding the targets of a new shot. The ones from previous shots are kept while those can still hit
+    public void PrepareTargets(long now, int lifetimeMs) {
+        if (now >= _timeToClear)
+            TargetIds.Reset();
+        _timeToClear = now + lifetimeMs;
     }
     
     public ushort Add(EntityId globalId) { // Returns local projectile id
@@ -75,10 +73,6 @@ public struct EntityProjectiles : IEntityIdentifiable, IDisposable {
 
     public void AddTarget(EntityId targetId) {
         TargetIds.Add(targetId, true);
-    }
-    
-    public void ClearTargets() {
-        TargetIds.Clear();
     }
     
     public void Dispose() {

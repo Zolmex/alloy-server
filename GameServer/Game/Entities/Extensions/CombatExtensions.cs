@@ -46,7 +46,7 @@ public static class CombatExtensions {
             if (enProjs.Id == EntityId.Null)
                 return;
 
-            enProjs.ScheduleClear(time.TotalElapsedMs + lifetimeMs);
+            enProjs.PrepareTargets(time.TotalElapsedMs, lifetimeMs);
             foreach (var plrId in world.Map.GetPlayersWithin(startPos, _shotSightRadiusSqr)) {
                 enProjs.AddTarget(plrId); // Cache for hit validation
 

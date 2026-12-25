@@ -1,5 +1,6 @@
 using Common;
 using System;
+using System.Collections.Concurrent;
 using Common.Game;
 using Common.Resources.World;
 using Common.Resources.Xml;
@@ -15,6 +16,7 @@ namespace GameServer.Game.Entities.Components;
 
 public struct EntityBehavior : IEntityIdentifiable, IDisposable {
     private static readonly Logger _log = new(typeof(EntityBehavior));
+    private static readonly ConcurrentDictionary<string, bool> _missingBehaviors = [];
 
     public EntityId Id { get; set; }
 
@@ -42,7 +44,8 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
     // where they are when they start
     public void Load() {
         if (!BehaviorLibrary.ClassicBehaviors.TryGetValue(_objectId, out var rootState)) {
-            _log.Error($"Behavior not found for '{_objectId}'");
+            if (_missingBehaviors.TryAdd(_objectId, true)) // Realms spawn hundreds of the same enemy
+                _log.Error($"Behavior not found for '{_objectId}'");
             return;
         }
         

@@ -7,11 +7,11 @@ using GameServer.Game.Worlds;
 
 namespace GameServer.Game.Entities.Systems;
 
-public class EntityStatsManager(World world, int capacity) : ManagerBase<EntityStats>(world, capacity) {
+public class EntityStatsManager(World world, int capacity) : ChangeTrackingManager<EntityStats>(world, capacity) {
     
-    public override void Tick(ref RealmTime time) {
-        foreach (ref var stats in this){
-            stats.Tick();
-        }
+    protected override void TickComponent(ref EntityStats stats, ref RealmTime time) {
+        stats.Tick();
+        if (stats.StatUpdateCount != 0) // Players see these updates during the next tick, they have to be cleared after that
+            MarkChanged(stats.Id);
     }
 }

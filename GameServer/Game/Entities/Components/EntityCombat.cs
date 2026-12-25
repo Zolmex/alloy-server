@@ -15,12 +15,13 @@ using GameServer.Game.Worlds;
 
 namespace GameServer.Game.Entities.Components;
 
-public struct EntityCombat : IEntityIdentifiable, IDisposable {
+public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
     private const float MIN_ATTACK_MULT = 0.5f;
     private const float MAX_ATTACK_MULT = 2f;
     private const float MIN_DAMAGE_MULT = 0.15f; // Defense can't block more than the rest
 
     public EntityId Id { get; set; }
+    public bool Changed { get; set; } // Damaged, or its HP changed
 
     public int TotalDamageReceived;
     public bool Killed; // False when the entity was removed in any other way, those don't give out any rewards
@@ -68,6 +69,7 @@ public struct EntityCombat : IEntityIdentifiable, IDisposable {
             return;
 
         TotalDamageReceived += damage;
+        _world.EntityCombat.MarkChanged(Id);
 
         ref var record = ref DamageRecords.GetOrAdd(fromId, out var added);
         if (added) {
@@ -113,6 +115,7 @@ public struct EntityCombat : IEntityIdentifiable, IDisposable {
             var playerId = Id;
             var killer = GetKillerName();
             GameLogic.Enqueue(() => world.KillPlayer(playerId, killer)); // Adds and removes entities, can't be done here
+            _world.EntityCombat.MarkChanged(Id); // Try again if it couldn't be killed yet
             return;
         }
 

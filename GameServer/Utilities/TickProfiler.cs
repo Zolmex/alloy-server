@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using Common.Utilities;
+using GameServer.Game;
 
 namespace GameServer.Utilities;
 
@@ -15,30 +16,55 @@ public enum ProfiledSystem {
     EntityCombat,
     PlayerProgress,
     PlayerTrades,
-    EntityProjectiles,
     EntityBehaviors,
     PlayerSights,
     EntityStats,
-    Total // Includes everything else in the tick
+    Oryx,
+    AllWorlds, // Includes everything above
+
+    // These run between ticks, many times
+    PendingActions,
+    EntityRemovals,
+    IncomingPackets,
+    OutgoingPackets
 }
 
-// Measures how long each system takes to tick, adding up all worlds. Only used by the game thread
+// Measures everything the game thread does, adding up all worlds. A frame goes from the start of a tick to the start of the
+// next one. Only used by the game thread
 public static class TickProfiler {
     private const int REPORT_INTERVAL_TICKS = 600;
 
     private static readonly Logger _log = new(typeof(TickProfiler));
     private static readonly string[] _names = Enum.GetNames<ProfiledSystem>();
-    private static readonly long[] _elapsed = new long[_names.Length];
+    private static readonly long[] _frame = new long[_names.Length]; // Current frame only
+    private static readonly long[] _elapsed = new long[_names.Length]; // Since the last report
+    private static readonly long[] _slowest = new long[_names.Length]; // Same, but only the slowest frame of each system
 
     private static bool _enabled;
     private static int _ticks;
-    private static long _maxTick;
-    private static long _allocated;
-    private static int _gen0, _gen1, _gen2;
+    private static long _busy;
+    private static long _maxBusy;
+    private static string _slowestPacket;
+    private static long _slowestPacketTime;
+    private static GCStats _reportStart;
+    private static GCStats _frameStart;
+
+    private readonly record struct GCStats(long Allocated, TimeSpan Paused, int Gen0, int Gen1, int Gen2) {
+        public static GCStats Get() {
+            return new GCStats(GC.GetAllocatedBytesForCurrentThread(), GC.GetTotalPauseDuration(),
+                GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
+        }
+
+        public string Since(GCStats start, int ticks) {
+            return $"\n    Allocated by the game thread: {(Allocated - start.Allocated) / 1024 / ticks} KB per tick" +
+                   $"\n    GC: paused {(Paused - start.Paused).TotalMilliseconds:0.0} ms in total, collections: " +
+                   $"Gen0 {Gen0 - start.Gen0}, Gen1 {Gen1 - start.Gen1}, Gen2 {Gen2 - start.Gen2}";
+        }
+    }
 
     public static void Enable() {
         _enabled = true;
-        ResetCounters();
+        _reportStart = _frameStart = GCStats.Get();
     }
 
     // Returns the value that has to be given to End
@@ -52,41 +78,78 @@ public static class TickProfiler {
             return 0;
 
         var now = Stopwatch.GetTimestamp();
-        _elapsed[(int)system] += now - start;
+        _frame[(int)system] += now - start;
         return now;
     }
 
-    // To be called once all worlds have ticked
-    public static void EndTick(long start) {
+    // Already included in IncomingPackets
+    public static void EndPacket(object packet, long start) {
         if (!_enabled)
             return;
 
-        _maxTick = Math.Max(_maxTick, End(ProfiledSystem.Total, start) - start);
+        var elapsed = Stopwatch.GetTimestamp() - start;
+        if (elapsed <= _slowestPacketTime)
+            return;
+
+        _slowestPacketTime = elapsed;
+        _slowestPacket = packet.GetType().Name;
+    }
+
+    // To be called right before each tick, with the time since the previous one
+    public static void EndFrame(int elapsedMs, bool lagged) {
+        if (!_enabled)
+            return;
+
+        var busy = 0L;
+        for (var i = 0; i < _names.Length; i++) {
+            _elapsed[i] += _frame[i];
+            _slowest[i] = Math.Max(_slowest[i], _frame[i]);
+            if (i >= (int)ProfiledSystem.AllWorlds) // The rest is part of it
+                busy += _frame[i];
+        }
+
+        _busy += busy;
+        _maxBusy = Math.Max(_maxBusy, busy);
+
+        if (lagged)
+            ReportSlowFrame(elapsedMs, busy);
         if (++_ticks >= REPORT_INTERVAL_TICKS)
             Report();
+
+        Array.Clear(_frame);
+        _slowestPacket = null;
+        _slowestPacketTime = 0;
+        _frameStart = GCStats.Get(); // Last, so the reports themselves don't count
+    }
+
+    // When the busy time is much lower than the elapsed time, the thread was sleeping or the OS gave the core to something else
+    private static void ReportSlowFrame(int elapsedMs, long busy) {
+        var sb = new StringBuilder($"Slow frame: {elapsedMs} ms, busy for {ToMs(busy):0.0} ms");
+        for (var i = 0; i < _names.Length; i++)
+            if (ToMs(_frame[i]) >= 1)
+                sb.Append($"\n    {_names[i],-20}{ToMs(_frame[i]):0.0}");
+        if (_slowestPacket != null)
+            sb.Append($"\n    Slowest packet: {_slowestPacket}, {ToMs(_slowestPacketTime):0.0} ms");
+        sb.Append(GCStats.Get().Since(_frameStart, 1));
+        _log.Warn(sb.ToString());
     }
 
     private static void Report() {
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - _allocated;
-        var sb = new StringBuilder($"Average of {_ticks} ticks, in ms (slowest: {ToMs(_maxTick):0.000})");
+        var sb = new StringBuilder($"{_ticks} ticks, in ms per tick");
+        sb.Append($"\n    {"",-20}{"Average",10}{"Slowest",10}");
         for (var i = 0; i < _names.Length; i++)
-            sb.Append($"\n    {_names[i],-20}{ToMs(_elapsed[i]) / _ticks:0.0000}");
-        sb.Append($"\n    Allocated by the game thread: {allocated / 1024 / _ticks} KB per tick");
-        sb.Append($"\n    Collections: Gen0 {GC.CollectionCount(0) - _gen0}, Gen1 {GC.CollectionCount(1) - _gen1}, " +
-                  $"Gen2 {GC.CollectionCount(2) - _gen2}");
+            sb.Append($"\n    {_names[i],-20}{ToMs(_elapsed[i]) / _ticks,10:0.000}{ToMs(_slowest[i]),10:0.000}");
+        sb.Append($"\n    {"Busy",-20}{ToMs(_busy) / _ticks,10:0.000}{ToMs(_maxBusy),10:0.000}");
+        sb.Append($"\n    Players: {RealmManager.Users.Count}");
+        sb.Append(GCStats.Get().Since(_reportStart, _ticks));
         _log.Info(sb.ToString());
 
-        ResetCounters();
-    }
-
-    private static void ResetCounters() {
         Array.Clear(_elapsed);
+        Array.Clear(_slowest);
         _ticks = 0;
-        _maxTick = 0;
-        _allocated = GC.GetAllocatedBytesForCurrentThread();
-        _gen0 = GC.CollectionCount(0);
-        _gen1 = GC.CollectionCount(1);
-        _gen2 = GC.CollectionCount(2);
+        _busy = 0;
+        _maxBusy = 0;
+        _reportStart = GCStats.Get();
     }
 
     private static double ToMs(long ticks) {
