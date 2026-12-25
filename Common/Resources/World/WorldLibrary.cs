@@ -1,5 +1,6 @@
 ﻿#region
 
+using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Threading.Tasks;
@@ -14,7 +15,7 @@ namespace Common.Resources.World;
 public static class WorldLibrary {
     private static readonly Logger Log = new(typeof(WorldLibrary));
 
-    public static readonly ConcurrentDictionary<string, WorldConfig> WorldConfigs = new();
+    public static readonly ConcurrentDictionary<string, WorldConfig> WorldConfigs = new(StringComparer.OrdinalIgnoreCase);
     public static readonly ConcurrentDictionary<string, MapData[]> MapDatas = new();
 
     /// <summary>

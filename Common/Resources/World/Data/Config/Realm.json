@@ -1,10 +1,11 @@
-﻿{
+{
   "Name": "Realm",
   "DisplayName": "Realm",
   "Music": "Realm",
   "Difficulty": -1,
   "MaxPlayers": 200,
   "Blocksight": 0,
+  "AllowTeleport": true,
   "LongLasting": true,
   "Maps": [
     "realm1-test.wmap",

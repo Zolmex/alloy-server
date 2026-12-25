@@ -29,6 +29,10 @@ public class ActivateEffectDesc : ItemData {
         ObjectId = e.GetAttribute<string>("id");
 
         NumShots = e.GetAttribute<byte>("numShots", 20);
+        Stat = e.GetAttribute("stat", -1);
+        SkinType = e.GetAttribute<ushort>("skinType");
+        Slot = e.GetAttribute<string>("slot");
+        ExistingEffect = Utils.GetEnumValue<ConditionEffectIndex>(e.GetAttribute<string>("checkExistingEffect"));
 
         LevelIncreases = e.Elements("LevelIncrease")
             .Select(i => new LevelIncreaseDesc(i, this, (byte)ActivateEffectField.LevelIncreases))
@@ -97,5 +101,25 @@ public class ActivateEffectDesc : ItemData {
     public byte NumShots {
         get => GetValue<byte>(11);
         set => SetValue(11, value);
+    }
+
+    public int Stat {
+        get => GetValue<int>(12);
+        set => SetValue(12, value);
+    }
+
+    public ushort SkinType {
+        get => GetValue<ushort>(13);
+        set => SetValue(13, value);
+    }
+
+    public string Slot {
+        get => GetValue<string>(14);
+        set => SetValue(14, value);
+    }
+
+    public ConditionEffectIndex ExistingEffect {
+        get => GetValue<ConditionEffectIndex>(15);
+        set => SetValue(15, value);
     }
 }

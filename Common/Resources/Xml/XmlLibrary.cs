@@ -1,4 +1,4 @@
-﻿#region
+#region
 
 using System;
 using System.Collections.Concurrent;
@@ -31,6 +31,7 @@ public static class XmlLibrary {
     private static readonly ConcurrentDictionary<string, TileDesc> _id2Tile = new();
     public static readonly ConcurrentDictionary<TerrainType, List<ObjectDesc>> TerrainEnemies = new();
     public static readonly ConcurrentDictionary<ushort, Item> Gemstones = new();
+    public static readonly ConcurrentDictionary<ushort, SkinDesc> SkinDescs = new();
 
     /// <summary>
     ///     Loads every .xml file in the directory <paramref name="dir" />.
@@ -74,6 +75,9 @@ public static class XmlLibrary {
                         Gemstones.TryAdd(type, item);
                 }
 
+                if (xml.HasElement("Skin"))
+                    SkinDescs.TryAdd(type, new SkinDesc(xml, id, type));
+
                 if (!xml.HasElement("Item") && !xml.HasElement("PetAbility")) {
                     var objDesc = new ObjectDesc(xml, id, type);
                     ObjectDescs.TryAdd(type, objDesc);
@@ -84,9 +88,9 @@ public static class XmlLibrary {
                        ) // Entities spawned by Oryx in the Realm
                     {
                         var terrain = Enum.Parse<TerrainType>(xml.Element("Terrain").Value);
-                        if (!TerrainEnemies.TryGetValue(terrain, out var list))
-                            list = TerrainEnemies[terrain] = new List<ObjectDesc>();
-                        list.Add(objDesc);
+                        var list = TerrainEnemies.GetOrAdd(terrain, _ => new List<ObjectDesc>());
+                        lock (list) // Elements are loaded in parallel
+                            list.Add(objDesc);
                     }
                 }
             }

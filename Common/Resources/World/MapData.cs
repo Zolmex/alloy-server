@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
@@ -170,10 +170,17 @@ public class MapData {
     public Dictionary<TileRegion, List<IntPoint>> Regions;
     public List<(ushort ObjType, WorldPosData Pos)> Entities = [];
 
+    private readonly Lazy<Dictionary<TerrainType, List<IntPoint>>> _terrains;
+    public Dictionary<TerrainType, List<IntPoint>> Terrains => _terrains.Value; // Tiles where enemies can spawn
+
     public MapTileData[,] Tiles; // DO NOT modify this for a single world instance, this is map data from .jm/.wmap files
     public int Width;
 
-    public MapData(byte[] data, string mapName) {
+    private MapData() {
+        _terrains = new Lazy<Dictionary<TerrainType, List<IntPoint>>>(FindTerrains);
+    }
+
+    public MapData(byte[] data, string mapName) : this() {
         var wmap = mapName.EndsWith(".wmap");
         if (wmap)
             LoadWMap(data);
@@ -183,7 +190,7 @@ public class MapData {
         InitRegions();
     }
 
-    public MapData(string jsonStr, string mapName) {
+    public MapData(string jsonStr, string mapName) : this() {
         LoadJMap(jsonStr, mapName);
         InitRegions();
     }
@@ -280,6 +287,21 @@ public class MapData {
                     Regions[tile.Region] = new List<IntPoint>();
                 Regions[tile.Region].Add(new IntPoint(x, y));
             }
+    }
+
+    private Dictionary<TerrainType, List<IntPoint>> FindTerrains() {
+        var ret = new Dictionary<TerrainType, List<IntPoint>>();
+        foreach (var tile in Tiles) {
+            if (tile.Terrain == TerrainType.None || tile.ObjectType != 0 ||
+                !XmlLibrary.TileDescs.TryGetValue(tile.GroundType, out var desc) || desc.NoWalk)
+                continue;
+
+            if (!ret.TryGetValue(tile.Terrain, out var tiles))
+                tiles = ret[tile.Terrain] = [];
+            tiles.Add(tile.Pos);
+        }
+
+        return ret;
     }
 
     private void LoadWMap(byte[] data) {

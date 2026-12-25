@@ -58,7 +58,12 @@ public enum ActivateEffectField : byte {
     Color,
     MaxTargets,
     ObjectId,
-    LevelIncreases
+    LevelIncreases,
+    NumShots,
+    Stat,
+    SkinType,
+    Slot,
+    ExistingEffect
 }
 
 public enum ProjectileField : byte {
