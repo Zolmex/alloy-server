@@ -3,6 +3,7 @@ using Common.Game;
 using Common.Resources.Xml.Descriptors;
 using Common.Utilities;
 using GameServer.Game.Entities.Components;
+using GameServer.Utilities;
 
 namespace GameServer.Game.Entities.Behaviors;
 
@@ -84,8 +85,10 @@ public class State : IStateChild {
         if (targetState != null)
             return targetState;
 
+        var start = TickProfiler.Begin();
         foreach (var trans in Transitions) { // Check if we have a transition to make
             targetState = trans.Tick(ref host, ref time);
+            start = TickProfiler.EndBehavior(trans, start);
             if (targetState == null)
                 continue;
 
@@ -98,8 +101,10 @@ public class State : IStateChild {
             return targetState;
         }
 
-        foreach (var script in Scripts)
+        foreach (var script in Scripts) {
             script.Tick(ref host, ref time);
+            start = TickProfiler.EndBehavior(script, start);
+        }
 
         return null;
     }

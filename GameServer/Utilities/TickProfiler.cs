@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 using Common.Utilities;
 using GameServer.Game;
@@ -33,6 +34,7 @@ public enum ProfiledSystem {
 // next one. Only used by the game thread
 public static class TickProfiler {
     private const int REPORT_INTERVAL_TICKS = 600;
+    private const int MAX_REPORTED_BEHAVIORS = 15;
 
     private static readonly Logger _log = new(typeof(TickProfiler));
     private static readonly string[] _names = Enum.GetNames<ProfiledSystem>();
@@ -40,7 +42,11 @@ public static class TickProfiler {
     private static readonly long[] _elapsed = new long[_names.Length]; // Since the last report
     private static readonly long[] _slowest = new long[_names.Length]; // Same, but only the slowest frame of each system
 
+    private static readonly Dictionary<Type, BehaviorStats> _behaviors = []; // Scripts and transitions, since the last report
+
     private static bool _enabled;
+    private static long _activeEnemies;
+    private static long _totalEnemies;
     private static int _ticks;
     private static long _busy;
     private static long _maxBusy;
@@ -48,6 +54,11 @@ public static class TickProfiler {
     private static long _slowestPacketTime;
     private static GCStats _reportStart;
     private static GCStats _frameStart;
+
+    private struct BehaviorStats {
+        public long Elapsed;
+        public long Calls;
+    }
 
     private readonly record struct GCStats(long Allocated, TimeSpan Paused, int Gen0, int Gen1, int Gen2) {
         public static GCStats Get() {
@@ -80,6 +91,24 @@ public static class TickProfiler {
         var now = Stopwatch.GetTimestamp();
         _frame[(int)system] += now - start;
         return now;
+    }
+
+    // Already included in EntityBehaviors. Scripts that run other scripts include their time. Returns the start of the next one
+    public static long EndBehavior(object behavior, long start) {
+        if (!_enabled)
+            return 0;
+
+        ref var stats = ref CollectionsMarshal.GetValueRefOrAddDefault(_behaviors, behavior.GetType(), out _);
+        stats.Calls++;
+        var now = Stopwatch.GetTimestamp();
+        stats.Elapsed += now - start;
+        return now;
+    }
+
+    // To be called once per tick for each world
+    public static void AddEnemies(int active, int total) {
+        _activeEnemies += active;
+        _totalEnemies += total;
     }
 
     // Already included in IncomingPackets
@@ -140,16 +169,35 @@ public static class TickProfiler {
         for (var i = 0; i < _names.Length; i++)
             sb.Append($"\n    {_names[i],-20}{ToMs(_elapsed[i]) / _ticks,10:0.000}{ToMs(_slowest[i]),10:0.000}");
         sb.Append($"\n    {"Busy",-20}{ToMs(_busy) / _ticks,10:0.000}{ToMs(_maxBusy),10:0.000}");
+        AppendBehaviors(sb);
+        sb.Append($"\n    Enemies: {_activeEnemies / _ticks} active, {_totalEnemies / _ticks} in total");
         sb.Append($"\n    Players: {RealmManager.Users.Count}");
         sb.Append(GCStats.Get().Since(_reportStart, _ticks));
         _log.Info(sb.ToString());
 
         Array.Clear(_elapsed);
         Array.Clear(_slowest);
+        _behaviors.Clear();
+        _activeEnemies = 0;
+        _totalEnemies = 0;
         _ticks = 0;
         _busy = 0;
         _maxBusy = 0;
         _reportStart = GCStats.Get();
+    }
+
+    private static void AppendBehaviors(StringBuilder sb) {
+        if (_behaviors.Count == 0)
+            return;
+
+        sb.Append($"\n    {"Behaviors",-32}{"Average",10}{"Calls",10}");
+        var rest = _elapsed[(int)ProfiledSystem.EntityBehaviors]; // Entering and leaving states, going through every enemy...
+        foreach (var stats in _behaviors.Values)
+            rest -= stats.Elapsed;
+
+        foreach (var (type, stats) in _behaviors.OrderByDescending(i => i.Value.Elapsed).Take(MAX_REPORTED_BEHAVIORS))
+            sb.Append($"\n      {type.Name,-30}{ToMs(stats.Elapsed) / _ticks,10:0.000}{stats.Calls / _ticks,10}");
+        sb.Append($"\n      {"Outside of behaviors",-30}{ToMs(rest) / _ticks,10:0.000}");
     }
 
     private static double ToMs(long ticks) {

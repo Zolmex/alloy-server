@@ -38,7 +38,7 @@ public record LootDrop : BehaviorScript {
             return;
 
         var playerDrops = new Dictionary<int, Queue<Item>>();
-        foreach (ref var record in host.Combat.DamageRecords) {
+        foreach (ref var record in host.Combat.DamageRecords.AsSpan()) {
             if (record.FromAccId <= 0) // Only players can get loot
                 continue;
 

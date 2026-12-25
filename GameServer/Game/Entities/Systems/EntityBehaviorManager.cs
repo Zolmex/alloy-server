@@ -2,6 +2,7 @@ using Common.Game;
 using Common.Structs;
 using GameServer.Game.Entities.Components;
 using GameServer.Game.Worlds;
+using GameServer.Utilities;
 
 namespace GameServer.Game.Entities.Systems;
 
@@ -16,10 +17,16 @@ public class EntityBehaviorManager(World world, int capacity) : ManagerBase<Enti
             return;
 
         FindActiveChunks();
+        var active = 0;
         foreach (ref var behavior in this) {
-            if (_activeChunks[GetChunkIndex(_world.EntityStats.Get(behavior.Id).Pos)])
-                behavior.Tick(ref time);
+            if (!_activeChunks[GetChunkIndex(_world.EntityStats.Get(behavior.Id).Pos)])
+                continue;
+
+            active++;
+            behavior.Tick(ref time);
         }
+
+        TickProfiler.AddEnemies(active, Set.Count - 1); // The first one is never used
     }
 
     private void FindActiveChunks() {

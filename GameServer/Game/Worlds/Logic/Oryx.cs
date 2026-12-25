@@ -211,7 +211,7 @@ public class Oryx {
     private string GetTopDamager(EntityId enemyId) {
         var name = "Mortal";
         var maxDamage = 0;
-        foreach (ref var record in _realm.EntityCombat.Get(enemyId).DamageRecords)
+        foreach (ref var record in _realm.EntityCombat.Get(enemyId).DamageRecords.AsSpan())
             if (record.DamageDealt > maxDamage && _realm.Users.TryGetValue(record.Id, out var user)) {
                 maxDamage = record.DamageDealt;
                 name = user.GameInfo.Account.Name;

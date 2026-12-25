@@ -117,7 +117,7 @@ public class WorldMap {
     }
 
     public void EntityMoved(EntityId id, float x, float y) {
-        _chunkMap.Update(id, x, y);
+        _chunkMap.Update(id, x, y, _world.Entities.Get(id).Type == EntityType.Player);
         _entitiesChanged = true;
     }
 
@@ -249,13 +249,9 @@ public class WorldMap {
     public EntityId GetRandomPlayer(WorldPosData pos, float radiusSqr) {
         var ret = EntityId.Null;
         var count = 0;
-        foreach (var (id, _) in _world.Users) {
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id == EntityId.Null || stats.DistSqr(pos.X, pos.Y) > radiusSqr || !IsTargetable(id))
-                continue;
-
+        foreach (var id in GetPlayersWithin(pos, radiusSqr)) {
             // Every player ends up with the same chance of being picked, without having to store them
-            if (Random.Shared.Next(++count) == 0)
+            if (IsTargetable(id) && Random.Shared.Next(++count) == 0)
                 ret = id;
         }
 
@@ -268,15 +264,11 @@ public class WorldMap {
     public EntityId GetNearestPlayer(float x, float y, float radiusSqr) {
         var min = float.MaxValue;
         var ret = EntityId.Null;
-        foreach (var (id, _) in _world.Users) {
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id == EntityId.Null || !IsTargetable(id))
-                continue;
-            
-            var dist = stats.DistSqr(x, y);
-            if (dist <= radiusSqr && dist < min) {
+        foreach (var id in GetPlayersWithin(x, y, radiusSqr)) {
+            var dist = _world.EntityStats.Get(id).DistSqr(x, y);
+            if (dist < min && IsTargetable(id)) {
                 min = dist;
-                ret = stats.Id;
+                ret = id;
             }
         }
 
@@ -284,44 +276,26 @@ public class WorldMap {
     }
 
     public bool AnyPlayerWithin(WorldPosData pos, float radiusSqr) {
-        foreach (var (id, _) in _world.Users) {
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id != EntityId.Null && stats.DistSqr(pos.X, pos.Y) <= radiusSqr)
-                return true;
-        }
+        foreach (var _ in GetPlayersWithin(pos, radiusSqr))
+            return true;
 
         return false;
     }
 
-    // The ones that return an IEnumerable allocate, there are cheaper methods to only check if there's any or count them
-    public IEnumerable<EntityId> GetPlayersWithin(WorldPosData pos, float radiusSqr)
+    public PlayerQuery GetPlayersWithin(WorldPosData pos, float radiusSqr)
         => GetPlayersWithin(pos.X, pos.Y, radiusSqr);
 
-    public IEnumerable<EntityId> GetPlayersWithin(float x, float y, float radiusSqr) {
-        foreach (var (id, _) in _world.Users) {
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id == EntityId.Null)
-                continue;
-            
-            var dist = stats.DistSqr(x, y);
-            if (dist <= radiusSqr)
-                yield return stats.Id;
-        }
-    }
-    
+    public PlayerQuery GetPlayersWithin(float x, float y, float radiusSqr)
+        => new(_chunkMap, _world.EntityStats, x, y, radiusSqr);
+
+    // The ones that return an IEnumerable allocate, there are cheaper methods to only check if there's any or count them
     public IEnumerable<User> GetUsersWithin(WorldPosData pos, float radiusSqr)
         => GetUsersWithin(pos.X, pos.Y, radiusSqr);
 
     public IEnumerable<User> GetUsersWithin(float x, float y, float radiusSqr) {
-        foreach (var (id, user) in _world.Users) {
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id == EntityId.Null)
-                continue;
-            
-            var dist = stats.DistSqr(x, y);
-            if (dist <= radiusSqr)
+        foreach (var id in GetPlayersWithin(x, y, radiusSqr))
+            if (_world.Users.TryGetValue(id, out var user))
                 yield return user;
-        }
     }
 
     public EntityId GetNearestEntityByName(string name, WorldPosData pos, float radiusSqr)
@@ -445,15 +419,11 @@ public class WorldMap {
     public EntityId GetFarthestPlayer(float x, float y, float radiusSqr) {
         var max = -1f;
         var ret = EntityId.Null;
-        foreach (var id in _world.Users.Keys) {
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id == EntityId.Null || !IsTargetable(id))
-                continue;
-            
-            var dist = stats.DistSqr(x, y);
-            if (dist <= radiusSqr && dist > max) {
+        foreach (var id in GetPlayersWithin(x, y, radiusSqr)) {
+            var dist = _world.EntityStats.Get(id).DistSqr(x, y);
+            if (dist > max && IsTargetable(id)) {
                 max = dist;
-                ret = stats.Id;
+                ret = id;
             }
         }
 
@@ -464,14 +434,8 @@ public class WorldMap {
         => BroadcastNearby(pos.X, pos.Y, radiusSqr, act);
 
     public void BroadcastNearby(float x, float y, float radiusSqr, Action<User> act) {
-        foreach (var (id, user) in _world.Users) {
-            ref var stats = ref _world.EntityStats.Get(id);
-            if (stats.Id == EntityId.Null)
-                continue;
-            
-            var dist = stats.DistSqr(x, y);
-            if (dist <= radiusSqr)
+        foreach (var id in GetPlayersWithin(x, y, radiusSqr))
+            if (_world.Users.TryGetValue(id, out var user))
                 act(user);
-        }
     }
 }

@@ -25,14 +25,14 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
 
     public int TotalDamageReceived;
     public bool Killed; // False when the entity was removed in any other way, those don't give out any rewards
-    public readonly SparseSet<DamageRecord> DamageRecords;
+    public readonly PooledList<DamageRecord> DamageRecords; // One for each attacker, there are never many
     
     private readonly World _world;
     
     public EntityCombat(World world, ref Entity en) {
         Id = en.Id;
         _world = world;
-        DamageRecords = new SparseSet<DamageRecord>();
+        DamageRecords = new PooledList<DamageRecord>();
     }
 
     public int GetProjectileDamage(int minDamage, int maxDamage) {
@@ -71,12 +71,13 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
         TotalDamageReceived += damage;
         _world.EntityCombat.MarkChanged(Id);
 
-        ref var record = ref DamageRecords.GetOrAdd(fromId, out var added);
-        if (added) {
-            record = new DamageRecord(fromId, damage, fromAccId);
-        } else {
-            record.DamageDealt += damage;
-        }
+        foreach (ref var record in DamageRecords.AsSpan())
+            if (record.Id == fromId) {
+                record.DamageDealt += damage;
+                return;
+            }
+
+        DamageRecords.Add(new DamageRecord(fromId, damage, fromAccId));
     }
 
     public void DamageWithText(EntityId fromId, int damage, int fromAccId) {
@@ -104,8 +105,8 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
 
         // Loot is given out from these records once the entity is removed, so they have to outlive the tick. Players
         // don't drop loot, and would otherwise keep a record of every enemy that ever hit them
-        if (DamageRecords.Count > 1 && _world.Entities.Get(Id).Type == EntityType.Player)
-            DamageRecords.Clear();
+        if (DamageRecords.Count > 0 && _world.Entities.Get(Id).Type == EntityType.Player)
+            DamageRecords.Reset();
     }
 
     private void Death(ref EntityStats stats) {
@@ -129,7 +130,7 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
     private string GetKillerName() {
         var name = "Unknown";
         var maxDamage = 0;
-        foreach (ref var record in DamageRecords) {
+        foreach (ref var record in DamageRecords.AsSpan()) {
             if (record.DamageDealt <= maxDamage)
                 continue;
 

@@ -37,26 +37,6 @@ public sealed class SparseSet<T> : IDisposable where T : struct, IEntityIdentifi
         return ref _dense[Count++];
     }
 
-    public ref T GetOrAdd(EntityId id, out bool added) {
-        if (id.Index >= _sparse.Length)
-            ResizeSparse(id.Index + 1);
-
-        var idx = _sparse[id.Index];
-        if (idx != 0 && _generations[id.Index] == id.Generation) {
-            added = false;
-            return ref _dense[idx];
-        }
-
-        if (Count >= _dense.Length)
-            ResizeDense(Count * 2);
-
-        _sparse[id.Index] = Count;
-        _generations[id.Index] = id.Generation;
-        _dense[Count] = default;
-        added = true;
-        return ref _dense[Count++];
-    }
-
     public bool Remove(EntityId id, out T elem) {
         elem = default;
         if (id.Index < 0 || id.Index >= _sparse.Length)
