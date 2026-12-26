@@ -1,4 +1,4 @@
-﻿namespace GameServer.Game.Network.Messaging;
+namespace GameServer.Game.Network.Messaging;
 
 public enum PacketId : byte {
     FAILURE,
@@ -36,7 +36,7 @@ public enum PacketId : byte {
     SQUAREHIT = 32,
     EDITACCOUNTLIST = 33,
     ACCOUNTLIST = 34,
-    UNUSED = 35,
+    DAMAGECOUNTERUPDATE = 35,
     CREATEGUILD = 36,
     GUILDRESULT = 37,
     GUILDREMOVE = 38,
@@ -50,12 +50,12 @@ public enum PacketId : byte {
     RESKIN = 46,
     GOTOACK = 47,
     SERVER_PROJECTILE_PROPS = 48,
-    UNUSED2 = 49,
+    CONSTELLATIONSSAVE = 49,
     OPTIONSCHANGED = 50,
-    UNUSED3 = 51,
-    UNUSED4 = 52,
-    UNUSED5 = 53,
-    UNUSED6 = 54,
+    STATSAPPLY = 51,
+    STATSAPPLYRESULT = 52,
+    GEMSTONEAPPLY = 53,
+    GEMSTONEREMOVE = 54,
     TRADEREQUEST = 55,
     TRADEREQUESTED = 56,
     TRADESTART = 57,
@@ -65,6 +65,6 @@ public enum PacketId : byte {
     TRADEDONE = 61,
     ACCEPTTRADE = 62,
     TRADEACCEPTED = 63,
-    UNUSED7 = 64,
-    UNUSED8 = 65
+    GEMSTONESWAP = 64,
+    PARTYINVITE = 65
 }

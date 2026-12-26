@@ -1,4 +1,4 @@
-﻿#region
+#region
 
 using Common.Network;
 using Common.Structs;
@@ -16,8 +16,7 @@ public record Move : IIncomingPacket {
         if (user.GameInfo.State != GameState.Playing)
             return;
 
-        ref var player = ref user.GameInfo.Player;
-        player.Move(user.GameInfo.World, Pos.X, Pos.Y);
+        user.MoveFromClient(Pos);
     }
 
     public void Read(ref SpanReader rdr) {

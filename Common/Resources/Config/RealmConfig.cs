@@ -1,4 +1,4 @@
-﻿#region
+#region
 
 using System;
 using System.IO;
@@ -45,7 +45,7 @@ public class RealmConfig {
     private static RealmConfig _config;
 
     public RealmConfig(XElement e) {
-        Names = e.GetValue<string>("Names")?.Split(',');
+        Names = e.GetValue<string>("Names")?.Split(',', StringSplitOptions.TrimEntries);
         Events = e.Elements("Event").Select(x => new RealmEventData(x)).ToArray();
         Close = e.Elements("Close").Select(x => new RealmCloseData(x)).ToArray();
     }

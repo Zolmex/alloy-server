@@ -1,12 +1,13 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Linq.Expressions;
 using System.Net.Sockets;
+using System.Threading;
 using Common.Network;
 using Common.Utilities;
 using GameServer.Game.Network.Messaging;
+using GameServer.Utilities;
 
 
 namespace GameServer.Game.Network;
@@ -19,11 +20,8 @@ public class NetworkHandler {
     public User User { get; }
     public Socket Socket { get; private set; }
 
-    private readonly Dictionary<PacketId, Func<IIncomingPacket>> _packetFactory =
-        PacketLib.LoadIncoming()
-            .ToDictionary(kvp => kvp.Key, kvp =>
-                Expression.Lambda<Func<IIncomingPacket>>(
-                    Expression.New(kvp.Value)).Compile());
+    // Shared by all connections: reflection scan and expression compilation only happen once
+    private static readonly Dictionary<PacketId, Func<IIncomingPacket>> _packetFactory = CreatePacketFactory();
 
     private readonly ConcurrentQueue<IIncomingPacket> _pendingReceive = [];
 
@@ -31,6 +29,11 @@ public class NetworkHandler {
     private readonly SocketReceiveState _receiveState;
     private readonly SocketAsyncEventArgs _sendSAEA;
     private readonly SocketSendState _sendState;
+
+    // One reference for the open socket, plus one per receive/send operation chain still running.
+    // The User can only be reused once this reaches zero
+    private int _ioRefs;
+    private bool _closed; // Only touched by the game thread
 
     public NetworkHandler(User user) {
         User = user;
@@ -45,10 +48,25 @@ public class NetworkHandler {
         _receiveSAEA.Completed += ProcessReceive;
     }
 
+    private static Dictionary<PacketId, Func<IIncomingPacket>> CreatePacketFactory() {
+        var ret = new Dictionary<PacketId, Func<IIncomingPacket>>();
+        foreach (var (pktId, type) in PacketLib.LoadIncoming()) {
+            if (type.GetConstructor(Type.EmptyTypes) == null) {
+                _log.Error($"Packet {pktId} ({type.Name}) has no parameterless constructor, it will be ignored");
+                continue;
+            }
+
+            ret[pktId] = Expression.Lambda<Func<IIncomingPacket>>(Expression.New(type)).Compile();
+        }
+
+        return ret;
+    }
+
     // Reset this instance's values for a possible future connection
     public void Reset() {
         IP = null;
 
+        _pendingReceive.Clear(); // Don't let a reused User handle the previous connection's packets
         _sendState.Reset();
         _receiveState.Reset();
     }
@@ -56,7 +74,31 @@ public class NetworkHandler {
     public void Setup(string ip, Socket socket) {
         IP = ip;
         Socket = socket;
-        Socket.NoDelay = true;
+
+        _closed = false;
+        _ioRefs = 1;
+    }
+
+    // Must be called from the game thread. Returns false if this connection was already closed
+    public bool Close() {
+        if (_closed)
+            return false;
+
+        _closed = true;
+
+        try {
+            Socket.Shutdown(SocketShutdown.Both);
+        }
+        catch (SocketException) { } // The other end may be gone already
+
+        Socket.Close(); // Aborts pending operations, their callbacks release their references
+        Release();
+        return true;
+    }
+
+    private void Release() {
+        if (Interlocked.Decrement(ref _ioRefs) == 0)
+            GameLogic.Enqueue(() => SocketServer.RecycleUser(User));
     }
 
     public void WritePacket<T>(in T packet) where T : IOutgoingPacket, allows ref struct {
@@ -70,6 +112,8 @@ public class NetworkHandler {
 
         if (!_sendState.TryBeginSend(_sendSAEA))
             return;
+
+        Interlocked.Increment(ref _ioRefs); // Released by ProcessSend once everything is sent
 
         if (!Socket.SendAsync(_sendSAEA))
             ProcessSend(null, _sendSAEA);
@@ -88,26 +132,50 @@ public class NetworkHandler {
             }
 
             if (!_sendState.OnDataSent(args))
-                return;
-
-            if (Socket.SendAsync(_sendSAEA))
                 break;
+
+            try {
+                if (Socket.SendAsync(_sendSAEA))
+                    return; // Still in flight
+            }
+            catch (ObjectDisposedException) { // Closed by the game thread
+                break;
+            }
         }
+
+        Release();
     }
 
     public void StartReceive() {
-        if (Socket == null || !Socket.Connected)
-            return;
+        Interlocked.Increment(ref _ioRefs); // Released when the receive loop ends
 
-        _receiveState.PrepareSAEA(_receiveSAEA);
+        // Called from the game thread. Receives can complete synchronously for as long as the client keeps
+        // sending, so the loop must run elsewhere
+        ThreadPool.UnsafeQueueUserWorkItem(static handler => handler.ReceiveLoop(), this, false);
+    }
 
-        if (!Socket.ReceiveAsync(_receiveSAEA)) // Completed synchronously
-            ProcessReceive(null, _receiveSAEA);
+    private void ReceiveLoop() {
+        try {
+            while (true) {
+                _receiveState.PrepareSAEA(_receiveSAEA);
+
+                if (Socket.ReceiveAsync(_receiveSAEA))
+                    return; // Continues in ProcessReceive
+
+                if (!HandleReceive(_receiveSAEA)) // Completed synchronously
+                    break;
+            }
+        }
+        catch (ObjectDisposedException) { } // Closed by the game thread
+
+        Release();
     }
 
     private void ProcessReceive(object sender, SocketAsyncEventArgs args) {
         if (HandleReceive(args))
-            StartReceive();
+            ReceiveLoop();
+        else
+            Release();
     }
 
     private bool HandleReceive(SocketAsyncEventArgs args) {
@@ -129,7 +197,8 @@ public class NetworkHandler {
 
         _receiveState.OnDataReceived(args.BytesTransferred);
 
-        while (_receiveState.PacketReady()) {
+        bool malformed;
+        while (_receiveState.PacketReady(out malformed)) {
             var pktId = (PacketId)_receiveState.ReadPacket(out var rdr);
             try {
                 // Console.WriteLine($"RECEIVING {pktId}");
@@ -144,15 +213,43 @@ public class NetworkHandler {
             }
         }
 
+        if (malformed) { // The stream can't be resynchronized after a bad length
+            User.Disconnect("Invalid packet length", DisconnectReason.NetworkError);
+            return false;
+        }
+
         return true;
     }
 
     public void HandleIncomingPackets() {
         while (_pendingReceive.TryDequeue(out var pkt)) {
-            if (User.State == ConnectionState.Disconnected || !Socket.Connected)
+            if (!User.IsActive || !Socket.Connected)
                 break;
 
-            pkt.Handle(User);
+            var start = TickProfiler.Begin();
+            try {
+                var task = pkt.Handle(User);
+                if (!task.IsCompletedSuccessfully)
+                    _ = ObserveAsync(pkt, task);
+            }
+            catch (Exception ex) {
+                LogHandleError(pkt, ex);
+            }
+            TickProfiler.EndPacket(pkt, start);
         }
+    }
+
+    // Packets are handled without waiting for them, so this is the only place where their exceptions show up
+    private static async Task ObserveAsync(IIncomingPacket pkt, Task task) {
+        try {
+            await task;
+        }
+        catch (Exception ex) {
+            LogHandleError(pkt, ex);
+        }
+    }
+
+    private static void LogHandleError(IIncomingPacket pkt, Exception ex) {
+        _log.Error($"Error handling packet {pkt.GetType().Name}: {ex}");
     }
 }

@@ -8,5 +8,6 @@ public enum EntityType : byte {
     Character,
     Enemy,
     Container,
-    Player
+    Player,
+    Ally // Never comes from the XMLs, any other type can be spawned as an ally of a player
 }

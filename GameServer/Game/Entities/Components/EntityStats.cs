@@ -1,9 +1,11 @@
 using System;
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Numerics;
 using Common;
 using Common.Game;
 using Common.Resources.World;
+using Common.Resources.Xml;
 using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
@@ -12,64 +14,76 @@ using GameServer.Utilities;
 
 namespace GameServer.Game.Entities.Components;
 
-public struct EntityStats : IEntityIdentifiable, IDisposable {
+public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
     public const int STAT_COUNT = (int)StatType.StatTypeCount;
 
+    // What entities start with, by object type. Realms have hundreds of thousands of objects that never change
+    private static readonly ConcurrentDictionary<ushort, DefaultStats> _defaults = new();
+
+    private record DefaultStats(StatValue[] Values, BitMask256 Mask);
+
     public EntityId Id { get; set; }
+    public bool Changed { get; set; }
 
     public WorldPosData Pos;
     public WorldPosData PrevPos;
     public WorldPosData SpawnPos;
-    public MapTileData Tile;
     public BitMask256 Flags;
     
-    public readonly StatValue[] Stats;
-    public readonly StatData[] StatUpdates;
+    public StatValue[] Stats { get; private set; } // Shared with every entity of the same type until one of them changes
+    public StatData[] StatUpdates { get; private set; } // Null when there aren't any
     public BitMask256 PublicMask;
     public BitMask256 PrivateMask;
     public int StatUpdateCount;
     public bool PositionUpdate;
+    public readonly EntityType Type;
 
     private readonly World _world;
-    private readonly EntityType _type;
     private BitMask256 _statUpdatesMask;
+    private bool _ownsStats = false;
     private bool _spawnSet = false;
 
     public EntityStats(World world, ref Entity en) {
         Id = en.Id;
         _world = world;
-        _type = en.Type;
-        
-        Stats = ArrayPool<StatValue>.Shared.Rent(STAT_COUNT);
-        Stats.AsSpan(0, STAT_COUNT).Clear();
-        
-        StatUpdates = ArrayPool<StatData>.Shared.Rent(STAT_COUNT);
-        StatUpdates.AsSpan(0, STAT_COUNT).Clear();
-        
-        Set(StatType.Name, en.Desc.ObjectId);
-        Set(StatType.HP, en.Desc.MaxHP);
-        Set(StatType.MaxHP, en.Desc.MaxHP);
+        Type = en.Type;
+
+        // Players get all of these when they first see the entity, so they don't count as updates
+        var defaults = _defaults.GetOrAdd(en.ObjectType, CreateDefaults);
+        Stats = defaults.Values;
+        PublicMask = PrivateMask = defaults.Mask;
     }
 
-    public float GetSpeed(float speed) { // TODO: Condition effect system
-        if (_type == EntityType.Player) {
-            // if (p.HasConditionEffect(ConditionEffectIndex.Slowed))
-            //     return 1;
-            //
-            // if (p.HasConditionEffect(ConditionEffectIndex.Speedy))
-            //     speed *= 1.5f;
+    private static DefaultStats CreateDefaults(ushort objectType) {
+        var desc = XmlLibrary.ObjectDescs[objectType];
+        var values = new StatValue[STAT_COUNT];
+        values[(int)StatType.Name] = StatValue.FromString(desc.ObjectId);
+        values[(int)StatType.HP] = StatValue.FromInt(desc.MaxHP);
+        values[(int)StatType.MaxHP] = StatValue.FromInt(desc.MaxHP);
+        if (desc.Defense != 0)
+            values[(int)StatType.Defense] = StatValue.FromInt(desc.Defense);
 
-            var tileSpeedMult = Tile.Desc.Speed; // Sink level is not supported so just use the tile speed
-            return speed * tileSpeedMult;
-        }
+        var mask = new BitMask256();
+        for (var i = 0; i < STAT_COUNT; i++)
+            if (values[i].HasValue)
+                mask.Set(i);
+        return new DefaultStats(values, mask);
+    }
 
-        if (_type == EntityType.Character) {
-            // if (chr.HasConditionEffect(ConditionEffectIndex.Slowed))
-            //     return 1;
-            //
-            // if (chr.HasConditionEffect(ConditionEffectIndex.Speedy))
-            //     speed *= 1.5f;
-            return speed;
+    public float GetSpeed(float speed) {
+        ref var conditions = ref _world.EntityConditions.Get(Id);
+        if (Type != EntityType.Player && conditions.Has(ConditionEffectIndex.Paralyzed))
+            return 0;
+
+        if (conditions.Has(ConditionEffectIndex.Slowed))
+            return 1;
+
+        if (conditions.Has(ConditionEffectIndex.Speedy) || conditions.Has(ConditionEffectIndex.NinjaSpeedy))
+            speed *= 1.5f;
+
+        if (Type == EntityType.Player) {
+            var tile = _world.Map[(int)Pos.X, (int)Pos.Y];
+            return tile.Exists ? speed * tile.Desc.Speed : speed; // Sink level is not supported so just use the tile speed
         }
 
         return speed;
@@ -95,12 +109,18 @@ public struct EntityStats : IEntityIdentifiable, IDisposable {
     }
     
     public void Move(float newX, float newY) {
+        if (Id == EntityId.Null) // The entity doesn't exist anymore
+            return;
+
+        if (newX != Pos.X || newY != Pos.Y)
+            _world.Map.EntityMoved(Id, newX, newY);
+
         Pos = new WorldPosData(newX, newY);
         PositionUpdate = true;
+        _world.EntityStats.MarkChanged(Id);
         if (!_spawnSet) {
             _spawnSet = true;
             SpawnPos = Pos;
-            Tile = _world.Map[(int)newX, (int)newY];
         }
     }
 
@@ -133,8 +153,18 @@ public struct EntityStats : IEntityIdentifiable, IDisposable {
         if (sv == Stats[id])
             return;
 
+        if (!_ownsStats) {
+            var stats = ArrayPool<StatValue>.Shared.Rent(STAT_COUNT);
+            Stats.AsSpan(0, STAT_COUNT).CopyTo(stats);
+            Stats = stats;
+            _ownsStats = true;
+        }
+
         Stats[id] = sv;
         _statUpdatesMask.Set(id);
+        _world.EntityStats.MarkChanged(Id);
+        if (statType == StatType.HP)
+            _world.EntityCombat.MarkChanged(Id); // Takes care of deaths
 
         if (!isPrivate)
             PublicMask.Set(id);
@@ -143,21 +173,29 @@ public struct EntityStats : IEntityIdentifiable, IDisposable {
 
     public void Tick() {
         PrevPos = Pos;
-        Tile = _world.Map[(int)Pos.X, (int)Pos.Y];
         
         StatUpdateCount = 0;
-        if (!_statUpdatesMask.IsEmpty)
-            for (var i = 0; i < STAT_COUNT; i++) {
-                if (_statUpdatesMask.IsSet(i))
-                    StatUpdates[StatUpdateCount++] = new StatData((StatType)i, Stats[i]);
-            }
+        if (_statUpdatesMask.IsEmpty)
+            ReturnStatUpdates();
+        else {
+            StatUpdates ??= ArrayPool<StatData>.Shared.Rent(STAT_COUNT);
+            for (var i = _statUpdatesMask.NextSetBit(0); i != -1; i = _statUpdatesMask.NextSetBit(i + 1))
+                StatUpdates[StatUpdateCount++] = new StatData((StatType)i, Stats[i]);
+            _statUpdatesMask.Clear();
+        }
 
-        _statUpdatesMask.Clear();
         PositionUpdate = false;
     }
 
     public void Dispose() {
-        ArrayPool<StatValue>.Shared.Return(Stats);
-        ArrayPool<StatData>.Shared.Return(StatUpdates);
+        if (_ownsStats)
+            ArrayPool<StatValue>.Shared.Return(Stats);
+        ReturnStatUpdates();
+    }
+
+    private void ReturnStatUpdates() {
+        if (StatUpdates != null)
+            ArrayPool<StatData>.Shared.Return(StatUpdates);
+        StatUpdates = null;
     }
 }

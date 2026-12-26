@@ -8,6 +8,7 @@ public class TimedTransitionInfo {
 }
 
 public class TimedTransition : BehaviorTransition {
+    private readonly bool _randomTime;
     private readonly int _timeDefault;
 
     public TimedTransition(int time, string targetState) {
@@ -22,10 +23,17 @@ public class TimedTransition : BehaviorTransition {
         _timeDefault = time;
     }
 
+    // With a random time, the given one is the longest that it can take
+    public TimedTransition(int time, bool randomTime, params string[] targetStates) {
+        RegisterTargetStates(targetStates);
+        _timeDefault = time;
+        _randomTime = randomTime;
+    }
+
     public override void Start(ref EntityView host) {
         base.Start(ref host);
         var state = host.Behavior.Resources.ResolveResource<TimedTransitionInfo>(this);
-        state.TimeLeft = _timeDefault;
+        state.TimeLeft = _randomTime ? Random.Shared.Next(_timeDefault) : _timeDefault;
     }
 
     public override string Tick(ref EntityView host, ref RealmTime time) {

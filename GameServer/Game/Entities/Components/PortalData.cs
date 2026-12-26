@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using Common;
 using Common.Game;
 using Common.Resources.World;
@@ -8,82 +7,75 @@ using Common.Utilities;
 using Common.Utilities.Collections;
 using GameServer.Game.Network;
 using GameServer.Game.Worlds;
+using GameServer.Game.Worlds.Logic;
 
 namespace GameServer.Game.Entities.Components;
 
 public struct PortalData : IEntityIdentifiable, IDisposable {
-    private static readonly Dictionary<string, Type> _worldTypes = [];
     private static readonly Logger _log = new(typeof(PortalData));
 
-    static PortalData() {
-        var asm = Assembly.GetExecutingAssembly();
-        foreach (var type in asm.GetTypes()) {
-            if (type == typeof(World) || !type.IsSubclassOf(typeof(World)))
-                continue;
-
-            _worldTypes[type.Name] = type;
-        }
-    }
-    
     public EntityId Id { get; set; }
 
     public bool DisplayPlayerCount;
     public bool Disabled;
     
     private readonly World _world;
+    private readonly WorldConfig _config; // Not set for realm portals, they're linked to an existing world
     private World _worldLink;
     
     public PortalData(World world, ref Entity en) {
         Id = en.Id;
         _world = world;
 
-        LoadWorld(ref en);
-    }
-
-    private void LoadWorld(ref Entity en) {
-        if (en.Desc.RealmPortal)
+        if (en.Desc.RealmPortal || en.Desc.DungeonName == null)
             return;
 
-        var worldName = en.Desc.DungeonName;
-        var worldConfig = WorldLibrary.WorldConfigs.Values.FirstOrDefault(i => i.DisplayName == worldName);
-        if (worldConfig.Name == null) {
-            _log.Error($"World '{worldName}' not found ({en.Desc.ObjectId})");
-            return;
-        }
-
-        if (!_worldTypes.TryGetValue(worldConfig.Name, out var worldType)) {
-            _log.Error($"World logic doesn't exist for '{worldName}' ({en.Desc.ObjectId})");
-            return;
-        }
-        
-        var worldInstance = worldConfig.Id == 0
-            ? (World)Activator.CreateInstance(worldType, worldConfig.Id, -1, worldConfig)
-            : RealmManager.Worlds[worldConfig.Id];
-        
-        Init(worldInstance);
-    }
-
-    public void Init(World worldLink) {
-        RealmManager.AddWorld(worldLink);
-        LinkTo(worldLink);
+        if (!WorldLibrary.WorldConfigs.TryGetValue(en.Desc.DungeonName, out _config))
+            _log.Error($"World '{en.Desc.DungeonName}' not found ({en.Desc.ObjectId})");
     }
 
     public void LinkTo(World worldLink) {
         _worldLink = worldLink;
     }
 
+    // Worlds are created the first time someone uses the portal
     public World GetWorldInstance(User user) {
-        if (_worldLink == null)
+        if (_worldLink is { Deleted: false })
+            return _worldLink;
+        if (_config.Name == null)
             return null;
-        return _worldLink.GetInstance(user);
+
+        var world = RealmManager.GetWorld(_config, user);
+        if (world is not (Vault or GuildHall)) // These depend on who's using the portal
+            _worldLink = world;
+        return world;
+    }
+
+    // Worlds without a player limit have it set to -1
+    public static bool IsFull(World world) {
+        return world.Config.MaxPlayers > 0 && world.Users.Count >= world.Config.MaxPlayers;
+    }
+
+    private bool IsUsable() {
+        if (Disabled)
+            return false;
+        if (_worldLink is { Deleted: false })
+            return !IsFull(_worldLink);
+        return _config.Name != null; // The world gets created when someone enters
     }
 
     public void Tick(ref RealmTime time) {
+        // The client only shows the enter button on usable portals
+        _world.EntityStats.Get(Id).Set(StatType.PortalUsable, IsUsable() ? 1 : 0);
+
         if (_worldLink == null)
             return;
 
         if (_worldLink.Deleted) {
-            _world.LeaveWorld(Id);
+            if (_config.Name == null) // Leads nowhere now, others get a new world the next time they're used
+                _world.LeaveWorld(Id);
+            _worldLink = null;
+            return;
         }
         
         if (DisplayPlayerCount) {

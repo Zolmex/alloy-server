@@ -9,6 +9,7 @@
     <MaxPlayers>1000</MaxPlayers>
     <Version>0.3.3</Version>
     <!--<AdminOnly/>-->
+    <!--<Profiler/>-->
     <BehaviorsDir>../../../GameServer/Game/Entities/Behaviors/Library</BehaviorsDir>
     <RealmCount>1</RealmCount>
     <MaxClientsPerIP>2000</MaxClientsPerIP>

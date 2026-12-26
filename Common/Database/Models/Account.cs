@@ -26,6 +26,12 @@ public class Account {
     public bool IsAdmin { get; set; }
     public bool IsBanned { get; set; }
     public bool IsMuted { get; set; }
+    public DateTime? MutedUntil { get; set; } // Null when it's permanent
+    public bool IsHidden { get; set; } // From other players
+    public int NameColor { get; set; } // 0 is the default one for all of these
+    public int ChatColor { get; set; }
+    public int GlowColor { get; set; }
+    public int Size { get; set; }
     public int MaxChars { get; set; }
     public int VaultCount { get; set; }
     public int NextCharId { get; set; }

@@ -14,11 +14,9 @@ using GameServer.Utilities;
 
 namespace GameServer.Game.Entities.Systems;
 
-public class EntityCombatManager(World world, int capacity) : ManagerBase<EntityCombat>(world, capacity) {
+public class EntityCombatManager(World world, int capacity) : ChangeTrackingManager<EntityCombat>(world, capacity) {
 
-    public override void Tick(ref RealmTime time) {
-        foreach (ref var combat in this) {
-            combat.Tick(ref time);
-        }
+    protected override void TickComponent(ref EntityCombat combat, ref RealmTime time) {
+        combat.Tick(ref time);
     }
 }

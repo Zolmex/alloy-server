@@ -29,7 +29,7 @@ public record Circle : BehaviorScript {
     public override void Start(ref EntityView host) {
         EntityId targetId;
         if (_target == "player")
-            targetId = host.World.Map.GetNearestPlayer(host.Stats.Pos, _acquireRadiusSqr);
+            targetId = host.World.Map.GetNearestTarget(host.Stats.Pos, _acquireRadiusSqr);
         else
             targetId = host.World.Map.GetNearestEntityByName(_target, host.Stats.Pos.X, host.Stats.Pos.Y, _acquireRadiusSqr);
 
@@ -47,7 +47,7 @@ public record Circle : BehaviorScript {
 
         EntityId targetId;
         if (_target == "player")
-            targetId = host.World.Map.GetNearestPlayer(host.Stats.Pos, _acquireRadiusSqr);
+            targetId = host.World.Map.GetNearestTarget(host.Stats.Pos, _acquireRadiusSqr);
         else
             targetId = host.World.Map.GetNearestEntityByName(_target, host.Stats.Pos.X, host.Stats.Pos.Y, _acquireRadiusSqr);
 

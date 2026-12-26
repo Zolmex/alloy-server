@@ -9,12 +9,12 @@ namespace GameServer.Game.Network.Messaging.Outgoing;
 public readonly ref struct Update : IOutgoingPacket {
     public PacketId ID => PacketId.UPDATE;
 
-    private readonly Span<MapTileData> _tiles;
+    private readonly Span<TileData> _tiles;
     private readonly Span<ObjectData> _newEntities;
     private readonly Span<ObjectDropData> _oldEntities;
     
     public Update(
-        Span<MapTileData> tiles,
+        Span<TileData> tiles,
         Span<ObjectData> newEntities,
         Span<ObjectDropData> oldEntities) {
         _tiles = tiles;

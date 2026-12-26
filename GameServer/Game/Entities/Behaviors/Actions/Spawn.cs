@@ -1,4 +1,5 @@
-﻿using System;
+using Common.Utilities.Collections;
+using System;
 using System.Linq;
 using System.Numerics;
 using System.Xml.Linq;
@@ -88,7 +89,7 @@ public record Spawn : BehaviorScript {
                 return BehaviorTickState.OnCooldown;
         }
 
-        var random = new Random();
+        var random = Random.Shared;
         var spawnCount = random.Next(_minSpawnCount, _maxSpawnCount);
         for (var i = 0; i < spawnCount; i++) {
             string enName;
@@ -97,7 +98,7 @@ public record Spawn : BehaviorScript {
             else
                 enName = _groupIds.RandomElement();
 
-            var nearbyCount = host.World.Map.GetEntitiesByName(host.Stats.Pos, enName, _densityRadiusSqr).Count();
+            var nearbyCount = host.World.Map.CountEntitiesByName(host.Stats.Pos, enName, _densityRadiusSqr);
             if (_maxDensity != 0 && nearbyCount >= _maxDensity)
                 continue;
 
@@ -114,7 +115,8 @@ public record Spawn : BehaviorScript {
                 var child = new Entity(objectType);
                 world.EnterWorld(ref child);
                 ref var childBehavior = ref world.EntityBehaviors.Get(child.Id);
-                childBehavior.ParentId = hostId;
+                if (childBehavior.Id != EntityId.Null) // Not every entity has behaviors
+                    childBehavior.ParentId = hostId;
                 ref var childStats = ref world.EntityStats.Get(child.Id);
                 childStats.Move(spawnX, spawnY);
                 if (isSpawned)

@@ -1,4 +1,5 @@
-﻿using Common;
+using GameServer.Game.Entities.Systems;
+using Common;
 using Common.Game;
 using GameServer.Game.Network.Messaging.Outgoing;
 
@@ -29,10 +30,10 @@ public record HealGroup : BehaviorScript {
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
         var healGroupInfo = host.Behavior.Resources.ResolveResource<HealGroupInfo>(this);
         if (healGroupInfo.RemainingTime <= 0) {
-            // if (host.HasConditionEffect(ConditionEffectIndex.Stunned)) // TODO: Condition Effects
-            //     return BehaviorTickState.BehaviorFailed;
+            if (host.Conditions.Has(ConditionEffectIndex.Stunned))
+                return BehaviorTickState.BehaviorFailed;
 
-            foreach (var enId in host.World.Map.GetEntitiesByName(host.Stats.Pos, _group, _range)) {
+            foreach (var enId in host.World.Map.GetEntitiesByName(host.Stats.Pos, _group, _range * _range)) {
                 ref var stats = ref host.World.EntityStats.Get(enId);
                 var newHp = stats.GetInt(StatType.MaxHP);
                 var hp = stats.GetInt(StatType.HP);
@@ -48,7 +49,7 @@ public record HealGroup : BehaviorScript {
                     var n = newHp - hp;
 
                     stats.Set(StatType.HP, newHp);
-                    host.World.Map.BroadcastNearby(host.Stats.Pos, 20f, user =>
+                    host.World.Map.BroadcastNearby(host.Stats.Pos, PlayerSightManager.SIGHT_RADIUS_SQR, user =>
                         user.SendPacket(new ShowEffect(
                             (byte)ShowEffectIndex.Heal,
                             enId,
@@ -57,7 +58,7 @@ public record HealGroup : BehaviorScript {
                             default,
                             default
                         )));
-                    host.World.Map.BroadcastNearby(host.Stats.Pos, 20f, user =>
+                    host.World.Map.BroadcastNearby(host.Stats.Pos, PlayerSightManager.SIGHT_RADIUS_SQR, user =>
                         user.SendPacket(new ShowEffect(
                             (byte)ShowEffectIndex.Line,
                             hostId,
@@ -66,7 +67,7 @@ public record HealGroup : BehaviorScript {
                             hostPos,
                             default
                         )));
-                    host.World.Map.BroadcastNearby(host.Stats.Pos, 20f, user =>
+                    host.World.Map.BroadcastNearby(host.Stats.Pos, PlayerSightManager.SIGHT_RADIUS_SQR, user =>
                         user.SendPacket(new Notification(
                             enId,
                             "+" + n,

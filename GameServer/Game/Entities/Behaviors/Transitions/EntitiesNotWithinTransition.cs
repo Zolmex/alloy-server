@@ -1,4 +1,5 @@
-﻿using System.Linq;
+using Common.Utilities.Collections;
+using System.Linq;
 using Common.Game;
 
 namespace GameServer.Game.Entities.Behaviors.Transitions;
@@ -14,13 +15,12 @@ public class EntitiesNotWithinTransition : BehaviorTransition {
     }
 
     public override string Tick(ref EntityView host, ref RealmTime time) {
-        if (_targets == null) {
-            foreach (var _ in host.World.Map.GetEntitiesWithin(host.Stats.Pos, _radius))
-                return null;
-            return GetTargetState();
-        }
+        if (_targets == null || _targets.Length == 0) // Any entity counts
+            return host.World.Map.GetNearestOtherEntityByName(host.Stats.Pos, host.Id, null, _radius * _radius) == EntityId.Null
+                ? GetTargetState()
+                : null;
 
-        if (!host.World.Map.GetEntitiesByName(host.Stats.Pos, _targets, _radius).Any())
+        if (!host.World.Map.AnyEntityByName(host.Stats.Pos, _targets, _radius * _radius))
             return GetTargetState();
 
         return null;

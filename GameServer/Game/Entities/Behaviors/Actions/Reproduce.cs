@@ -1,4 +1,5 @@
-﻿using System.Linq;
+using Common.Utilities.Collections;
+using System.Linq;
 using System.Numerics;
 using Common.Game;
 using Common.Resources.Xml;
@@ -36,7 +37,7 @@ public record Reproduce : BehaviorScript {
         }
 
         var enName = _entityName ?? host.Entity.Desc.ObjectId;
-        if (_maxDensity != 0 && host.World.Map.GetEntitiesByName(host.Stats.Pos, enName, _densityRadius).Count() >= _maxDensity)
+        if (_maxDensity != 0 && host.World.Map.CountEntitiesByName(host.Stats.Pos, enName, _densityRadius * _densityRadius) >= _maxDensity)
             return BehaviorTickState.BehaviorFailed;
 
         var type = XmlLibrary.Id2Object(enName).ObjectType;
@@ -50,7 +51,8 @@ public record Reproduce : BehaviorScript {
             var child = new Entity(type);
             world.EnterWorld(ref child);
             ref var childBehavior = ref world.EntityBehaviors.Get(child.Id);
-            childBehavior.ParentId = hostId;
+            if (childBehavior.Id != EntityId.Null) // Not every entity has behaviors
+                childBehavior.ParentId = hostId;
             ref var childStats = ref world.EntityStats.Get(child.Id);
             childStats.Move(spawnX, spawnY);
             if (isSpawned)

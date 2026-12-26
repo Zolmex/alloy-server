@@ -21,6 +21,11 @@ public struct Entity : IEntityIdentifiable, IEquatable<Entity>, IDisposable {
         Type = ResolveType(objType);
     }
 
+    public Entity(ushort objType, EntityType type) {
+        ObjectType = objType;
+        Type = type;
+    }
+
     public readonly bool Equals(Entity other) {
         return Id == other.Id;
     }
@@ -56,11 +61,12 @@ public struct Entity : IEntityIdentifiable, IEquatable<Entity>, IDisposable {
                     if (desc.Enemy)
                         return EntityType.Enemy;
                     return EntityType.Character;
-                case "ClosedVaultChest":
+                case "OneWayContainer":
                 case "Container":
                     return EntityType.Container;
                 case "Merchant":
                 case "GuildMerchant":
+                case "ClosedVaultChest": // Can be bought
                     return EntityType.Merchant;
             }
 

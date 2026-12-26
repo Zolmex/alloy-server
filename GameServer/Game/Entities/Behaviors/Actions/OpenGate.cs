@@ -1,4 +1,5 @@
-﻿using Common.Game;
+using Common.Utilities.Collections;
+using Common.Game;
 using Common.Resources.Xml;
 
 namespace GameServer.Game.Entities.Behaviors.Actions;
@@ -27,23 +28,20 @@ public record OpenGate : BehaviorScript {
     }
 
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
-        if (_useArea)
-            for (var x = (int)host.Stats.Pos.X - _area; x <= (int)host.Stats.Pos.X + _area; x++) {
-                for (var y = (int)host.Stats.Pos.Y - _area; y <= (int)host.Stats.Pos.Y + _area; y++) {
-                    var tile = host.World.Map[x, y];
-                    if (tile.ObjectType == XmlLibrary.Id2Object(_target).ObjectType) {
-                        tile.ObjectType = 0;
-                        tile.SetObject(null);
-                    }
-                }
-            }
-        else
-            for (var x = _xMax; x <= _xMax; x++) {
-                for (var y = _yMin; y <= _yMax; y++) {
-                    var tile = host.World.Map[x, y];
-                    tile.ObjectType = 0;
-                    tile.SetObject(null);
-                }
+        var target = _useArea ? XmlLibrary.Id2Object(_target)?.ObjectType : null;
+        if (_useArea && target == null)
+            return BehaviorTickState.BehaviorFailed;
+
+        var pos = host.Stats.Pos;
+        var (xMin, xMax) = _useArea ? ((int)pos.X - _area, (int)pos.X + _area) : (_xMin, _xMax);
+        var (yMin, yMax) = _useArea ? ((int)pos.Y - _area, (int)pos.Y + _area) : (_yMin, _yMax);
+        for (var x = xMin; x <= xMax; x++)
+            for (var y = yMin; y <= yMax; y++) {
+                var tile = host.World.Map[x, y];
+                if (!tile.Exists || tile.ObjectId == EntityId.Null || (target != null && tile.ObjectType != target))
+                    continue;
+
+                host.World.LeaveWorld(tile.ObjectId); // The tile is freed along with it
             }
 
         return BehaviorTickState.BehaviorActive;

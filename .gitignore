@@ -360,3 +360,8 @@ MigrationBackup/
 .idea/tasks.xml
 .idea/dictionaries
 .idea/libraries/
+
+## AI Agent stuff
+Agents/
+CLAUDE.md
+AGENTS.md

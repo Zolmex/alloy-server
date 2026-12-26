@@ -37,6 +37,11 @@ internal class Program {
 
         AppDomain.CurrentDomain.UnhandledException += UnhandledException;
 
+        if (args.Length > 0) { // Runs a command instead of the server
+            RunCommand(args);
+            return;
+        }
+
         var listener = new HttpListener();
         var config = AppEngineConfig.Config;
         using (var timer = new EasyTimer(LogLevel.Info, "Starting server...",
@@ -75,6 +80,32 @@ internal class Program {
                     semaphore.Release();
                 }
             });
+        }
+    }
+
+    private static void RunCommand(string[] args) {
+        if (args.Length != 2 || args[0] is not ("--admin" or "--remove-admin")) {
+            Console.WriteLine("Usage: --admin {account name} or --remove-admin {account name}");
+            return;
+        }
+
+        var isAdmin = args[0] == "--admin";
+        var name = args[1];
+        DbClient.Load(DatabaseConfig.Config.DbFile);
+
+        using (DbClient.DbCon) {
+            var acc = DbClient.Accounts.FindOne(i => i.Name == name);
+            if (acc == null) {
+                Console.WriteLine($"There's no account called '{name}' in {Path.GetFullPath(DatabaseConfig.Config.DbFile)}");
+                return;
+            }
+
+            acc.IsAdmin = isAdmin;
+            DbClient.Accounts.Update(acc);
+            Console.WriteLine(isAdmin ? $"{acc.Name} is now an admin." : $"{acc.Name} is not an admin anymore.");
+
+            // The GameServer has its own copy while they're playing, and saves it over this one
+            Console.WriteLine("If they were in game, this won't last. Close their client and run it again.");
         }
     }
 

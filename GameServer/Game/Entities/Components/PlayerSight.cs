@@ -4,6 +4,7 @@ using Common.Resources.World;
 using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
+using GameServer.Game.Entities.Systems;
 using GameServer.Game.Worlds;
 
 namespace GameServer.Game.Entities.Components;
@@ -11,21 +12,29 @@ namespace GameServer.Game.Entities.Components;
 public struct PlayerSight : IEntityIdentifiable, IDisposable {
     public EntityId Id { get; set; }
 
-    public HashSet<EntityId> VisibleEntities = [];
+    public HashSet<EntityId> VisibleEntities = []; // Doesn't include scenery
+    public HashSet<EntityId> VisibleScenery = [];
     public PooledList<ObjectStatusData> Statuses = new(50);
-    public BitArray2D VisibleTiles;
+    public TileWindow VisibleTiles = new(PlayerSightManager.SIGHT_RADIUS);
     public BitArray2D DiscoveredTiles;
+
+    // Where and when VisibleTiles was calculated, it stays the same until one of these changes
+    public IntPoint SightPos;
+    public int SightVersion = -1;
+
+    // Same, for players and scenery. Both can be a lot, and there's rarely anything new
+    public int PlayersVersion = -1;
+    public int SceneryVersion = -1;
 
     public PlayerSight(World world, ref Entity en) {
         Id = en.Id;
         DiscoveredTiles = new BitArray2D(world.Map.Data.Width, world.Map.Data.Height);
-        VisibleTiles = new BitArray2D(world.Map.Data.Width, world.Map.Data.Height);
     }
     
     public void Dispose() {
         VisibleEntities.Clear();
+        VisibleScenery.Clear();
         Statuses.Dispose();
-        VisibleTiles.Dispose();
         DiscoveredTiles.Dispose();
     }
 }

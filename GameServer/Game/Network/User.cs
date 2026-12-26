@@ -1,4 +1,4 @@
-﻿#region
+#region
 
 using Common.Database.Models;
 using Common.Utilities;
@@ -19,7 +19,8 @@ public enum ConnectionState {
     Disconnected, // Client is waiting to be used
     Connected, // A connection received is using this instance of NetClient
     Reconnecting, // Client is moving from a world instance to another
-    Ready // Client is ready to handle in-game packets
+    Ready, // Client is ready to handle in-game packets
+    Failed // Client was sent a failure, it's only connected until it receives it
 }
 
 public enum DisconnectReason {
@@ -33,6 +34,7 @@ public enum DisconnectReason {
 
 public class User : IIdentifiable {
     private static readonly Logger _log = new(typeof(User));
+    private const int FAILURE_DISCONNECT_DELAY_MS = 1000;
     private static int _nextClientId;
     
     public int Id { get; set; }
@@ -41,8 +43,14 @@ public class User : IIdentifiable {
     public readonly GameInfo GameInfo;
 
     public volatile ConnectionState State;
+    public bool IsActive => State is not (ConnectionState.Disconnected or ConnectionState.Failed);
     public ClientRandom Random;
     public ClientRandom ServerRandom;
+
+    public bool LoggingIn; // Waiting for the database. Only touched by the game thread
+    public int ConnectionId => _connectionId;
+
+    private volatile int _connectionId; // Users are recycled, this tells connections apart
     
     public User() {
         Id = Interlocked.Increment(ref _nextClientId);
@@ -53,9 +61,11 @@ public class User : IIdentifiable {
     public void Reset() {
         Network.Reset();
         GameInfo.Reset();
+        LoggingIn = false;
     }
 
     public void Setup(string ip, Socket socket) {
+        _connectionId++;
         Network.Setup(ip, socket);
     }
 
@@ -66,13 +76,19 @@ public class User : IIdentifiable {
     
     public void SetGameInfo(Account acc, uint randomSeed, World world) {
         Random = new ClientRandom(randomSeed);
-        ServerRandom = new ClientRandom((uint)new Random().Next(1, int.MaxValue));
+        ServerRandom = new ClientRandom((uint)System.Random.Shared.Next(1, int.MaxValue));
 
         GameInfo.SetWorld(acc, world);
     }
     
     public void Load(Character chr, World world) {
         GameLogic.Enqueue(() => {
+            if (!IsActive) // Don't revive a dropped connection
+                return;
+
+            if (GameInfo.State != GameState.Loading) // Loaded already
+                return;
+
             State = ConnectionState.Ready;
             
             GameInfo.Load(chr, world);
@@ -86,6 +102,8 @@ public class User : IIdentifiable {
             SendPacket(new AccountList(
                 AccountList.Ignored,
                 GameInfo.Account.IgnoredAccounts.ToArray()));
+
+            world.OnPlayerEntered(this);
         });
     }
     
@@ -100,15 +118,27 @@ public class User : IIdentifiable {
         Network.WritePacket(in packet);
     }
     
-    public void SendFailure(int errorId = Failure.DEFAULT, string message = Failure.DEFAULT_MESSAGE,
-        bool disconnect = true) {
+    // The client disconnects by itself after handling the failure. It drops packets it hasn't handled yet when the
+    // connection gets closed, so it has to be given some time to do that
+    public void SendFailure(int errorId = Failure.DEFAULT, string message = Failure.DEFAULT_MESSAGE) {
+        var state = State;
+        if (!IsActive || Interlocked.CompareExchange(ref State, ConnectionState.Failed, state) != state)
+            return;
+
         SendPacket(new Failure(errorId, message));
-        if (disconnect)
-            Disconnect(message, DisconnectReason.Failure);
+        _ = DisconnectAfterFailure(message, _connectionId);
+    }
+
+    private async Task DisconnectAfterFailure(string message, int connectionId) {
+        await Task.Delay(FAILURE_DISCONNECT_DELAY_MS);
+        GameLogic.Enqueue(() => {
+            if (_connectionId == connectionId)
+                Disconnect(message, DisconnectReason.Failure);
+        });
     }
     
     public void ReconnectTo(World world) {
-        if (world == null || world.Deleted)
+        if (!IsActive || world == null || world.Deleted)
             return;
 
         State = ConnectionState.Reconnecting;
@@ -119,12 +149,11 @@ public class User : IIdentifiable {
     }
 
     public void Disconnect(string message = null, DisconnectReason reason = DisconnectReason.Unknown) {
-        if (State == ConnectionState.Disconnected)
+        // Atomic, so only one of the game and network threads gets to disconnect
+        if (Interlocked.Exchange(ref State, ConnectionState.Disconnected) == ConnectionState.Disconnected)
             return;
 
         _log.Debug($"Disconnecting user {Id} ({message}) (Reason:{reason})");
-
-        State = ConnectionState.Disconnected;
 
         GameLogic.Enqueue(FinishDisconnect);
     }

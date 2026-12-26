@@ -1,5 +1,6 @@
 using Common;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -8,6 +9,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("Grand Sphinx")]
     public static State GrandSphinx =>
         new(
+            new LootDrop(
+                LootTemplates.BasicDrop(0.005f),
+                LootTemplates.BasicPots(0.005f),
+                new ItemLoot("Helm of the Juggernaut", 0.0015f, 0.03f)
+            ),
             new DropPortalOnDeath("Tomb of the Ancients Portal"),
             new State("Spawned",
                 new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable),
@@ -82,19 +88,22 @@ public partial class BehaviorLib {
         new(
             new ConditionEffectBehavior(ConditionEffectIndex.Invincible),
             new State("Move",
-                new Wander(3, distanceFromSpawn: 10),
+                new Prioritize(
+                    new ReturnToSpawn(17.39f, 10),
+                    new Wander(3, distanceFromSpawn: 10)
+                ),
                 new EntityNotWithinTransition("Grand Sphinx", 50, targetStates: "Die"), //Just to be sure
-                new TimedTransition(2000, TransitionType.Random, "Attack")
+                new TimedTransition(2000, true, "Attack")
             ),
             new State("Attack",
                 new Shoot(10, 6, 360 / 6f, fixedAngle: 360 / 6f, cooldownMS: 700),
                 new EntityWithinTransition("Follow", radius: 2),
-                new TimedTransition(5000, TransitionType.Random, "Move")
+                new TimedTransition(5000, true, "Move")
             ),
             new State("Follow",
                 new Follow(0.7f * 5.55f + 0.74f, 10, 3),
                 new Shoot(7, cooldownMS: 700, targeted: true),
-                new TimedTransition(5000, TransitionType.Random, "Move")
+                new TimedTransition(5000, true, "Move")
             ),
             new State("Die",
                 new Taunt("OOaoaoAaAoaAAOOAoaaoooaa!!!"),

@@ -1,5 +1,6 @@
-﻿using Common;
+using Common;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 //FULLY SHATTERS
@@ -56,7 +57,7 @@ public partial class BehaviorLib {
     [CharacterBehavior("shtrs Bridge Sentinel")]
     public static State ShtrsBridgeSentinel =>
         new(
-            // new ScaleHP2(35),
+            new ScaleHP(35),
             new Shoot(2, projectilePropsId: 5, count: 3, fixedAngle: 90, cooldownMS: 500),
             new Shoot(2, projectilePropsId: 5, count: 3, fixedAngle: 45 + 90, cooldownMS: 500),
             new Shoot(2, projectilePropsId: 5, count: 3, fixedAngle: 90 + 90, cooldownMS: 500),
@@ -766,7 +767,7 @@ public partial class BehaviorLib {
     [CharacterBehavior("shtrs Twilight Archmage")]
     public static State ShtrsTwilightArchmage =>
         new(
-            // new ScaleHP2(35), // Removed in new format
+            new ScaleHP(35),
             new HpLessTransition(0.1f, "Death"),
             new State("Idle",
                 new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable),
@@ -1292,20 +1293,21 @@ public partial class BehaviorLib {
     [CharacterBehavior("shtrs Loot Balloon Bridge")]
     public static State ShtrsLootBalloonBridge =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Bracer of the Guardian", 0.01f, 0.03f),
-            //     // new TierLoot(11, ItemType.Weapon, 0.1f, 0.0001f),
-            //     // new TierLoot(12, ItemType.Weapon, 0.05f, 0.0001f),
-            //     // new TierLoot(5, ItemType.Ability, 0.1f, 0.0001f),
-            //     // new TierLoot(6, ItemType.Ability, 0.05f, 0.0001f),
-            //     // new TierLoot(12, ItemType.Armor, 0.1f, 0.0001f),
-            //     // new TierLoot(13, ItemType.Armor, 0.05f, 0.0001f),
-            //     // new TierLoot(5, ItemType.Ring, 0.1f, 0.0001f),
-            //     // new TierLoot(6, ItemType.Ring, 0.05f, 0.0001f),
-            //     new ItemLoot("Shatters Key", 0.002f, 0.00001f),
-            //     new ItemLoot("Potion of Defense", 1f, 0.00001f),
-            //     new ItemLoot("Potion of Attack", 1f, 0.00001f)
-            // ),
+            new ScaleHP(20),
+            new LootDrop(
+                new ItemLoot("Bracer of the Guardian", 0.01f, 0.03f),
+                new TierLoot(11, ItemType.Weapon, 0.1f, 0.0001f),
+                new TierLoot(12, ItemType.Weapon, 0.05f, 0.0001f),
+                new TierLoot(5, ItemType.Ability, 0.1f, 0.0001f),
+                new TierLoot(6, ItemType.Ability, 0.05f, 0.0001f),
+                new TierLoot(12, ItemType.Armor, 0.1f, 0.0001f),
+                new TierLoot(13, ItemType.Armor, 0.05f, 0.0001f),
+                new TierLoot(5, ItemType.Ring, 0.1f, 0.0001f),
+                new TierLoot(6, ItemType.Ring, 0.05f, 0.0001f),
+                new ItemLoot("Shatters Key", 0.002f, 0.00001f),
+                new ItemLoot("Potion of Defense", 1f, 0.00001f),
+                new ItemLoot("Potion of Attack", 1f, 0.00001f)
+            ),
             new State("Idle",
                 new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable),
                 new TimedTransition(5000, "Bridge")
@@ -1320,19 +1322,20 @@ public partial class BehaviorLib {
     [CharacterBehavior("shtrs Loot Balloon Mage")]
     public static State ShtrsLootBalloonMage =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("The Twilight Gemstone", 0.0025f, 0.03f),
-            //     new ItemLoot("Potion of Mana", 1f, 0.0001f),
-            //     new ItemLoot("Shatters Key", 0.002f, 0.0001f)
-            //     // new TierLoot(11, ItemType.Weapon, 0.1f, 0.0001f),
-            //     // new TierLoot(12, ItemType.Weapon, 0.05f, 0.0001f),
-            //     // new TierLoot(5, ItemType.Ability, 0.1f, 0.0001f),
-            //     // new TierLoot(6, ItemType.Ability, 0.05f, 0.0001f),
-            //     // new TierLoot(12, ItemType.Armor, 0.1f, 0.0001f),
-            //     // new TierLoot(13, ItemType.Armor, 0.05f, 0.0001f),
-            //     // new TierLoot(5, ItemType.Ring, 0.1f, 0.0001f),
-            //     // new TierLoot(6, ItemType.Ring, 0.05f, 0.0001f)
-            // ),
+            new ScaleHP(20),
+            new LootDrop(
+                new ItemLoot("The Twilight Gemstone", 0.0025f, 0.03f),
+                new ItemLoot("Potion of Mana", 1f, 0.0001f),
+                new ItemLoot("Shatters Key", 0.002f, 0.0001f),
+                new TierLoot(11, ItemType.Weapon, 0.1f, 0.0001f),
+                new TierLoot(12, ItemType.Weapon, 0.05f, 0.0001f),
+                new TierLoot(5, ItemType.Ability, 0.1f, 0.0001f),
+                new TierLoot(6, ItemType.Ability, 0.05f, 0.0001f),
+                new TierLoot(12, ItemType.Armor, 0.1f, 0.0001f),
+                new TierLoot(13, ItemType.Armor, 0.05f, 0.0001f),
+                new TierLoot(5, ItemType.Ring, 0.1f, 0.0001f),
+                new TierLoot(6, ItemType.Ring, 0.05f, 0.0001f)
+            ),
             new State("Idle",
                 new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable),
                 new TimedTransition(5000, "Mage")
@@ -1347,20 +1350,21 @@ public partial class BehaviorLib {
     [CharacterBehavior("shtrs Loot Balloon King")]
     public static State ShtrsLootBalloonKing =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("The Forgotten Crown", 0.0015f, 0.03f),
-            //     // new SeasonalItemLoot("Ice Crown", "winter", 0.0015f, 0.03f),
-            //     // new TierLoot(11, ItemType.Weapon, 0.1f, 0.0001f),
-            //     // new TierLoot(12, ItemType.Weapon, 0.05f, 0.0001f),
-            //     // new TierLoot(5, ItemType.Ability, 0.1f, 0.0001f),
-            //     // new TierLoot(6, ItemType.Ability, 0.05f, 0.0001f),
-            //     // new TierLoot(12, ItemType.Armor, 0.1f, 0.0001f),
-            //     // new TierLoot(13, ItemType.Armor, 0.05f, 0.0001f),
-            //     // new TierLoot(5, ItemType.Ring, 0.1f, 0.0001f),
-            //     // new TierLoot(6, ItemType.Ring, 0.05f, 0.0001f),
-            //     new ItemLoot("Shatters Key", 0.002f, 0.00001f),
-            //     new ItemLoot("Potion of Life", 1f, 0.00001f)
-            // ),
+            new ScaleHP(20),
+            new LootDrop(
+                new ItemLoot("The Forgotten Crown", 0.0015f, 0.03f),
+                // new SeasonalItemLoot("Ice Crown", "winter", 0.0015f, 0.03f),
+                new TierLoot(11, ItemType.Weapon, 0.1f, 0.0001f),
+                new TierLoot(12, ItemType.Weapon, 0.05f, 0.0001f),
+                new TierLoot(5, ItemType.Ability, 0.1f, 0.0001f),
+                new TierLoot(6, ItemType.Ability, 0.05f, 0.0001f),
+                new TierLoot(12, ItemType.Armor, 0.1f, 0.0001f),
+                new TierLoot(13, ItemType.Armor, 0.05f, 0.0001f),
+                new TierLoot(5, ItemType.Ring, 0.1f, 0.0001f),
+                new TierLoot(6, ItemType.Ring, 0.05f, 0.0001f),
+                new ItemLoot("Shatters Key", 0.002f, 0.00001f),
+                new ItemLoot("Potion of Life", 1f, 0.00001f)
+            ),
             new DropPortalOnDeath("Realm Portal"),
             new State("Idle",
                 new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable),

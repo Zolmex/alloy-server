@@ -1,6 +1,7 @@
-﻿using Common;
+using Common;
 using Common.Projectiles.ProjectilePaths;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -15,10 +16,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Arena Headless Horseman")]
     public static State ArenaHeadlessHorseman =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(),
-            //     new ItemLoot("Potion of Wisdom", 0.05f, 0.01f)
-            // ),
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Wisdom", 0.05f, 0.01f)
+            ),
             new Spawn("Arena Horseman Anchor", minSpawnCount: 1, maxSpawnsPerReset: 1),
             new State("EverythingIsCool",
                 new HpLessTransition(0.1f, "End"),
@@ -72,8 +73,10 @@ public partial class BehaviorLib {
                 )
             ),
             new State("End",
-                new Follow(9.045f, acquireRange: 20, distFromTarget: 1),
-                new Wander(3.995f), // Speed adjusted
+                new Prioritize(
+                    new Follow(9.045f, acquireRange: 20, distFromTarget: 1),
+                    new Wander(3.995f)
+                ),
                 new Flash(0xF0E68C, 1, 1000),
                 new Shoot(
                     path: new LinePath(7.5f),
@@ -102,13 +105,15 @@ public partial class BehaviorLib {
     [CharacterBehavior("White Demon")]
     public static State WhiteDemon =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(),
-            //     new ItemLoot("Potion of Attack", 0.05f, 0.01f)
-            // ),
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Attack", 0.05f, 0.01f)
+            ),
             new DropPortalOnDeath("Abyss of Demons Portal", 0.25f),
-            new Follow(5.29f, 7), // Speed adjusted
-            new Wander(2.92f), // Speed adjusted
+            new Prioritize(
+                new Follow(5.29f, 7),
+                new Wander(2.92f)
+            ),
             new Shoot(
                 path: new LinePath(5f),
                 targeted: true,
@@ -128,10 +133,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Sprite God")]
     public static State SpriteGod =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Attack", 0.05f, 0.01f)
-            // ),
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Attack", 0.05f, 0.01f)
+            ),
             new State("0",
                 new DropPortalOnDeath("Glowing Portal", 0.25f),
                 new Wander(2.22f), // Converted speed: 0.4 -> 2.22
@@ -148,20 +153,26 @@ public partial class BehaviorLib {
     public static State SpriteChild =>
         new(
             new DropPortalOnDeath("Glowing Portal", 0.15f),
-            new Protect(2.22f, "Sprite God", protectionRange: 1), // Speed converted: 0.4 -> 2.22
-            new Wander(2.22f) // Speed converted: 0.4 -> 2.22
+            new Prioritize(
+                new StayAbove(6.29f, 200),
+                new Protect(2.22f, "Sprite God", protectionRange: 1),
+                new Wander(2.22f)
+            )
         );
 
     [CharacterBehavior("Medusa")]
     public static State Medusa =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Speed", 0.05f, 0.01f)
-            // ),
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Speed", 0.05f, 0.01f)
+            ),
             new DropPortalOnDeath("Snake Pit Portal", 0.25f),
-            new Follow(distFromTarget: 7, speed: 6.29f), // Speed converted: 1 -> 6.29
-            new Wander(2.22f), // Speed converted: 0.4 -> 2.22
+            new Prioritize(
+                new StayAbove(6.29f, 200),
+                new Follow(distFromTarget: 7, speed: 6.29f),
+                new Wander(2.22f)
+            ),
             new Shoot(path: new LinePath(7f), targeted: true, projName: "Green Bolt", damage: 100, lifetimeMs: 2000,
                 maxRadius: 12, count: 5, shootAngle: 10, cooldownMS: 1000),
             new AOE(4, 150, range: 8, cooldownMs: 3000),
@@ -171,12 +182,14 @@ public partial class BehaviorLib {
     [CharacterBehavior("Ent God")]
     public static State EntGod =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Defense", 0.05f, 0.01f)
-            // ),
-            new Follow(distFromTarget: 7, speed: 6.29f), // Speed converted: 1.0 -> 6.29
-            new Wander(2.22f), // Speed converted: 0.4 -> 2.22
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Defense", 0.05f, 0.01f)
+            ),
+            new Prioritize(
+                new Follow(distFromTarget: 7, speed: 6.29f),
+                new Wander(2.22f)
+            ),
             new Shoot(path: new LinePath(8f), targeted: true, projName: "Fire Bolt", damage: 70, lifetimeMs: 2000,
                 maxRadius: 12, count: 5, shootAngle: 10, predictive: 1, cooldownMS: 1250, multiHit: true),
             new Spawn("Ent God", maxDensity: 3, cooldownMs: 60000)
@@ -185,12 +198,14 @@ public partial class BehaviorLib {
     [CharacterBehavior("Beholder")]
     public static State Beholder =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Defense", 0.05f, 0.01f)
-            // ),
-            new Follow(distFromTarget: 7, speed: 6.29f), // Speed converted: 1.0 -> 6.29
-            new Wander(2.22f), // Speed converted: 0.4 -> 2.22
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Defense", 0.05f, 0.01f)
+            ),
+            new Prioritize(
+                new Follow(distFromTarget: 7, speed: 6.29f),
+                new Wander(2.22f)
+            ),
             new Shoot(path: new LinePath(5f), targeted: true, projName: "White Bolt", damage: 120, lifetimeMs: 2700,
                 maxRadius: 12, count: 5, shootAngle: 72, predictive: 1, cooldownMS: 750, size: 120),
             new Shoot(path: new LinePath(7f), targeted: true, projName: "Purple Star", damage: 0, lifetimeMs: 3000,
@@ -201,12 +216,15 @@ public partial class BehaviorLib {
     [CharacterBehavior("Flying Brain")]
     public static State FlyingBrain =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Attack", 0.05f, 0.01f)
-            // ),
-            new Follow(distFromTarget: 7, speed: 6.29f), // Speed converted: 1.0 -> 6.29
-            new Wander(2.22f), // Speed converted: 0.4 -> 2.22
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Attack", 0.05f, 0.01f)
+            ),
+            new Prioritize(
+                new StayAbove(6.29f, 200),
+                new Follow(distFromTarget: 7, speed: 6.29f),
+                new Wander(2.22f)
+            ),
             new Shoot(path: new LinePath(12f), targeted: true, projName: "Pink Bolt", damage: 50, lifetimeMs: 1800,
                 maxRadius: 12, count: 5, shootAngle: 72, cooldownMS: 500),
             new Spawn("Flying Brain", maxDensity: 3, cooldownMs: 60000),
@@ -216,12 +234,14 @@ public partial class BehaviorLib {
     [CharacterBehavior("Slime God")]
     public static State SlimeGod =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Defense", 0.05f, 0.01f)
-            // ),
-            new Follow(distFromTarget: 7, speed: 6.29f), // Speed converted: 1.0 -> 6.29
-            new Wander(2.22f), // Speed converted: 0.4 -> 2.22
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Defense", 0.05f, 0.01f)
+            ),
+            new Prioritize(
+                new Follow(distFromTarget: 7, speed: 6.29f),
+                new Wander(2.22f)
+            ),
             new Shoot(path: new LinePath(10f), targeted: true, projName: "Red Fire", damage: 80, lifetimeMs: 1100,
                 maxRadius: 12, count: 5, shootAngle: 10, predictive: 1, cooldownMS: 1000),
             new Shoot(path: new LinePath(7f), targeted: true, projName: "Green Star", damage: 0, lifetimeMs: 2000,
@@ -233,12 +253,14 @@ public partial class BehaviorLib {
     [CharacterBehavior("Ghost God")]
     public static State GhostGod =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Speed", 0.05f, 0.01f)
-            // ),
-            new Follow(distFromTarget: 7, speed: 6.29f), // Speed converted: 1.0 -> 6.29
-            new Wander(2.22f), // Speed converted: 0.4 -> 2.22
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Speed", 0.05f, 0.01f)
+            ),
+            new Prioritize(
+                new Follow(distFromTarget: 7, speed: 6.29f),
+                new Wander(2.22f)
+            ),
             new Shoot(path: new LinePath(5f), targeted: true, projName: "White Bolt", damage: 120, lifetimeMs: 2700,
                 maxRadius: 12, count: 7, shootAngle: 25, predictive: 1, cooldownMS: 900, size: 110),
             new Spawn("Ghost God", maxDensity: 3, cooldownMs: 60000),
@@ -248,10 +270,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Rock Bot")]
     public static State RockBot =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Dexterity", 0.05f, 0.01f)
-            // ),
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Dexterity", 0.05f, 0.01f)
+            ),
             new Spawn("Paper Bot", maxSpawnsPerReset: 1, cooldownMs: 10000),
             new Spawn("Steel Bot", maxSpawnsPerReset: 1, cooldownMs: 10000),
             new Swirl(4.07f, 3, targeted: false),
@@ -270,13 +292,15 @@ public partial class BehaviorLib {
     [CharacterBehavior("Paper Bot")]
     public static State PaperBot =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Vitality", 0.05f, 0.01f)
-            // ),
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Vitality", 0.05f, 0.01f)
+            ),
             new DropPortalOnDeath("Puppet Theatre Portal", 0.15f),
-            new Orbit(2.94f, 3, target: "Rock Bot"),
-            new Wander(2.94f),
+            new Prioritize(
+                new Orbit(2.94f, 3, target: "Rock Bot"),
+                new Wander(2.94f)
+            ),
             new State("Idle",
                 new EntityWithinTransition("Attack", radius: 15)
             ),
@@ -298,12 +322,14 @@ public partial class BehaviorLib {
     [CharacterBehavior("Steel Bot")]
     public static State SteelBot =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Speed", 0.05f, 0.01f)
-            // ),
-            new Orbit(2.94f, 3, target: "Rock Bot"),
-            new Wander(2.94f),
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Speed", 0.05f, 0.01f)
+            ),
+            new Prioritize(
+                new Orbit(2.94f, 3, target: "Rock Bot"),
+                new Wander(2.94f)
+            ),
             new State("Idle",
                 new EntityWithinTransition("Attack", radius: 15)
             ),
@@ -326,10 +352,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Djinn")]
     public static State Djinn =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Speed", 0.05f, 0.01f)
-            // ),
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Speed", 0.05f, 0.01f)
+            ),
             new DropPortalOnDeath("Treasure Cave Portal", 0.25f),
             new State("Idle",
                 new Wander(2.94f),
@@ -409,11 +435,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("Lucky Djinn")]
     public static State LuckyDjinn =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Defense", 0.05f, 0.01f)
-            // ),
-            // new ScaleHP2(30),
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Defense", 0.05f, 0.01f)
+            ),
+            new ScaleHP(30),
             new DropPortalOnDeath("The Crawling Depths"),
             new State("Idle",
                 new Wander(2.94f),
@@ -493,25 +519,27 @@ public partial class BehaviorLib {
     [CharacterBehavior("Lucky Ent God")]
     public static State LuckyEntGod =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(5, ItemType.Weapon, 0.08),
-            //     // new TierLoot(6, ItemType.Weapon, 0.04),
-            //     // new TierLoot(7, ItemType.Weapon, 0.02),
-            //     // new TierLoot(8, ItemType.Weapon, 0.01),
-            //     // new TierLoot(5, ItemType.Armor, 0.08),
-            //     // new TierLoot(6, ItemType.Armor, 0.04),
-            //     // new TierLoot(7, ItemType.Armor, 0.02),
-            //     // new TierLoot(8, ItemType.Armor, 0.01),
-            //     // new TierLoot(3, ItemType.Ring, 0.05),
-            //     // new TierLoot(4, ItemType.Ring, 0.025),
-            //     // new TierLoot(3, ItemType.Ability, 0.08),
-            //     // new TierLoot(4, ItemType.Ability, 0.04),
-            //     new ItemLoot("Potion of Defense", 0.025f, 0.18f)
-            // ),
-            // new ScaleHP2(20),
+            new LootDrop(
+                new TierLoot(5, ItemType.Weapon, 0.08f),
+                new TierLoot(6, ItemType.Weapon, 0.04f),
+                new TierLoot(7, ItemType.Weapon, 0.02f),
+                new TierLoot(8, ItemType.Weapon, 0.01f),
+                new TierLoot(5, ItemType.Armor, 0.08f),
+                new TierLoot(6, ItemType.Armor, 0.04f),
+                new TierLoot(7, ItemType.Armor, 0.02f),
+                new TierLoot(8, ItemType.Armor, 0.01f),
+                new TierLoot(3, ItemType.Ring, 0.05f),
+                new TierLoot(4, ItemType.Ring, 0.025f),
+                new TierLoot(3, ItemType.Ability, 0.08f),
+                new TierLoot(4, ItemType.Ability, 0.04f),
+                new ItemLoot("Potion of Defense", 0.025f, 0.18f)
+            ),
+            new ScaleHP(20),
             new DropPortalOnDeath("Woodland Labyrinth"),
-            new Follow(distFromTarget: 7, speed: 6.29f),
-            new Wander(2.94f),
+            new Prioritize(
+                new Follow(distFromTarget: 7, speed: 6.29f),
+                new Wander(2.94f)
+            ),
             new Shoot(12, new LinePath(8f), targeted: true, projName: "Fire Bolt", damage: 100, lifetimeMs: 2000,
                 count: 5, shootAngle: 10, predictive: 1, cooldownMS: 1250, multiHit: true)
         );
@@ -519,10 +547,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("Leviathan")]
     public static State Leviathan =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.MountainDrop(0.01f),
-            //     new ItemLoot("Potion of Defense", 0.05f, 0.01f)
-            // ),
+            new LootDrop(
+                LootTemplates.MountainDrop(0.01f),
+                new ItemLoot("Potion of Defense", 0.05f, 0.01f)
+            ),
             new DropPortalOnDeath("Puppet Theatre Portal", 0.25f),
             new State("Wander",
                 new Swirl(),

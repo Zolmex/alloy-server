@@ -1,9 +1,9 @@
-﻿using Common;
+using Common;
 using Common.Game;
 
 namespace GameServer.Game.Entities.Behaviors.Actions;
 
-public record ConditionEffectBehavior : BehaviorScript { // TODO: COndition efects
+public record ConditionEffectBehavior : BehaviorScript {
     private readonly ConditionEffectIndex _condEffect;
     private readonly int _durationMS;
     private readonly bool _persist;
@@ -15,18 +15,18 @@ public record ConditionEffectBehavior : BehaviorScript { // TODO: COndition efec
     }
 
     public override void Start(ref EntityView host) {
-        // if (_durationMS == 0) { // Remove effect
-        //     host.RemoveConditionEffect(_condEffect);
-        //     return;
-        // }
-        //
-        // host.ApplyConditionEffect(_condEffect, _durationMS);
+        if (_durationMS == 0) { // Remove effect
+            host.Conditions.Remove(_condEffect);
+            return;
+        }
+
+        host.Conditions.Apply(_condEffect, _durationMS);
     }
 
     public override void End(ref EntityView host, ref RealmTime time) {
-        // if (_persist)
-        //     return;
-        //
-        // host.RemoveConditionEffect(_condEffect);
+        if (_persist)
+            return;
+
+        host.Conditions.Remove(_condEffect);
     }
 }

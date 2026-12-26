@@ -1,6 +1,5 @@
 using System;
 using System.Buffers;
-using System.IO;
 using System.Net.Sockets;
 using System.Threading;
 
@@ -43,7 +42,10 @@ public class SocketReceiveState : IDisposable {
         // Console.WriteLine($"RECEIVED {count} BYTES");
     }
 
-    public bool PacketReady() {
+    // Returns true when a whole packet is buffered. The length prefix comes from the client, so a bad one is
+    // reported through 'malformed' instead of throwing on a network thread
+    public bool PacketReady(out bool malformed) {
+        malformed = false;
         if (_bytesAvailable < 4)
             return false;
 
@@ -52,13 +54,12 @@ public class SocketReceiveState : IDisposable {
 
         var length = rdr.ReadInt32();
 
-        if (length < 5 || length > _buffer.Length)
-            throw new InvalidDataException($"Invalid packet length: {length}");
-
-        if (length > _bytesAvailable)
+        if (length < 5 || length > _buffer.Length) {
+            malformed = true;
             return false;
+        }
 
-        return true;
+        return length <= _bytesAvailable;
     }
 
     public byte ReadPacket(out SpanReader bodyReader) {

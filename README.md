@@ -47,7 +47,14 @@ The first time you run the server an `alloy.db` file is created, this is your da
 Tune capacity (`MaxPlayers`, `TPS`, `RealmCount`) in `gameServerConfig.xml`.
 
 ### Making an admin account
-[TODO]
+Register the account in the client, close the client, and run this from the folder with the built server
+(where `alloy.db` is). The servers can stay open:
+
+```pwsh
+./AccountServer --admin YourName
+```
+
+Use `--remove-admin` to undo it. Admins can use every command, type `/commands` in the chat to list them.
 
 ## Contributing
 

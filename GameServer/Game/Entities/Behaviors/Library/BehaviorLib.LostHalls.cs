@@ -1,6 +1,7 @@
-﻿using Common;
+using Common;
 using Common.Projectiles.ProjectilePaths;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -9,23 +10,23 @@ public partial class BehaviorLib {
     [CharacterBehavior("LH Marble Colossus")]
     public static State LHMarbleColossus =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Potion of Health1", 1, 0.001f),
-            //     new ItemLoot("Potion of Mana", 1, 0.001f),
-            //     new ItemLoot("Potion of Mana", 0.25f, 0.001f),
-            //     // new TierLoot(12, ItemType.Weapon, 0.4),
-            //     // new TierLoot(13, ItemType.Weapon, 0.2),
-            //     // new TierLoot(14, ItemType.Weapon, 0.05),
-            //     // new TierLoot(6, ItemType.Ability, 0.2),
-            //     // new TierLoot(13, ItemType.Armor, 0.2),
-            //     // new TierLoot(14, ItemType.Armor, 0.05),
-            //     // new TierLoot(6, ItemType.Ring, 0.2),
-            //     new ItemLoot("Ring of Decades", 0.025f, 0.001f),
-            //     new ItemLoot("Sword of the Colossus", 0.00125f, 0.001f),
-            //     new ItemLoot("Breastplate of New Life", 0.00125f, 0.001f),
-            //     new ItemLoot("Marble Seal", 0.00125f, 0.001f),
-            //     new ItemLoot("Magical Lodestone", 0.00125f, 0.001f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Potion of Health1", 1, 0.001f),
+                new ItemLoot("Potion of Mana", 1, 0.001f),
+                new ItemLoot("Potion of Mana", 0.25f, 0.001f),
+                new TierLoot(12, ItemType.Weapon, 0.4f, 0.001f),
+                new TierLoot(13, ItemType.Weapon, 0.2f, 0.001f),
+                new TierLoot(14, ItemType.Weapon, 0.05f, 0.001f),
+                new TierLoot(6, ItemType.Ability, 0.2f, 0.001f),
+                new TierLoot(13, ItemType.Armor, 0.2f, 0.001f),
+                new TierLoot(14, ItemType.Armor, 0.05f, 0.001f),
+                new TierLoot(6, ItemType.Ring, 0.2f, 0.001f),
+                new ItemLoot("Ring of Decades", 0.025f, 0.001f),
+                new ItemLoot("Sword of the Colossus", 0.00125f, 0.001f),
+                new ItemLoot("Breastplate of New Life", 0.00125f, 0.001f),
+                new ItemLoot("Marble Seal", 0.00125f, 0.001f),
+                new ItemLoot("Magical Lodestone", 0.00125f, 0.001f)
+            ),
             new DropPortalOnDeath("Realm Portal", 100),
             new State("A-P",
                 new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable, -1, true),

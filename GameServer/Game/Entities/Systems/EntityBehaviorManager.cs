@@ -1,24 +1,64 @@
-using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using Common;
 using Common.Game;
-using Common.Resources.World;
 using Common.Structs;
 using Common.Utilities.Collections;
 using GameServer.Game.Entities.Components;
-using GameServer.Game.Network;
-using GameServer.Game.Network.Messaging.Outgoing;
 using GameServer.Game.Worlds;
 using GameServer.Utilities;
 
 namespace GameServer.Game.Entities.Systems;
 
 public class EntityBehaviorManager(World world, int capacity) : ManagerBase<EntityBehavior>(world, capacity) {
+    private const int ACTIVE_RADIUS = 2; // In chunks
+
+    private readonly PooledList<EntityId> _active = new();
+    private bool[] _activeChunks = []; // Indexed by GetChunkIndex
 
     public override void Tick(ref RealmTime time) {
-        foreach (ref var behavior in this) {
-            behavior.Tick(ref time);
+        // Realms have tens of thousands of enemies, only the ones close to a player do anything
+        if (_world.Users.IsEmpty)
+            return;
+
+        FindActiveChunks();
+        FindActiveEntities(); // They can move to another chunk while ticking, so they have to be known beforehand
+        foreach (var id in _active)
+            Get(id).Tick(ref time);
+
+        TickProfiler.AddEnemies(_active.Count, Set.Count - 1); // The first one is never used
+    }
+
+    private void FindActiveEntities() {
+        _active.Reset();
+        for (var i = 0; i < _activeChunks.Length; i++) {
+            if (!_activeChunks[i])
+                continue;
+
+            foreach (var en in _world.Map.GetChunkAt(i % _world.Map.ChunkWidth, i / _world.Map.ChunkWidth).Entities)
+                if (en.Type is EntityType.Enemy or EntityType.Character or EntityType.Ally)
+                    _active.Add(en.Id);
         }
+    }
+
+    private void FindActiveChunks() {
+        var width = _world.Map.ChunkWidth;
+        var height = _world.Map.ChunkHeight;
+        if (_activeChunks.Length == 0) // The map doesn't exist yet when this gets created
+            _activeChunks = new bool[width * height];
+        else
+            Array.Clear(_activeChunks);
+
+        foreach (var (playerId, _) in _world.Users) {
+            var index = GetChunkIndex(_world.EntityStats.Get(playerId).Pos);
+            var chunkX = index % width;
+            var chunkY = index / width;
+            for (var y = Math.Max(0, chunkY - ACTIVE_RADIUS); y <= Math.Min(height - 1, chunkY + ACTIVE_RADIUS); y++)
+                for (var x = Math.Max(0, chunkX - ACTIVE_RADIUS); x <= Math.Min(width - 1, chunkX + ACTIVE_RADIUS); x++)
+                    _activeChunks[y * width + x] = true;
+        }
+    }
+
+    private int GetChunkIndex(WorldPosData pos) {
+        var x = Chunk.GetIndex(pos.X, _world.Map.ChunkWidth);
+        var y = Chunk.GetIndex(pos.Y, _world.Map.ChunkHeight);
+        return y * _world.Map.ChunkWidth + x;
     }
 }

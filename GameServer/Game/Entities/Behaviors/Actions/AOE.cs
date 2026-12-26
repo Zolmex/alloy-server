@@ -1,4 +1,5 @@
-﻿using System;
+using GameServer.Game.Entities.Extensions;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -20,6 +21,8 @@ public class AOEInfo {
 }
 
 public record AOE : BehaviorScript {
+    public const float SHOW_RADIUS_SQR = 32f * 32f;
+
     private readonly int _activateCount;
     private readonly float _angleOffsetDefault;
     private readonly int _color;
@@ -77,8 +80,8 @@ public record AOE : BehaviorScript {
 
         aoeInfo.AoeDamagerList = aoeInfo.AoeDamagerList.Where(x => x.IsActive).ToList();
 
-        //if (host.HasConditionEffect(ConditionEffectIndex.Stunned))
-        //    return;
+        if (host.Conditions.Has(ConditionEffectIndex.Stunned))
+            return BehaviorTickState.BehaviorFailed;
 
         var startAngle = _fixedAngle;
         var throwDist = _range;
@@ -101,7 +104,7 @@ public record AOE : BehaviorScript {
 
         var aoeX = host.Stats.Pos.X + MathF.Cos(startAngle) * throwDist;
         var aoeY = host.Stats.Pos.Y + MathF.Sin(startAngle) * throwDist;
-        foreach (var plrId in host.World.Map.GetPlayersWithin(host.Stats.Pos.X, host.Stats.Pos.Y, 32f)) {
+        foreach (var plrId in host.World.Map.GetPlayersWithin(host.Stats.Pos.X, host.Stats.Pos.Y, SHOW_RADIUS_SQR)) {
             var user = host.World.Users[plrId];
             user.SendPacket(new
                 ShowEffect(
@@ -113,7 +116,7 @@ public record AOE : BehaviorScript {
                     new WorldPosData()));
         }
 
-        var dmg = (short)Random.Shared.Next(_minDamage, _maxDamage);
+        var dmg = (short)Random.Shared.Next(_minDamage, _maxDamage + 1);
         aoeInfo.AoeDamagerList.Add(new AOEDamager(host.Id, host.World, dmg, _throwTime, _damageCooldown, _activateCount,
             _damageColor, new Vector2(aoeX, aoeY), _radius, _effects));
         aoeInfo.CooldownLeft = _cooldownMS;
@@ -151,24 +154,22 @@ public class AOEDamager {
     }
 
     public void AOEActivate(World world) {
-        foreach (var plrId in World.Map.GetPlayersWithin(Pos.X, Pos.Y, Radius)) {
-            ref var plr = ref World.EntityCombat.Get(plrId);
-            plr.DamageWithText(_hostId, Damage, -1);
-        }
+        foreach (var plrId in World.Map.GetPlayersWithin(Pos.X, Pos.Y, Radius * Radius))
+            World.HitEntity(plrId, _hostId, -1, Damage, Effects, true);
 
         if (Color.HasValue)
-            foreach (var user in World.Map.GetUsersWithin(Pos.X, Pos.Y, 32f))
+            foreach (var user in World.Map.GetUsersWithin(Pos.X, Pos.Y, AOE.SHOW_RADIUS_SQR))
                 user.SendPacket(new ShowEffect(
-                    (byte)ShowEffectIndex.Nova,
+                    (byte)ShowEffectIndex.Burst, // Novas can only be centered on an entity
                     EntityId.Null,
                     Color.Value,
-                    Radius,
+                    0,
                     new WorldPosData(Pos.X, Pos.Y),
-                    new WorldPosData()));
+                    new WorldPosData(Pos.X + Radius, Pos.Y)));
 
-        if (++_activateCount < ActivateCount) {
-            IsActive = false;
+        if (++_activateCount < ActivateCount)
             World.AddTimedAction(CooldownMS, AOEActivate);
-        }
+        else
+            IsActive = false;
     }
 }

@@ -4,6 +4,8 @@ using System.Buffers;
 namespace Common.Utilities.Collections;
 
 public sealed class SparseSet<T> : IDisposable where T : struct, IEntityIdentifiable {
+    private const int MAX_GENERATION = 0x7FF; // Keeps EntityId values positive
+
     public int Count;
 
     private int[] _sparse;
@@ -35,26 +37,6 @@ public sealed class SparseSet<T> : IDisposable where T : struct, IEntityIdentifi
         return ref _dense[Count++];
     }
 
-    public ref T GetOrAdd(EntityId id, out bool added) {
-        if (id.Index >= _sparse.Length)
-            ResizeSparse(id.Index + 1);
-
-        var idx = _sparse[id.Index];
-        if (idx != 0 && _generations[id.Index] == id.Generation) {
-            added = false;
-            return ref _dense[idx];
-        }
-
-        if (Count >= _dense.Length)
-            ResizeDense(Count * 2);
-
-        _sparse[id.Index] = Count;
-        _generations[id.Index] = id.Generation;
-        _dense[Count] = default;
-        added = true;
-        return ref _dense[Count++];
-    }
-
     public bool Remove(EntityId id, out T elem) {
         elem = default;
         if (id.Index < 0 || id.Index >= _sparse.Length)
@@ -65,8 +47,7 @@ public sealed class SparseSet<T> : IDisposable where T : struct, IEntityIdentifi
             return false;
 
         elem = _dense[indexInDense];
-        _sparse[id.Index] = 0;
-        _generations[id.Index] = 0;
+        _sparse[id.Index] = 0; // The generation is kept, so ids of removed entities never match the next one in this index
         Count--;
 
         if (indexInDense == Count)
@@ -78,6 +59,12 @@ public sealed class SparseSet<T> : IDisposable where T : struct, IEntityIdentifi
         _generations[slot.Id.Index] = slot.Id.Generation;
         _dense[Count] = default;
         return true;
+    }
+
+    public void Clear() {
+        for (var i = 1; i < Count; i++)
+            _sparse[_dense[i].Id.Index] = 0;
+        Count = 1;
     }
 
     public ref T Get(EntityId id) {
@@ -104,7 +91,8 @@ public sealed class SparseSet<T> : IDisposable where T : struct, IEntityIdentifi
         if (index >= _sparse.Length)
             ResizeSparse(index + 1);
         
-        return ++_generations[index];
+        // Wraps around to 1, generation 0 is only used by the null id
+        return _generations[index] = _generations[index] % MAX_GENERATION + 1;
     }
 
     private void ResizeSparse(int capacity) {

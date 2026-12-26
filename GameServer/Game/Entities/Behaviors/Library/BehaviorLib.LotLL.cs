@@ -1,5 +1,6 @@
-﻿using Common;
+using Common;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -8,11 +9,12 @@ public partial class BehaviorLib {
     [CharacterBehavior("Lord of the Lost Lands")]
     public static State LordOfTheLostLands =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.BasicDrop(0.005),
-            //     new ItemLoot("Shield of Ogmur", 0.003f, 0.01f)
-            // ),
-            // new ScaleHP2(20),
+            new LootDrop(
+                LootTemplates.BasicDrop(0.005f),
+                LootTemplates.BasicPots(0.005f),
+                new ItemLoot("Shield of Ogmur", 0.003f, 0.01f)
+            ),
+            new ScaleHP(20),
             new DropPortalOnDeath("Ice Cave Portal", 0.5f),
             new State("0",
                 new HpLessTransition(0.99f, "Start1.0")
@@ -53,8 +55,10 @@ public partial class BehaviorLib {
                     )
                 ),
                 new State("Follow",
-                    new Follow(1 * 5.55f + 0.74f, 3, 20),
-                    new Wander(0.4f * 5.55f + 0.74f),
+                    new Prioritize(
+                        new Follow(1 * 5.55f + 0.74f, 3, 20),
+                        new Wander(0.4f * 5.55f + 0.74f)
+                    ),
                     new Shoot(20, 7, 10, cooldownMS: 700, targeted: true),
                     new TimedTransition(5000, "Gathering")
                 ),
@@ -118,21 +122,25 @@ public partial class BehaviorLib {
     [CharacterBehavior("Guardian of the Lost Lands")]
     public static State GuardianOfTheLostLands =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.1f),
-            //     new ItemLoot("Magic Potion", 0.1f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.1f),
+                new ItemLoot("Magic Potion", 0.1f)
+            ),
             new State("Full",
                 new Spawn("Knight of the Lost Lands", maxSpawnsPerReset: 2, cooldownMs: 4000),
-                new Follow(2 * 5.55f + 0.74f, 6, 20),
-                new Wander(0.3f * 5.55f + 0.74f),
+                new Prioritize(
+                    new Follow(2 * 5.55f + 0.74f, 6, 20),
+                    new Wander(0.3f * 5.55f + 0.74f)
+                ),
                 new Shoot(10, 8, 360 / 8f, fixedAngle: 360 / 8f, cooldownMS: 1300, projectilePropsId: 1),
                 new Shoot(10, 5, 10, cooldownMS: 1200, targeted: true),
                 new HpLessTransition(0.25f, "Low")
             ),
             new State("Low",
-                new StayAwayFrom(1 * 5.55f + 0.74f, 5),
-                new Wander(1 * 5.55f + 0.74f),
+                new Prioritize(
+                    new StayAwayFrom(1 * 5.55f + 0.74f, 5),
+                    new Wander(1 * 5.55f + 0.74f)
+                ),
                 new Shoot(10, 8, 360 / 8f, fixedAngle: 360 / 8f, cooldownMS: 3000, projectilePropsId: 1),
                 new Shoot(10, 5, 10, cooldownMS: 1500, targeted: true)
             )
@@ -141,13 +149,15 @@ public partial class BehaviorLib {
     [CharacterBehavior("Knight of the Lost Lands")]
     public static State KnightOfTheLostLands =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Health Potion", 0.1f),
-            //     new ItemLoot("Magic Potion", 0.1f)
-            // ),
-            new Follow(2 * 5.55f + 0.74f, 4, 20),
-            new StayAwayFrom(1 * 5.55f + 0.74f),
-            new Wander(1 * 5.55f + 0.74f),
+            new LootDrop(
+                new ItemLoot("Health Potion", 0.1f),
+                new ItemLoot("Magic Potion", 0.1f)
+            ),
+            new Prioritize(
+                new Follow(2 * 5.55f + 0.74f, 4, 20),
+                new StayAwayFrom(1 * 5.55f + 0.74f),
+                new Wander(1 * 5.55f + 0.74f)
+            ),
             new Shoot(13, cooldownMS: 700, targeted: true)
         );
 }

@@ -1,8 +1,9 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Common.Game;
 using Common.Resources.Xml.Descriptors;
 using Common.Utilities;
 using GameServer.Game.Entities.Components;
+using GameServer.Utilities;
 
 namespace GameServer.Game.Entities.Behaviors;
 
@@ -66,8 +67,11 @@ public class State : IStateChild {
 
     public void Enter(ref EntityView host) // Perform any initial setups we need for current and child states
     {
-        if (!host.Behavior.ActiveStates.Add(this))
+        var activeStates = host.Behavior.ActiveStates;
+        if (activeStates.Contains(this))
             return;
+
+        activeStates.Add(this);
 
         Parent?.Enter(ref host); // Call parent to enter
 
@@ -81,15 +85,26 @@ public class State : IStateChild {
         if (targetState != null)
             return targetState;
 
+        var start = TickProfiler.Begin();
         foreach (var trans in Transitions) { // Check if we have a transition to make
             targetState = trans.Tick(ref host, ref time);
-            if (targetState != null && host.Behavior.PastTransitions.Add(trans))
-                // Make sure transitions only occur once (prevents parent state transitions to happen multiple times)
-                return targetState;
+            start = TickProfiler.EndBehavior(trans, start);
+            if (targetState == null)
+                continue;
+
+            // Make sure transitions only occur once (prevents parent state transitions to happen multiple times)
+            var pastTransitions = host.Behavior.PastTransitions;
+            if (pastTransitions.Contains(trans))
+                continue;
+
+            pastTransitions.Add(trans);
+            return targetState;
         }
 
-        foreach (var script in Scripts)
+        foreach (var script in Scripts) {
             script.Tick(ref host, ref time);
+            start = TickProfiler.EndBehavior(script, start);
+        }
 
         return null;
     }
@@ -105,9 +120,9 @@ public class State : IStateChild {
         }
 
         foreach (var trans in Transitions) {
+            trans.End(ref host, ref time); // May still need its resource
             host.Behavior.Resources.RemoveResource(trans);
             host.Behavior.PastTransitions.Remove(trans);
-            trans.End(ref host, ref time);
         }
     }
 

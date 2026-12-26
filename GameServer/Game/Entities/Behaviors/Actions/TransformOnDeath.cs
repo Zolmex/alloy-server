@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Common.Game;
 using Common.Resources.Xml;
 using GameServer.Game.Entities.Events;
@@ -20,6 +20,10 @@ public record TransformOnDeath : BehaviorScript {
 
     public override void Start(ref EntityView host) {
         host.Events.OnDeath.Subscribe(HandleDeath);
+    }
+
+    public override void End(ref EntityView host, ref RealmTime time) {
+        host.Events.OnDeath.Unsubscribe(HandleDeath);
     }
 
     private void HandleDeath(ref DeathEvent evt) {

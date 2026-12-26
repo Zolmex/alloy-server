@@ -38,6 +38,45 @@ public class IpcServer {
         }
     }
     
+    public static async Task<int> GetPlayerCountAsync() {
+        var count = 0;
+        foreach (var (guid, gameServer) in Clients) {
+            try {
+                var info = await gameServer.GetGameServer().WaitAsync(TimeSpan.FromSeconds(1));
+                count += info.PlayerCount;
+            }
+            catch (Exception ex) { // Shouldn't keep anyone from getting the server list
+                _log.Warn($"[RPC] GameServer {guid} didn't return its player count: {ex.Message}");
+            }
+        }
+
+        return count;
+    }
+
+    // For players that just left the game
+    public static async Task WaitForSaveAsync(int accountId) {
+        foreach (var (guid, gameServer) in Clients) {
+            try {
+                await gameServer.WaitForSave(accountId).WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (Exception ex) { // What's in the database is better than nothing
+                _log.Warn($"[RPC] GameServer {guid} didn't finish saving account {accountId}: {ex.Message}");
+            }
+        }
+    }
+
+    // While they're in game, the GameServer has its own copy of the account and would save it over ours.
+    // Null if they aren't in any
+    public static async Task<T?> ChangeInGameAsync<T>(Func<IGameServerRpc, Task<T?>> change) where T : struct {
+        foreach (var gameServer in Clients.Values) {
+            var status = await change(gameServer);
+            if (status != null)
+                return status;
+        }
+
+        return null;
+    }
+
     private static async Task HandleClientConnectionAsync<THandler>(NamedPipeServerStream pipeStream, CancellationToken cancellationToken) where THandler : IAccountServerHandler, new() {
         await using (pipeStream)
         {

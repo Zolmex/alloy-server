@@ -1,4 +1,5 @@
-﻿using Common.Database.Models;
+using Common.Database;
+using Common.Database.Models;
 using Common.Game;
 using Common.Structs;
 using Common.Utilities;
@@ -15,6 +16,18 @@ public enum GameState {
     Playing // User has established
 }
 
+// What the player wants to see from others
+public record struct ClientOptions {
+    public bool AllyDamage = true;
+    public bool AllyEntities = true;
+    public bool AllyNotifs = true;
+    public bool AllyParticles = true;
+    public bool AllyShots = true;
+
+    public ClientOptions() {
+    }
+}
+
 public class GameInfo {
     private static readonly Logger _log = new(typeof(GameInfo));
 
@@ -23,6 +36,10 @@ public class GameInfo {
     public World World;
     public Character Char;
     public EntityId PlayerId;
+    public ClientOptions Options = new();
+    public int GuildInviteId; // Guild that last invited the player
+    public int PartyInviteId; // Same, for parties
+    public bool ShowTickTime;
     
     public ref Entity Player => ref World.Entities.Get(PlayerId);
     public GameInfoDto Data => new GameInfoDto(Account.Id, World.Id, World.DisplayName, World.EntityStats.Get(PlayerId).Pos);
@@ -51,20 +68,37 @@ public class GameInfo {
         PlayerId = newPlr.Id;
     }
 
+    // Writes the character's current state to the database
+    public void Save() {
+        if (State != GameState.Playing)
+            return;
+
+        Player.SaveCharacter(World, Char);
+        World.OnSavingPlayer(User);
+        Account.LastSeenAt = DateTime.UtcNow;
+        _ = DbClient.SaveAccountAsync(Account);
+    }
+
     public void Unload() {
-        ref var inv = ref World.EntityInventories.Get(PlayerId);
-        if (inv.Id != EntityId.Null)
-            inv.Save(Char);
-        
-        World?.LeaveWorld(PlayerId);
+        if (State == GameState.Playing) {
+            User.CancelTrade(); // Has to be done while the player is still there
+            Save();
+            World.LeaveWorld(PlayerId);
+        }
+
         State = GameState.Idle;
         PlayerId = EntityId.Null;
     }
 
     public void Reset() {
         State = GameState.Idle; // Change our state first
+        Account = null;
         World = null;
         Char = null;
+        Options = new ClientOptions();
+        GuildInviteId = 0;
+        PartyInviteId = 0;
+        ShowTickTime = false;
         PlayerId = EntityId.Null;
     }
 }

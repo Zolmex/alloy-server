@@ -1,5 +1,6 @@
-﻿using Common;
+using Common;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -8,21 +9,21 @@ public partial class BehaviorLib {
     [CharacterBehavior("DS Gulpord the Slime God")]
     public static State DSGulpordTheSlimeGod =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(11, ItemType.Weapon, 0.15),
-            //     // new TierLoot(12, ItemType.Weapon, 0.07),
-            //     // new TierLoot(11, ItemType.Armor, 0.15),
-            //     // new TierLoot(12, ItemType.Armor, 0.07),
-            //     // new TierLoot(4, ItemType.Ability, 0.1),
-            //     // new TierLoot(5, ItemType.Ability, 0.07),
-            //     // new TierLoot(5, ItemType.Ring, 0.07),
-            //     new ItemLoot("Potion of Defense", 1, 0.01f),
-            //     new ItemLoot("Potion of Defense", 1, 0.01f),
-            //     new ItemLoot("Void Blade", 0.01f, 0.03f),
-            //     new ItemLoot("Murky Toxin", 0.01f),
-            //     new ItemLoot("Toxic Sewers Key", 0.1f, 0.03f)
-            // ),
-            // new ScaleHP2(20),
+            new LootDrop(
+                new TierLoot(11, ItemType.Weapon, 0.15f, 0.01f),
+                new TierLoot(12, ItemType.Weapon, 0.07f, 0.01f),
+                new TierLoot(11, ItemType.Armor, 0.15f, 0.01f),
+                new TierLoot(12, ItemType.Armor, 0.07f, 0.01f),
+                new TierLoot(4, ItemType.Ability, 0.1f, 0.01f),
+                new TierLoot(5, ItemType.Ability, 0.07f, 0.01f),
+                new TierLoot(5, ItemType.Ring, 0.07f, 0.01f),
+                new ItemLoot("Potion of Defense", 1, 0.01f),
+                new ItemLoot("Potion of Defense", 1, 0.01f),
+                new ItemLoot("Void Blade", 0.01f, 0.03f),
+                new ItemLoot("Murky Toxin", 0.01f, 0.03f),
+                new ItemLoot("Toxic Sewers Key", 0.1f, 0.03f)
+            ),
+            new ScaleHP(20),
             new State("Waiting Player",
                 new EntityWithinTransition("Start Shooting", radius: 10)
             ),
@@ -406,10 +407,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("DS Goblin Knight")]
     public static State DSGoblinKnight =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(7, ItemType.Weapon, 0.09),
-            //     // new TierLoot(7, ItemType.Armor, 0.09)
-            // ),
+            new LootDrop(
+                new TierLoot(7, ItemType.Weapon, 0.09f, 0.01f),
+                new TierLoot(7, ItemType.Armor, 0.09f, 0.01f)
+            ),
             new State("Waiting player",
                 new EntityWithinTransition("Player founded", radius: 5)
             ),
@@ -432,9 +433,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("DS Goblin Warlock")]
     public static State DSGoblinWarlock =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(4, ItemType.Ability, 0.03)
-            // ),
+            new LootDrop(
+                new TierLoot(4, ItemType.Ability, 0.03f, 0.01f)
+            ),
             new State("0",
                 new Wander(0.6f * 5.55f + 0.74f),
                 new StayAwayFrom(0.6f * 5.55f + 0.74f, 6),
@@ -465,10 +466,10 @@ public partial class BehaviorLib {
     [CharacterBehavior("DS Golden Rat")]
     public static State DSGoldenRat =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Potion of Defense", 1, 0.3f),
-            //     new ItemLoot("Murky Toxin", 0.01f, 0.3f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Potion of Defense", 1, 0.3f),
+                new ItemLoot("Murky Toxin", 0.01f, 0.3f)
+            ),
             new State("0",
                 new ConditionEffectBehavior(ConditionEffectIndex.StasisImmune),
                 new ConditionEffectBehavior(ConditionEffectIndex.StunImmune),
@@ -491,19 +492,22 @@ public partial class BehaviorLib {
     [CharacterBehavior("DS Natural Slime God")]
     public static State DSNaturalSlimeGod =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Potion of Defense", 0.03f, 0.18f)
-            //     // new TierLoot(6, ItemType.Weapon, 0.04),
-            //     // new TierLoot(7, ItemType.Weapon, 0.1f),
-            //     // new TierLoot(8, ItemType.Weapon, 0.08f),
-            //     // new TierLoot(7, ItemType.Armor, 0.1f),
-            //     // new TierLoot(8, ItemType.Armor, 0.08f),
-            //     // new TierLoot(9, ItemType.Armor, 0.05f),
-            //     // new TierLoot(4, ItemType.Ability, 0.05f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Potion of Defense", 0.03f, 0.18f),
+                new TierLoot(6, ItemType.Weapon, 0.04f),
+                new TierLoot(7, ItemType.Weapon, 0.1f, 0.18f),
+                new TierLoot(8, ItemType.Weapon, 0.08f, 0.18f),
+                new TierLoot(7, ItemType.Armor, 0.1f, 0.18f),
+                new TierLoot(8, ItemType.Armor, 0.08f, 0.18f),
+                new TierLoot(9, ItemType.Armor, 0.05f, 0.18f),
+                new TierLoot(4, ItemType.Ability, 0.05f, 0.18f)
+            ),
             new State("0",
-                new Follow(1 * 5.55f + 0.74f, 7),
-                new Wander(0.4f * 5.55f + 0.74f),
+                new Prioritize(
+                    new StayAbove(6.29f, 200),
+                    new Follow(1 * 5.55f + 0.74f, 7),
+                    new Wander(0.4f * 5.55f + 0.74f)
+                ),
                 new Shoot(12, projectilePropsId: 0, count: 5, shootAngle: 10, predictive: 1, cooldownMS: 1000,
                     targeted: true),
                 new Shoot(10, projectilePropsId: 1, predictive: 0, cooldownMS: 650, targeted: true)
@@ -513,9 +517,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("DS Rat")]
     public static State DSRat =>
         new(
-            // new CharacterLoot(
-            //     // new TierLoot(7, ItemType.Weapon, 0.05)
-            // ),
+            new LootDrop(
+                new TierLoot(7, ItemType.Weapon, 0.05f, 0.01f)
+            ),
             new State("0",
                 new Follow(0.6f * 5.55f + 0.74f, 1),
                 new Shoot(10, 3, 20, cooldownMS: 1000, targeted: true)
@@ -525,6 +529,9 @@ public partial class BehaviorLib {
     [CharacterBehavior("DS Yellow Slime")]
     public static State DSYellowSlime =>
         new(
+            new LootDrop(
+                new TierLoot(1, ItemType.Potion, 1f)
+            ),
             new State("No Player",
                 new Follow(0.6f * 5.55f + 0.74f, 0, 5),
                 new Wander(0.6f * 5.55f + 0.74f),
@@ -618,11 +625,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("DS Blue Turtle")]
     public static State DSBlueTurtle =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Potion of Defense", 0.09f, 0.03f),
-            //     new ItemLoot("Void Blade", 0.01f, 0.03f),
-            //     new ItemLoot("Murky Toxin", 0.01f, 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Potion of Defense", 0.09f, 0.03f),
+                new ItemLoot("Void Blade", 0.01f, 0.03f),
+                new ItemLoot("Murky Toxin", 0.01f, 0.03f)
+            ),
             new State("0",
                 new Wander(0.3f * 5.55f + 0.74f, distanceFromSpawn: 5)
             )
@@ -631,11 +638,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("DS Orange Turtle")]
     public static State DSOrangeTurtle =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Potion of Defense", 0.09f, 0.03f),
-            //     new ItemLoot("Void Blade", 0.01f, 0.03f),
-            //     new ItemLoot("Murky Toxin", 0.01f, 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Potion of Defense", 0.09f, 0.03f),
+                new ItemLoot("Void Blade", 0.01f, 0.03f),
+                new ItemLoot("Murky Toxin", 0.01f, 0.03f)
+            ),
             new State("0",
                 new Wander(0.3f * 5.55f + 0.74f, 5)
             )
@@ -644,11 +651,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("DS Purple Turtle")]
     public static State DSPurpleTurtle =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Potion of Defense", 0.09f, 0.03f),
-            //     new ItemLoot("Void Blade", 0.01f, 0.03f),
-            //     new ItemLoot("Murky Toxin", 0.01f, 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Potion of Defense", 0.09f, 0.03f),
+                new ItemLoot("Void Blade", 0.01f, 0.03f),
+                new ItemLoot("Murky Toxin", 0.01f, 0.03f)
+            ),
             new State("0",
                 new Wander(0.3f * 5.55f + 0.74f, 5)
             )
@@ -657,11 +664,11 @@ public partial class BehaviorLib {
     [CharacterBehavior("DS Red Turtle")]
     public static State DSRedTurtle =>
         new(
-            // new CharacterLoot(
-            //     new ItemLoot("Potion of Defense", 0.09f, 0.03f),
-            //     new ItemLoot("Void Blade", 0.01f, 0.03f),
-            //     new ItemLoot("Murky Toxin", 0.01f, 0.03f)
-            // ),
+            new LootDrop(
+                new ItemLoot("Potion of Defense", 0.09f, 0.03f),
+                new ItemLoot("Void Blade", 0.01f, 0.03f),
+                new ItemLoot("Murky Toxin", 0.01f, 0.03f)
+            ),
             new State("0",
                 new Wander(0.3f * 5.55f + 0.74f, 5)
             )

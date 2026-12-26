@@ -2,6 +2,9 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using Common.Game;
 using Common.Utilities;
+using GameServer.Game.Entities.Extensions;
+using GameServer.Game.Network;
+using GameServer.Utilities;
 
 namespace GameServer.Game;
 
@@ -18,14 +21,25 @@ public class GameLogic {
         
         var lagMs = (int)(mspt * 1.5);
         var sw = Stopwatch.StartNew();
+        var lastTickMs = 0L;
         while (true) {
             Update();
-            
-            if (sw.ElapsedMilliseconds < mspt)
-                continue;
 
-            WorldTime.ElapsedMsDelta = (int)sw.ElapsedMilliseconds;
-            WorldTime.TotalElapsedMs += sw.ElapsedMilliseconds;
+            var now = sw.ElapsedMilliseconds;
+            var elapsed = now - lastTickMs;
+            if (elapsed < mspt) {
+                // Give up the core, but keep polling network I/O between ticks. Sleeping can take longer than requested,
+                // so it's not an option for the last millisecond
+                if (mspt - elapsed > 1)
+                    Thread.Sleep(1);
+                else
+                    Thread.Yield();
+                continue;
+            }
+
+            lastTickMs = now; // Never restart the stopwatch, so no time is lost between ticks
+            WorldTime.ElapsedMsDelta = (int)elapsed;
+            WorldTime.TotalElapsedMs += elapsed;
             WorldTime.TickCountDecimal += WorldTime.ElapsedMsDelta / (float)mspt;
             if (WorldTime.TickCountDecimal > 1) {
                 var ticks = (int)WorldTime.TickCountDecimal;
@@ -33,11 +47,11 @@ public class GameLogic {
                 WorldTime.TickCount += ticks;
             }
 
-            if (WorldTime.ElapsedMsDelta >= lagMs)
+            var lagged = WorldTime.ElapsedMsDelta >= lagMs;
+            if (lagged)
                 _log.Warn($"LAGGED | MsPT: {mspt} Elapsed: {WorldTime.ElapsedMsDelta}");
 
-            sw.Restart();
-
+            TickProfiler.EndFrame(WorldTime.ElapsedMsDelta, lagged);
             TickWorlds(ref WorldTime);
         }
     }
@@ -47,20 +61,37 @@ public class GameLogic {
     }
 
     private static void Update() {
-        while (_pendingActions.TryDequeue(out var act))
-            act();
+        var start = TickProfiler.Begin();
+        while (_pendingActions.TryDequeue(out var act)) {
+            try {
+                act();
+            }
+            catch (Exception ex) { // One failed action can't take the whole server down
+                _log.Error($"Error in game action: {ex}");
+            }
+        }
+        start = TickProfiler.End(ProfiledSystem.PendingActions, start);
         
-        foreach (var world in RealmManager.Worlds.Values)
+        foreach (var world in RealmManager.GetWorldList())
             world.Update();
+        start = TickProfiler.End(ProfiledSystem.EntityRemovals, start);
         
-        foreach (var user in RealmManager.Users.Values) {
+        foreach (var user in RealmManager.GetUserList()) {
             user.Network.HandleIncomingPackets();
+            start = TickProfiler.End(ProfiledSystem.IncomingPackets, start);
             user.Network.SendSocketData();
+            start = TickProfiler.End(ProfiledSystem.OutgoingPackets, start);
         }
     }
     
     private static void TickWorlds(ref RealmTime time) {
-        foreach (var world in RealmManager.Worlds.Values)
+        var start = TickProfiler.Begin();
+        foreach (var world in RealmManager.GetWorldList())
             world.Tick(ref time);
+        TickProfiler.End(ProfiledSystem.AllWorlds, start);
+
+        foreach (var user in RealmManager.GetUserList())
+            if (user.GameInfo is { ShowTickTime: true, State: GameState.Playing })
+                user.SendInfo($"{time.ElapsedMsDelta} ms since the last tick");
     }
 }

@@ -1,6 +1,7 @@
 using Common;
 using Common.Projectiles.ProjectilePaths;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -445,6 +446,14 @@ public partial class BehaviorLib {
     [CharacterBehavior("Dr Terrible")]
     public static State DrTerrible =>
         new(
+            new LootDrop(
+                LootTemplates.BasicDrop(0.005f),
+                new ItemLoot("Potion of Wisdom", 1f, 0.005f),
+                new ItemLoot("Conducting Wand", 0.005f, 0.005f),
+                new ItemLoot("Scepter of Fulmination", 0.005f, 0.005f),
+                new ItemLoot("Robe of the Mad Scientist", 0.005f, 0.005f),
+                new ItemLoot("Experimental Ring", 0.01f, 0.005f)
+            ),
             new State("wait",
                 new DropPortalOnDeath("Realm Portal"),
                 new ConditionEffectBehavior(ConditionEffectIndex.Invincible),

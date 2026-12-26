@@ -11,7 +11,7 @@ public partial class BehaviorLib {
     public static State ShtrsTheForgottenKing =>
         new(
             new HpLessTransition(.02f, "Death"),
-            // new HpScaling(10000),
+            new ScaleHP(35),
             new State("Idle",
                 new ConditionEffectBehavior(ConditionEffectIndex.Invincible, persist: true),
                 new SetAltTexture(1),
@@ -451,7 +451,7 @@ public partial class BehaviorLib {
     [CharacterBehavior("shtrs Royal Guardian J")]
     public static State ShtrsRoyalGuardianJ =>
         new(
-            // new ScaleHP2(5),
+            new ScaleHP(5),
             new State("shoot",
                 new Orbit(6, 5, 5, "shtrs The Forgotten King"),
                 new Shoot(15, 8, 360 / 8f, cooldownMS: 2000, targeted: true)
@@ -461,7 +461,7 @@ public partial class BehaviorLib {
     [CharacterBehavior("shtrs Royal Guardian L")]
     public static State ShtrsRoyalGuardianL =>
         new(
-            // new ScaleHP2(20),
+            new ScaleHP(20),
             new State("Idle"),
             new State("1st",
                 new Follow(1 * 5.55f + 0.74f, 8, 5),

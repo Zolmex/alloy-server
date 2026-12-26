@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Reflection;
 using Common.Database;
 using Common.Messaging;
@@ -11,6 +11,7 @@ using GameServer.Game.Chat.Commands;
 using GameServer.Game.Entities.Behaviors;
 using GameServer.Game.Network;
 using GameServer.Messaging;
+using GameServer.Utilities;
 
 namespace GameServer;
 
@@ -29,8 +30,11 @@ public class Program {
         Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
         
         AppDomain.CurrentDomain.UnhandledException += UnhandledException;
-        AppDomain.CurrentDomain.ProcessExit += async (s, e) => await OnShutdownAsync();
+        AppDomain.CurrentDomain.ProcessExit += (s, e) => OnShutdownAsync().GetAwaiter().GetResult(); // The process ends once the handler returns
         
+        // Network callbacks run on the thread pool, which is slow to add threads when lots of players connect at once
+        ThreadPool.SetMinThreads(Environment.ProcessorCount * 2, Environment.ProcessorCount * 2);
+
         var config = GameServerConfig.Config;
         using (var timer = new EasyTimer(LogLevel.Info, "Starting server...", $"Listening on port {config.Port} ([TIME])")) {
             EnumUtils.Load();
@@ -45,6 +49,7 @@ public class Program {
             _log.Info($"[RPC] Connected to AccountServer. GUID: {Guid}");
             
             DbClient.Load(DatabaseConfig.Config.DbFile);
+            DbClient.ReleaseAccountLocks();
 
             RealmManager.Init();
 
@@ -52,11 +57,24 @@ public class Program {
             SocketServer.Start(config.Port, config.MaxPlayers);
         }
 
+        if (config.Profiler)
+            TickProfiler.Enable();
+
         GameLogic.Run(config.MsPT);
     }
     
     private static async Task OnShutdownAsync()
     {
+        Console.WriteLine("Saving players...");
+        foreach (var (_, user) in RealmManager.Users) {
+            try {
+                user.GameInfo.Save();
+            }
+            catch (Exception ex) {
+                _log.Error($"Failed to save user {user.Id}: {ex}");
+            }
+        }
+
         Console.WriteLine("Stopping database...");
         
         await DbClient.Dispose();

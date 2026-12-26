@@ -6,49 +6,106 @@ using Common.Resources.World;
 using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
+using GameServer.Game.Entities.Abilities;
 using GameServer.Game.Entities.Components.Data;
 using GameServer.Game.Entities.Events;
+using GameServer.Game.Entities.Extensions;
 using GameServer.Game.Network;
 using GameServer.Game.Network.Messaging.Outgoing;
 using GameServer.Game.Worlds;
 
 namespace GameServer.Game.Entities.Components;
 
-public struct EntityCombat : IEntityIdentifiable, IDisposable {
+public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
+    private const float MIN_ATTACK_MULT = 0.5f;
+    private const float MAX_ATTACK_MULT = 2f;
+    private const float MIN_DAMAGE_MULT = 0.15f; // Defense can't block more than the rest
+    private const float CURSE_DAMAGE_MULT = 1.25f;
+    private const int EXPOSED_DEFENSE = 20;
+
     public EntityId Id { get; set; }
+    public bool Changed { get; set; } // Damaged, or its HP changed
 
     public int TotalDamageReceived;
-    public readonly SparseSet<DamageRecord> DamageRecords;
+    public bool Killed; // False when the entity was removed in any other way, those don't give out any rewards
+    public readonly PooledList<DamageRecord> DamageRecords; // One for each attacker, there are never many
     
     private readonly World _world;
     
     public EntityCombat(World world, ref Entity en) {
         Id = en.Id;
         _world = world;
-        DamageRecords = new SparseSet<DamageRecord>(world.Entities.Count);
+        DamageRecords = new PooledList<DamageRecord>();
     }
 
     public int GetProjectileDamage(int minDamage, int maxDamage) {
-        // TODO: Condition effects
-        var dmg = Random.Shared.Next(minDamage, maxDamage);
-        return dmg;
+        var dmg = Random.Shared.Next(minDamage, Math.Max(minDamage, maxDamage) + 1);
+        if (!_world.Users.ContainsKey(Id)) // Only players scale with their stats
+            return dmg;
+
+        ref var conditions = ref _world.EntityConditions.Get(Id);
+        if (conditions.Has(ConditionEffectIndex.Weak))
+            return (int)(dmg * MIN_ATTACK_MULT);
+
+        var attack = _world.EntityStats.Get(Id).GetInt(StatType.Attack);
+        var mult = MIN_ATTACK_MULT + attack / 75f * (MAX_ATTACK_MULT - MIN_ATTACK_MULT);
+        if (conditions.Has(ConditionEffectIndex.Damaging))
+            mult *= 1.5f;
+        return (int)(dmg * mult);
     }
     
-    public void Damage(EntityId fromId, int damage, int fromAccId) { // Applies damage directly, perform any modifications to the amount before calling this
-        TotalDamageReceived += damage;
+    // Damage left after subtracting the entity's defense
+    public int ApplyDefense(int damage, bool armorPiercing) {
+        if (damage <= 0) // Only meant to apply effects
+            return 0;
 
-        ref var record = ref DamageRecords.GetOrAdd(fromId, out var added);
-        if (added) {
-            record = new DamageRecord(fromId, damage, fromAccId);
-        } else {
-            record.DamageDealt += damage;
-        }
+        ref var conditions = ref _world.EntityConditions.Get(Id);
+        var exposed = conditions.Has(ConditionEffectIndex.Exposed) ? EXPOSED_DEFENSE : 0;
+        if (armorPiercing || conditions.Has(ConditionEffectIndex.ArmorBroken))
+            return damage + exposed;
+
+        var defense = _world.EntityStats.Get(Id).GetInt(StatType.Defense);
+        if (conditions.Has(ConditionEffectIndex.Armored))
+            defense *= 2;
+        defense -= exposed; // Can be negative, which does more damage
+
+        return Math.Max((int)(damage * MIN_DAMAGE_MULT), damage - defense);
+    }
+
+    // Has to be the last thing that changes the damage
+    public int ApplyCurse(int damage) {
+        return _world.EntityConditions.Get(Id).Has(ConditionEffectIndex.Curse) ? (int)(damage * CURSE_DAMAGE_MULT) : damage;
+    }
+
+    public void Damage(EntityId fromId, int damage, int fromAccId) { // Applies damage directly, perform any modifications to the amount before calling this
+        if (Id == EntityId.Null) // The entity doesn't exist anymore
+            return;
+
+        TotalDamageReceived += damage;
+        _world.EntityCombat.MarkChanged(Id);
+        AddRecord(fromId, damage, fromAccId);
+    }
+
+    // Counts for loot and XP, without taking any HP
+    public void AddRecord(EntityId fromId, int damage, int fromAccId) {
+        foreach (ref var record in DamageRecords.AsSpan())
+            if (record.Id == fromId) {
+                record.DamageDealt += damage;
+                return;
+            }
+
+        DamageRecords.Add(new DamageRecord(fromId, damage, fromAccId));
     }
 
     public void DamageWithText(EntityId fromId, int damage, int fromAccId) {
+        if (Id == EntityId.Null)
+            return;
+
         Damage(fromId, damage, fromAccId);
-        var user = _world.Users[Id];
-        user.SendPacket(new Notification(Id, "-" + damage, 0xFF0000, 24));
+        if (_world.Users.TryGetValue(Id, out var user)) // Only players have an user
+            user.SendPacket(new Notification(Id, "-" + damage, 0xFF0000));
+        else if (damage > 0)
+            _world.ShowDamage(Id, fromId, damage);
     }
 
     public void Tick(ref RealmTime time) {
@@ -57,25 +114,60 @@ public struct EntityCombat : IEntityIdentifiable, IDisposable {
             return;
         
         var hp = stats.GetInt(StatType.HP);
-        var newHp = hp - TotalDamageReceived;
+        var newHp = Math.Max(0, hp - TotalDamageReceived);
         stats.Set(StatType.HP, newHp);
 
         if (newHp <= 0)
             Death(ref stats);
         
         TotalDamageReceived = 0;
+
+        // Loot is given out from these records once the entity is removed, so they have to outlive the tick. Players
+        // don't drop loot, and would otherwise keep a record of every enemy that ever hit them
+        if (DamageRecords.Count > 0 && _world.Entities.Get(Id).Type == EntityType.Player)
+            DamageRecords.Reset();
     }
 
     private void Death(ref EntityStats stats) {
         ref var en = ref _world.Entities.Get(Id);
         if (en.Type == EntityType.Player) {
-            // TODO: Spawn gravestone, announce death, register death in database
-            _world.Users[Id].Disconnect(reason: DisconnectReason.Death);
+            var world = _world;
+            var playerId = Id;
+            var killer = GetKillerName();
+            GameLogic.Enqueue(() => world.KillPlayer(playerId, killer)); // Adds and removes entities, can't be done here
+            _world.EntityCombat.MarkChanged(Id); // Try again if it couldn't be killed yet
             return;
         }
+
+        Killed = true;
+        if (en.Type != EntityType.StaticObject) { // Walls don't count as kills
+            _world.GiveKillXp(Id);
+            _world.OnEnemyKilled(Id);
+        }
+
         _world.LeaveWorld(Id);
     }
 
+    // Whoever did the most damage in the last tick
+    private string GetKillerName() {
+        var name = "Unknown";
+        var maxDamage = 0;
+        foreach (ref var record in DamageRecords.AsSpan()) {
+            if (record.DamageDealt <= maxDamage)
+                continue;
+
+            ref var killer = ref _world.Entities.Get(record.Id);
+            if (killer.Id == EntityId.Null)
+                continue;
+
+            maxDamage = record.DamageDealt;
+            name = killer.Desc.DisplayName;
+        }
+
+        return name;
+    }
+
     public void Dispose() {
+        DamageRecords.Dispose();
     }
 }

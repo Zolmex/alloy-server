@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Common;
 using Common.Game;
@@ -261,8 +261,8 @@ public record Shoot : BehaviorScript {
 
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
         var shootInfo = host.Behavior.Resources.ResolveResource<ShootInfo>(this);
-        // if (host.HasConditionEffect(ConditionEffectIndex.Stunned)) // TODO: Condition Effects
-        //     return BehaviorTickState.BehaviorFailed;
+        if (host.Conditions.Has(ConditionEffectIndex.Stunned))
+            return BehaviorTickState.BehaviorFailed;
 
         if (shootInfo.CooldownLeft > 0) {
             shootInfo.CooldownLeft -= time.ElapsedMsDelta;
@@ -297,7 +297,7 @@ public record Shoot : BehaviorScript {
         host.World.EnemyShootProjectiles(startPos, host.Id, 
             _projectilePropsId, startAngle.Rad2Deg(), dmg, _count,
             _shootAngle.Rad2Deg(), _path,
-            _path.LifetimeMs, projProps.MultiHit, ref time);
+            _path.LifetimeMs, projProps.MultiHit, projProps.ArmorPiercing, projProps.Effects, ref time);
 
         shootInfo.CooldownLeft = _cooldownMs;
         return BehaviorTickState.BehaviorActive;

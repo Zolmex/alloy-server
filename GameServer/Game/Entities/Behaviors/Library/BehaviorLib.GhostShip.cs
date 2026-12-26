@@ -1,5 +1,6 @@
 using Common;
 using GameServer.Game.Entities.Behaviors.Actions;
+using GameServer.Game.Entities.Behaviors.Loot;
 using GameServer.Game.Entities.Behaviors.Transitions;
 
 namespace GameServer.Game.Entities.Behaviors.Library;
@@ -10,14 +11,18 @@ public partial class BehaviorLib {
         new(
             new State("Start",
                 new ChangeSize(50, 120),
-                new Follow(0.5f * 5.55f + 0.74f, 1, 8),
-                new Wander(0.3f * 5.55f + 0.74f),
+                new Prioritize(
+                    new Follow(0.5f * 5.55f + 0.74f, 1, 8),
+                    new Wander(0.3f * 5.55f + 0.74f)
+                ),
                 new Shoot(8.4f, 3, projectilePropsId: 0, shootAngle: 16, cooldownMS: 800, targeted: true),
                 new TimedTransition(1000, "Vengeful")
             ),
             new State("Vengeful",
-                new Follow(0.5f * 5.55f + 0.74f, 8, 1),
-                new Wander(0.3f * 5.55f + 0.74f),
+                new Prioritize(
+                    new Follow(0.5f * 5.55f + 0.74f, 8, 1),
+                    new Wander(0.3f * 5.55f + 0.74f)
+                ),
                 new Shoot(8.4f, 3, projectilePropsId: 0, shootAngle: 16, cooldownMS: 1245, targeted: true),
                 new TimedTransition(3000, "Vengeful2")
             ),
@@ -32,8 +37,10 @@ public partial class BehaviorLib {
     public static State WaterMine =>
         new(
             new State("Seek",
-                new Follow(.9f * 5.55f + 0.74f, 1, 8),
-                new Wander(0.3f * 5.55f + 0.74f),
+                new Prioritize(
+                    new Follow(.9f * 5.55f + 0.74f, 1, 8),
+                    new Wander(0.3f * 5.55f + 0.74f)
+                ),
                 new TimedTransition(3750, "Boom")
             ),
             new State("Boom",
@@ -163,13 +170,14 @@ public partial class BehaviorLib {
     [CharacterBehavior("Ghost Ship")]
     public static State GhostShip =>
         new(
-            // new CharacterLoot(
-            //     // LootTemplates.BasicDrop(),
-            //     new ItemLoot("Trap of the Vile Spirit", 0.001f, 0.01f),
-            //     new ItemLoot("Ghost Pirate Rum", 1)
-            // ),
+            new LootDrop(
+                LootTemplates.BasicDrop(0.005f),
+                LootTemplates.BasicPots(0.005f),
+                new ItemLoot("Trap of the Vile Spirit", 0.001f, 0.01f),
+                new ItemLoot("Ghost Pirate Rum", 1)
+            ),
             new SpawnSetpieceOnDeath("GhostShipDeath", true),
-            // new ScaleHP2(20),
+            new ScaleHP(20),
             new State("idle",
                 new SetAltTexture(1),
                 new Wander(1 * 5.55f + 0.74f),
@@ -186,8 +194,10 @@ public partial class BehaviorLib {
                 new TimedTransition(15000, "midfight"),
                 new State("2",
                     new SetAltTexture(0),
-                    new Wander(0.1f * 5.55f + 0.74f),
-                    new StayAwayFrom(0.1f * 5.55f + 0.74f, 5),
+                    new Prioritize(
+                        new StayAwayFrom(0.1f * 5.55f + 0.74f, 5),
+                        new Wander(0.1f * 5.55f + 0.74f)
+                    ),
                     new Shoot(12, projectilePropsId: 0, cooldownMS: 450, targeted: true),
                     new Shoot(12, 3, projectilePropsId: 0, shootAngle: 20, cooldownMS: 1050, targeted: true),
                     new TimedTransition(3250, "1")
@@ -218,8 +228,10 @@ public partial class BehaviorLib {
                     new TimedTransition(3000, "midfight1")
                 ),
                 new State("midfight1",
-                    new Follow(0.8f * 5.55f + 0.74f, 1, 8),
-                    new Wander(0.5f * 5.55f + 0.74f),
+                    new Prioritize(
+                        new Follow(0.8f * 5.55f + 0.74f, 1, 8),
+                        new Wander(0.5f * 5.55f + 0.74f)
+                    ),
                     new Taunt("Fire at will!"),
                     new Shoot(8.4f, 2, 25, 1, cooldownMS: 1250, targeted: true),
                     new Shoot(8.4f, 6, projectilePropsId: 0, shootAngle: 10, cooldownMS: 950, targeted: true),
@@ -239,8 +251,10 @@ public partial class BehaviorLib {
                 new TimedTransition(2000, "fire")
             ),
             new State("fire",
-                new Follow(0.3f * 5.55f + 0.74f, 1, 8),
-                new Wander(0.1f * 5.55f + 0.74f),
+                new Prioritize(
+                    new Follow(0.3f * 5.55f + 0.74f, 1, 8),
+                    new Wander(0.1f * 5.55f + 0.74f)
+                ),
                 new Shoot(10, 4, 360 / 4f, 1, coolDownOffset: 1100,
                     angleOffset: 270, cooldownMS: 850, targeted: true),
                 new Shoot(10, 4, 360 / 4f, 1, coolDownOffset: 1100, angleOffset: 90,

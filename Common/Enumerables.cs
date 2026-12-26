@@ -21,7 +21,19 @@ public enum RegisterStatus {
 public enum BuyStatus {
     [Description("Success.")] Success,
     [Description("Not enough gold.")] NotEnoughCredits,
-    [Description("Not enough fame.")] NotEnoughFame
+    [Description("Not enough fame.")] NotEnoughFame,
+    [Description("Invalid skin.")] InvalidSkin,
+
+    [Description("You already own this skin.")]
+    AlreadyOwned,
+    [Description("Internal server error.")] InternalError
+}
+
+public enum DeleteCharStatus {
+    [Description("Success.")] Success,
+    [Description("Character not found.")] NotFound,
+    [Description("This character is being played.")] InUse,
+    [Description("Internal server error.")] InternalError
 }
 
 public enum CharResult {
@@ -154,8 +166,8 @@ public enum StatType {
     InventoryData17 = 80,
     InventoryData18 = 81,
     InventoryData19 = 82,
-    Glow = 83,
-    AltTextureIndex = 84,
+    Unused30 = 83,
+    Unused31 = 84,
     PortalUsable = 85,
     Unused = 86,
     Unused3 = 87,
@@ -197,6 +209,10 @@ public enum StatType {
     Unused27 = 123,
     Unused28 = 124,
     Unused29 = 125,
+    Effects = 126,
+    Glow = 127,
+    AltTextureIndex = 128,
+    Skin = 129,
 
     StatTypeCount, // Don't remove this
     None = int.MaxValue
@@ -228,7 +244,12 @@ public enum ItemType {
     Prism,
     Scepter,
     Katana,
-    Shuriken
+    Shuriken,
+
+    // Groups of slot types, only used by loot
+    Weapon = 100,
+    Armor,
+    Ability
 }
 
 [Flags]

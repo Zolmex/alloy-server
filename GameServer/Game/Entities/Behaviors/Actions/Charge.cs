@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 using Common;
 using Common.Game;
 using Common.Utilities.Collections;
@@ -29,18 +29,18 @@ public record Charge : BehaviorScript {
 
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
         var chargeState = host.Behavior.Resources.ResolveResource<ChargeInfo>(this);
-        // if (host.HasConditionEffect(ConditionEffectIndex.Paralyzed)) // TODO: condition effects
-        //     return BehaviorTickState.BehaviorFailed;
+        if (host.Conditions.Has(ConditionEffectIndex.Paralyzed))
+            return BehaviorTickState.BehaviorFailed;
 
-        var status = BehaviorTickState.BehaviorActive;
+        var status = BehaviorTickState.BehaviorFailed; // Doesn't move while resting
         if (chargeState.RemainingTime <= 0) {
             if (chargeState.Direction == Vector2.Zero) {
-                var plrId = host.World.Map.GetNearestPlayer(host.Stats.Pos, _range);
+                var plrId = host.World.Map.GetNearestTarget(host.Stats.Pos, _range * _range);
                 if (plrId == EntityId.Null)
                     return status;
                 
                 ref var player = ref host.World.EntityStats.Get(plrId);
-                if (player.Pos.X != host.Stats.Pos.X && player.Pos.Y != host.Stats.Pos.Y) {
+                if (player.Pos.X != host.Stats.Pos.X || player.Pos.Y != host.Stats.Pos.Y) {
                     chargeState.Direction = new Vector2(player.Pos.X - host.Stats.Pos.X,
                         player.Pos.Y - host.Stats.Pos.Y);
 
@@ -65,6 +65,8 @@ public record Charge : BehaviorScript {
             var newX = host.Stats.Pos.X + chargeState.Direction.X * dist;
             var newY = host.Stats.Pos.Y + chargeState.Direction.Y * dist;
             host.Stats.Move(newX, newY);
+            if (status == BehaviorTickState.BehaviorFailed)
+                status = BehaviorTickState.BehaviorActive;
         }
 
         chargeState.RemainingTime -= time.ElapsedMsDelta;

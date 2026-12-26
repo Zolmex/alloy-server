@@ -27,19 +27,24 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     public const int SIGHT_RADIUS = 20;
     public const int SIGHT_RADIUS_SQR = SIGHT_RADIUS * SIGHT_RADIUS;
 
-    private PooledList<MapTileData> _newTiles = new(50);
+    private PooledList<TileData> _newTiles = new(50);
     private PooledList<ObjectData> _newEntities = new(50);
     private PooledList<ObjectDropData> _dropEntities = new(50);
-    private PooledList<IntPoint> _forcedTileUpdates = [];
+    private HashSet<IntPoint> _forcedTileUpdates = [];
     private PooledList<EntityId> _removedEntities = new(50);
+    private PooledList<EntityId> _removedScenery = new(50); // Since the last tick
+    private PooledList<EntityId> _players = new(50); // Everyone in the world
+    private PooledList<ObjectStatusData> _playerStatuses = new(50); // Only the ones that changed
+    private readonly HashSet<EntityId> _hiddenPlayers = []; // Only seen by themselves
+    private int _playersVersion; // Changes when a player enters
 
-    private Dictionary<EntityId, ObjectData> _entityDataCache = new(200);
-    private Dictionary<EntityId, ObjectStatusData> _entityStatusCache = new(200);
+    public override ref PlayerSight Add(ref PlayerSight elem) {
+        _playersVersion++;
+        return ref base.Add(ref elem);
+    }
 
     public override void Tick(ref RealmTime time) {
-        _entityDataCache.Clear();
-        _entityStatusCache.Clear();
-
+        FindPlayers();
         foreach (ref var sight in this) {
             ref var playerStats = ref _world.EntityStats.Get(sight.Id);
             if (playerStats.Id == EntityId.Null)
@@ -51,6 +56,34 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         }
 
         _forcedTileUpdates.Clear();
+        _removedScenery.Reset();
+    }
+
+    // Everyone sees the same players, so this only has to be done once
+    private void FindPlayers() {
+        _players.Reset();
+        _playerStatuses.Reset();
+        _hiddenPlayers.Clear();
+        foreach (ref var sight in this) {
+            ref var stats = ref _world.EntityStats.Get(sight.Id);
+            if (stats.Id == EntityId.Null)
+                continue;
+
+            _players.Add(sight.Id);
+            if (_world.IsHidden(sight.Id))
+                _hiddenPlayers.Add(sight.Id);
+            if (HasUpdates(ref stats))
+                _playerStatuses.Add(GetStatusData(ref stats));
+        }
+    }
+
+    // To be called when a player stops being hidden
+    public void RefreshPlayers() {
+        _playersVersion++;
+    }
+
+    public void SceneryRemoved(EntityId id) {
+        _removedScenery.Add(id);
     }
 
     public void TileUpdate(IntPoint pos) {
@@ -58,8 +91,15 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     }
 
     private void ProcessUpdate(User user, ref EntityStats playerStats, ref PlayerSight sight) {
-        GetNewTiles(ref playerStats, ref sight);
-        ProcessEntities(ref playerStats, ref sight);
+        _newEntities.Reset();
+        _dropEntities.Reset();
+        sight.Statuses.Reset();
+
+        var sightChanged = GetNewTiles(ref playerStats, ref sight);
+        DropEntities(user, ref playerStats, ref sight);
+        AddPlayers(ref playerStats, ref sight);
+        AddEntities(user, ref playerStats, ref sight);
+        ProcessScenery(ref playerStats, ref sight, sightChanged);
 
         if (_newTiles.Count == 0 && _newEntities.Count == 0 && _dropEntities.Count == 0)
             return;
@@ -67,7 +107,8 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         user.SendPacket(new Update(_newTiles.AsSpan(), _newEntities.AsSpan(), _dropEntities.AsSpan()));
     }
 
-    private void GetNewTiles(ref EntityStats playerStats, ref PlayerSight sight) {
+    // Returns true if the visible tiles were calculated again
+    private bool GetNewTiles(ref EntityStats playerStats, ref PlayerSight sight) {
         _newTiles.Reset(); // Starts counting at 0
 
         var pX = (int)playerStats.Pos.X;
@@ -75,7 +116,16 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         var width = _world.Map.Data.Width;
         var height = _world.Map.Data.Height;
 
-        sight.VisibleTiles.Clear();
+        if (!_world.Map.Contains(pX, pY)) // Clients choose their own position
+            return false;
+
+        var pos = new IntPoint(pX, pY);
+        if (sight.SightPos == pos && sight.SightVersion == _world.Map.SightVersion && !HasForcedUpdates(pos))
+            return false;
+
+        sight.SightPos = pos;
+        sight.SightVersion = _world.Map.SightVersion;
+        sight.VisibleTiles.Reset(pos);
         switch (_world.Config.Blocksight) {
             case World.UNBLOCKED_SIGHT:
                 for (var y = pY - SIGHT_RADIUS; y <= pY + SIGHT_RADIUS; y++)
@@ -96,6 +146,19 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
                 }
                 break;
         }
+
+        return true;
+    }
+
+    private bool HasForcedUpdates(IntPoint center) {
+        foreach (var pos in _forcedTileUpdates) {
+            var dx = pos.X - center.X;
+            var dy = pos.Y - center.Y;
+            if (dx * dx + dy * dy <= SIGHT_RADIUS_SQR)
+                return true;
+        }
+
+        return false;
     }
 
     private void Scan(int row, float startSlope, float endSlope, int octant, int px, int py,
@@ -136,7 +199,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
                     }
                 }
 
-                bool currentBlocked = (wx < 0 || wx >= width || wy < 0 || wy >= height) || _world.Map[wx, wy].BlocksSight;
+                bool currentBlocked = (wx < 0 || wx >= width || wy < 0 || wy >= height) || _world.Map.BlocksSight(wx, wy);
 
                 if (prevTileBlocked && !currentBlocked)
                 {
@@ -161,104 +224,170 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     }
 
     private void AddVisibleTile(int x, int y, ref PlayerSight sight) {
-        var tile = _world.Map[x, y];
-        sight.VisibleTiles.Add(tile.Pos);
-        if (_forcedTileUpdates.Contains(tile.Pos) || sight.DiscoveredTiles.Add(tile.Pos)) {
-            _newTiles.Add(tile);
-        }
+        var pos = new IntPoint(x, y);
+        if (!sight.VisibleTiles.Add(pos)) // Octants overlap
+            return;
+
+        if (sight.DiscoveredTiles.Add(pos) || _forcedTileUpdates.Contains(pos))
+            _newTiles.Add(new TileData(x, y, _world.Map.GetGroundType(x, y)));
     }
 
-    private void ProcessEntities(ref EntityStats playerStats, ref PlayerSight sight) {
-        _newEntities.Reset();
-        _dropEntities.Reset();
+    private void DropEntities(User user, ref EntityStats playerStats, ref PlayerSight sight) {
         _removedEntities.Reset();
-
         foreach (var enId in sight.VisibleEntities) {
-            ref var stats = ref _world.EntityStats.Get(enId);
-            ref var enInv = ref _world.EntityInventories.Get(enId);
-            if (stats.Id != EntityId.Null && IsVisible(_world.Config.Blocksight, ref sight, ref stats, ref enInv))
-                continue;
+            ref var en = ref _world.Entities.Get(enId);
+            if (en.Id != EntityId.Null) {
+                if (en.Type == EntityType.Player) {
+                    if (!CanSeePlayer(ref sight, enId))
+                        _removedEntities.Add(enId);
+                    continue; // Always visible otherwise
+                }
+
+                ref var stats = ref _world.EntityStats.Get(enId);
+                if (playerStats.DistSqr(ref stats) <= SIGHT_RADIUS_SQR && IsVisible(user, ref sight, enId, en.Type, stats.Pos.X, stats.Pos.Y))
+                    continue;
+            }
 
             _removedEntities.Add(enId);
-            _dropEntities.Add(new ObjectDropData() {
-                ObjectId = enId
-            });
         }
 
         foreach (var enId in _removedEntities) {
             sight.VisibleEntities.Remove(enId);
-        }
-
-        sight.Statuses.Reset();
-        foreach (ref var en in _world.Map.GetEntitiesWithin(playerStats.Pos, SIGHT_RADIUS_SQR)) {
-            ref var stats = ref _world.EntityStats.Get(en.Id);
-            ref var enInv = ref _world.EntityInventories.Get(en.Id);
-            if (stats.Id == EntityId.Null || !IsVisible(_world.Config.Blocksight, ref sight, ref stats, ref enInv)) {
-                continue;
-            }
-
-            if (stats.StatUpdateCount != 0 || stats.PositionUpdate) { // Track status for newtick
-                ObjectStatusData status;
-                if (!_entityStatusCache.TryGetValue(en.Id, out status))
-                {
-                    status = new ObjectStatusData
-                    {
-                        ObjectId = en.Id,
-                        Pos = stats.Pos,
-                        StatUpdates = stats.StatUpdates,
-                        StatCount = stats.StatUpdateCount,
-                        PrivacyMask = stats.PublicMask
-                    };
-                    _entityStatusCache[en.Id] = status;
-                }
-
-                if (en.Id == playerStats.Id)
-                    status.PrivacyMask = stats.PrivateMask;
-                sight.Statuses.Add(status);
-            }
-
-            if (sight.VisibleEntities.Add(en.Id)) {
-                ObjectData objData;
-                if (!_entityDataCache.TryGetValue(en.Id, out objData))
-                {
-                    objData = new ObjectData()
-                    {
-                        ObjectType = en.ObjectType,
-                        Status = new ObjectStatusData()
-                        {
-                            ObjectId = en.Id,
-                            Pos = stats.Pos,
-                            Stats = stats.Stats,
-                            StatCount = EntityStats.STAT_COUNT,
-                            PrivacyMask = stats.PublicMask, // Set mask as public initially, reset when saving
-                        }
-                    };
-                    _entityDataCache[en.Id] = objData;
-                }
-
-                if (en.Id == playerStats.Id)
-                    objData.Status.PrivacyMask = stats.PrivateMask;
-                _newEntities.Add(objData);
-            }
+            _dropEntities.Add(new ObjectDropData { ObjectId = enId });
         }
     }
 
+    // Players see each other no matter where they are
+    private void AddPlayers(ref EntityStats playerStats, ref PlayerSight sight) {
+        foreach (ref var status in _playerStatuses.AsSpan()) {
+            if (status.ObjectId != sight.Id) {
+                if (CanSeePlayer(ref sight, status.ObjectId))
+                    sight.Statuses.Add(status);
+                continue;
+            }
+
+            var ownStatus = status;
+            ownStatus.PrivacyMask = playerStats.PrivateMask;
+            sight.Statuses.Add(ownStatus);
+        }
+
+        if (sight.PlayersVersion == _playersVersion)
+            return;
+
+        sight.PlayersVersion = _playersVersion;
+        foreach (var playerId in _players)
+            if (CanSeePlayer(ref sight, playerId) && sight.VisibleEntities.Add(playerId)) {
+                ref var stats = ref _world.EntityStats.Get(playerId);
+                var data = GetObjectData(_world.Entities.Get(playerId).ObjectType, ref stats);
+                if (playerId == sight.Id)
+                    data.Status.PrivacyMask = stats.PrivateMask;
+                _newEntities.Add(data);
+            }
+    }
+
+    private bool CanSeePlayer(ref PlayerSight sight, EntityId playerId) {
+        return playerId == sight.Id || !_hiddenPlayers.Contains(playerId);
+    }
+
+    private void AddEntities(User user, ref EntityStats playerStats, ref PlayerSight sight) {
+        foreach (var en in _world.Map.GetEntitiesWithin(playerStats.Pos, SIGHT_RADIUS_SQR)) {
+            if (en.Type == EntityType.Player || !IsVisible(user, ref sight, en.Id, en.Type, en.X, en.Y))
+                continue;
+
+            ref var stats = ref _world.EntityStats.Get(en.Id);
+            if (HasUpdates(ref stats))
+                sight.Statuses.Add(GetStatusData(ref stats));
+            if (sight.VisibleEntities.Add(en.Id))
+                _newEntities.Add(GetObjectData(en.ObjectType, ref stats));
+        }
+    }
+
+    // Scenery never moves, so the client can keep it after leaving its range. There's only something new to look for when
+    // the player gets to another tile
+    private void ProcessScenery(ref EntityStats playerStats, ref PlayerSight sight, bool sightChanged) {
+        foreach (var id in _removedScenery)
+            if (sight.VisibleScenery.Remove(id))
+                _dropEntities.Add(new ObjectDropData { ObjectId = id });
+
+        foreach (var id in _world.EntityStats.ChangedScenery) {
+            ref var stats = ref _world.EntityStats.Get(id);
+            if (stats.Id != EntityId.Null && sight.VisibleScenery.Contains(id))
+                sight.Statuses.Add(GetStatusData(ref stats));
+        }
+
+        if (!sightChanged && sight.SceneryVersion == _world.Map.SceneryVersion)
+            return;
+
+        sight.SceneryVersion = _world.Map.SceneryVersion;
+        if (_world.Config.Blocksight == World.LINE_OF_SIGHT)
+            DropHiddenScenery(ref sight);
+
+        foreach (var en in _world.Map.GetSceneryWithin(playerStats.Pos, SIGHT_RADIUS_SQR))
+            if (IsTileVisible(ref sight, en.X, en.Y) && sight.VisibleScenery.Add(en.Id))
+                _newEntities.Add(GetObjectData(en.ObjectType, ref _world.EntityStats.Get(en.Id)));
+    }
+
+    private void DropHiddenScenery(ref PlayerSight sight) {
+        _removedEntities.Reset();
+        foreach (var id in sight.VisibleScenery) {
+            var pos = _world.EntityStats.Get(id).Pos;
+            if (!IsTileVisible(ref sight, pos.X, pos.Y))
+                _removedEntities.Add(id);
+        }
+
+        foreach (var id in _removedEntities) {
+            sight.VisibleScenery.Remove(id);
+            _dropEntities.Add(new ObjectDropData { ObjectId = id });
+        }
+    }
+
+    private static bool HasUpdates(ref EntityStats stats) {
+        return stats.StatUpdateCount != 0 || stats.PositionUpdate;
+    }
+
+    // Both of these only include public stats, the mask has to be replaced for the player that owns them
+    private static ObjectStatusData GetStatusData(ref EntityStats stats) {
+        return new ObjectStatusData {
+            ObjectId = stats.Id,
+            Pos = stats.Pos,
+            StatUpdates = stats.StatUpdates,
+            StatCount = stats.StatUpdateCount,
+            PrivacyMask = stats.PublicMask
+        };
+    }
+
+    private static ObjectData GetObjectData(ushort objectType, ref EntityStats stats) {
+        return new ObjectData {
+            ObjectType = objectType,
+            Status = new ObjectStatusData {
+                ObjectId = stats.Id,
+                Pos = stats.Pos,
+                Stats = stats.Stats,
+                StatCount = EntityStats.STAT_COUNT,
+                PrivacyMask = stats.PublicMask
+            }
+        };
+    }
+
+    // Has to be sent even when there's nothing new, the client only sends its position as a response to this
     private void ProcessNewtick(User user, ref PlayerSight sight) {
         user.SendPacket(new NewTick(sight.Statuses));
     }
 
-    private bool IsVisible(int blocksight, ref PlayerSight sight, ref EntityStats stats, ref EntityInventory enInv) {
-        if (enInv.Id != EntityId.Null) {
-            var user = _world.Users[sight.Id];
-            if (!enInv.OwnedBy(user.GameInfo.Account.Id))
-                return false;
-        }
+    // Doesn't check the distance
+    private bool IsVisible(User user, ref PlayerSight sight, EntityId id, EntityType type, float x, float y) {
+        if (type == EntityType.Container && !_world.EntityInventories.Get(id).OwnedBy(user.GameInfo.Account.Id))
+            return false;
 
-        return blocksight switch {
-            World.UNBLOCKED_SIGHT => true,
-            World.LINE_OF_SIGHT => !sight.VisibleTiles.Contains(stats.Tile.Pos),
-            _ => true
-        };;
+        if (type == EntityType.Ally && !user.GameInfo.Options.AllyEntities &&
+            _world.AllyEntities.Get(id).OwnerId != user.GameInfo.PlayerId)
+            return false;
+
+        return IsTileVisible(ref sight, x, y);
+    }
+
+    private bool IsTileVisible(ref PlayerSight sight, float x, float y) {
+        return _world.Config.Blocksight != World.LINE_OF_SIGHT || sight.VisibleTiles.Contains((int)x, (int)y);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

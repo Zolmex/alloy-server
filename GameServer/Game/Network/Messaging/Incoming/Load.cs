@@ -1,4 +1,4 @@
-﻿using Common.Database;
+using Common.Database;
 using Common.Network;
 using Common.Utilities;
 using GameServer.Game.Network;
@@ -16,6 +16,9 @@ public record Load : IIncomingPacket {
     }
 
     public async Task Handle(User user) {
+        if (user.GameInfo.State != GameState.Loading)
+            return;
+
         if (user.GameInfo.Account.IsBanned) {
             user.SendFailure(Failure.DEFAULT, "Account has been banned.");
             return;
@@ -23,8 +26,9 @@ public record Load : IIncomingPacket {
         
         var chr = user.GameInfo.Char;
         if (user.State != ConnectionState.Reconnecting) {
-            chr = DbClient.GetCharacter(user.GameInfo.Account.Id, CharId);
-            if (chr == null) {
+            // Must be the instance that belongs to the account, otherwise it won't be saved along with it
+            chr = user.GameInfo.Account.Characters.FirstOrDefault(i => i.CharId == CharId);
+            if (chr == null || chr.IsDeleted) {
                 user.SendFailure(Failure.DEFAULT, $"Failed to load character #{CharId}");
                 return;
             }

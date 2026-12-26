@@ -1,4 +1,5 @@
-﻿using Common;
+using GameServer.Game.Entities.Systems;
+using Common;
 using Common.Structs;
 using GameServer.Game.Network.Messaging.Outgoing;
 
@@ -17,7 +18,7 @@ public record Flash : BehaviorScript {
 
     public override void Start(ref EntityView host) {
         var id = host.Id;
-        host.World.Map.BroadcastNearby(host.Stats.Pos, 20f, user => {
+        host.World.Map.BroadcastNearby(host.Stats.Pos, PlayerSightManager.SIGHT_RADIUS_SQR, user => {
             user.SendPacket(new
                 ShowEffect(
                     (byte)ShowEffectIndex.Flash,

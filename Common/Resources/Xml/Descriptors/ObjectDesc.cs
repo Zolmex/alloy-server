@@ -21,6 +21,7 @@ public class ObjectDesc {
     public readonly string DungeonName;
     public readonly bool Enemy;
     public readonly bool EnemyOccupySquare;
+    public readonly bool Friendly; // Meant to distract enemies
     public readonly bool FullOccupy;
 
     public readonly bool God;
@@ -83,6 +84,7 @@ public class ObjectDesc {
         ProtectFromSink = e.HasElement("ProtectFromSink");
 
         Enemy = e.HasElement("Enemy");
+        Friendly = e.HasElement("Friendly");
         Player = e.HasElement("Player");
 
         God = e.HasElement("God");

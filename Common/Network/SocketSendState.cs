@@ -8,7 +8,16 @@ using Common.Utilities;
 namespace Common.Network;
 
 public class SocketSendState : IDisposable {
-    private bool _pending;
+    // Buffers start small and grow by GROWTH_FACTOR on demand, so there's at most 3 resizes until the limit
+    private const int INITIAL_BUFFER_SIZE = 0x10000;
+    private const int MAX_BUFFER_SIZE = 0x400000;
+    private const int GROWTH_FACTOR = 4;
+
+    private static readonly Logger _log = new(typeof(SocketSendState));
+
+    // Set by the game thread and cleared by the network one. Has to be the last write of whoever changes it, since it
+    // hands over the send buffer
+    private volatile bool _pending;
     private byte[] _sendBuffer;
     private int _sendLength;
     private int _sendOffset;
@@ -17,10 +26,8 @@ public class SocketSendState : IDisposable {
     private int _writeLength;
 
     public SocketSendState() {
-        _sendBuffer = ArrayPool<byte>.Shared.Rent(0x80000);
-        Array.Clear(_sendBuffer);
-        _writeBuffer = ArrayPool<byte>.Shared.Rent(0x80000);
-        Array.Clear(_writeBuffer);
+        _sendBuffer = ArrayPool<byte>.Shared.Rent(INITIAL_BUFFER_SIZE);
+        _writeBuffer = ArrayPool<byte>.Shared.Rent(INITIAL_BUFFER_SIZE);
     }
 
     public void Dispose() {
@@ -38,57 +45,63 @@ public class SocketSendState : IDisposable {
         _sendLength = 0;
         _sendOffset = 0;
         _pending = false;
+
+        ShrinkBuffer(ref _sendBuffer);
+        ShrinkBuffer(ref _writeBuffer);
     }
 
     public void WritePacket<T>(in T pkt, byte pktId) where T : IWritable, allows ref struct {
         var start = _writeLength;
 
-        var span = _writeBuffer.AsSpan();
+        while (true) {
+            try {
+                var writer = new SpanWriter(_writeBuffer.AsSpan());
+                writer.Position = start + 5; // Leave space for the header
 
-        var bodyStart = start + 5;
+                pkt.Write(ref writer);
 
-        var writer = new SpanWriter(span); // assume you have or can make one
-        writer.Position = bodyStart;
+                var end = writer.Position;
+                writer.Position = start;
+                writer.Write(end - start);
+                writer.Write(pktId);
 
-        try {
-            pkt.Write(ref writer);
+                _writeLength = end;
+                return;
+            }
+            // SpanWriter throws different exceptions depending on the value that didn't fit
+            catch (Exception e) when (e is ArgumentException or IndexOutOfRangeException or InternalBufferOverflowException) {
+                if (_writeBuffer.Length >= MAX_BUFFER_SIZE) {
+                    _log.Error($"Dropped packet {pktId}, it doesn't fit in the send buffer ({start}/{_writeBuffer.Length} bytes used): {e}");
+                    return;
+                }
+            }
+
+            GrowBuffer(ref _writeBuffer, start);
         }
-        catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException or InternalBufferOverflowException) {
-            ResizeBuffer(ref _writeBuffer, _writeLength);
-            WritePacket(pkt, pktId);
-            return;
-        }
-
-        var totalLen = writer.Position - start;
-
-        writer.Position = start;
-        writer.Write(totalLen);
-        writer.Write(pktId);
-
-        _writeLength += totalLen;
     }
 
-    private void ResizeBuffer(ref byte[] buffer, int length) {
-        var newSize = length * 2;
-        var newBuffer = ArrayPool<byte>.Shared.Rent(newSize);
-        buffer.AsSpan(0, length).CopyTo(newBuffer);
+    private static void GrowBuffer(ref byte[] buffer, int usedLength) {
+        var newBuffer = ArrayPool<byte>.Shared.Rent(Math.Min(buffer.Length * GROWTH_FACTOR, MAX_BUFFER_SIZE));
+        buffer.AsSpan(0, usedLength).CopyTo(newBuffer);
         ArrayPool<byte>.Shared.Return(buffer);
         buffer = newBuffer;
+    }
+
+    // Don't let idle connections hold on to big buffers
+    private static void ShrinkBuffer(ref byte[] buffer) {
+        if (buffer == null || buffer.Length <= INITIAL_BUFFER_SIZE)
+            return;
+
+        ArrayPool<byte>.Shared.Return(buffer);
+        buffer = ArrayPool<byte>.Shared.Rent(INITIAL_BUFFER_SIZE);
     }
 
     public bool TryBeginSend(SocketAsyncEventArgs args) {
         if (_pending)
             return false;
 
-        if (_writeLength == 0) {
-            _pending = false;
+        if (_writeLength == 0)
             return false;
-        }
-
-        _pending = true;
-
-        if (_sendBuffer.Length < _writeBuffer.Length) // Make sure _sendBuffer is big enough
-            ResizeBuffer(ref _sendBuffer, _sendBuffer.Length);
 
         var tmp = _sendBuffer;
         _sendBuffer = _writeBuffer;
@@ -100,6 +113,7 @@ public class SocketSendState : IDisposable {
 
         args.SetBuffer(_sendBuffer, 0, _sendLength);
 
+        _pending = true;
         return true;
     }
 

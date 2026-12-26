@@ -30,10 +30,8 @@ public abstract class ItemData {
         return (T)ret;
     }
 
-    public void SetValue<T>(byte key, T value, bool isUpdate = false) {
+    public void SetValue<T>(byte key, T value) {
         _fields[key] = value;
-        if (!isUpdate) // Prevent infinite recursion
-            HandleFieldUpdate(key);
 
         if (_initialized) {
             _fieldUpdates.Add(key);
@@ -54,8 +52,6 @@ public abstract class ItemData {
             return default;
         return ret;
     }
-
-    protected virtual void HandleFieldUpdate(byte field) { }
 
     public void SetParent(ItemData parent,
         byte parentField) // Parent field is the field where the parent stores this itemdata object
@@ -136,7 +132,7 @@ public abstract class ItemData {
             DeserializeField(reader);
     }
 
-    public virtual List<byte> Export(List<byte> data = null) {
+    public List<byte> Export(List<byte> data = null) {
         data ??= new List<byte>();
         var updateCount = (byte)_fieldUpdates.Count;
         data.Add(updateCount);
@@ -289,9 +285,9 @@ public abstract class ItemData {
         }
         else if (dataType == typeof(string)) {
             var valStr = (string)val;
-            var valLen = (short)valStr.Length;
-            var valLenPointer = (byte*)&valLen;
             var valStrBytes = Encoding.UTF8.GetBytes(valStr);
+            var valLen = (short)valStrBytes.Length;
+            var valLenPointer = (byte*)&valLen;
             data.Add(valLenPointer[0]);
             data.Add(valLenPointer[1]);
             for (var i = 0; i < valStrBytes.Length; i++)
@@ -409,9 +405,9 @@ public abstract class ItemData {
         }
         else if (dataType == typeof(string)) {
             var valStr = (string)val;
-            var valLen = (short)valStr.Length;
-            var valLenPointer = (byte*)&valLen;
             var valStrBytes = Encoding.UTF8.GetBytes(valStr);
+            var valLen = (short)valStrBytes.Length;
+            var valLenPointer = (byte*)&valLen;
             str += "," + valLenPointer[0] + "," + valLenPointer[1];
             for (var i = 0; i < valStrBytes.Length; i++)
                 str += "," + valStrBytes[i];
