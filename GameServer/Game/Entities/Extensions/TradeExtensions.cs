@@ -19,7 +19,7 @@ public static class TradeExtensions {
         public void RequestTrade(string name) {
             var world = user.GameInfo.World;
             var partner = world.Users.Values.FirstOrDefault(i => i.GameInfo.Account.Name.EqualsIgnoreCase(name));
-            if (partner == null) {
+            if (partner == null || partner != user && partner.GameInfo.Account.IsHidden) {
                 user.SendError($"{name} not found");
                 return;
             }

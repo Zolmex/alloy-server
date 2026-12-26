@@ -35,6 +35,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     private PooledList<EntityId> _removedScenery = new(50); // Since the last tick
     private PooledList<EntityId> _players = new(50); // Everyone in the world
     private PooledList<ObjectStatusData> _playerStatuses = new(50); // Only the ones that changed
+    private readonly HashSet<EntityId> _hiddenPlayers = []; // Only seen by themselves
     private int _playersVersion; // Changes when a player enters
 
     public override ref PlayerSight Add(ref PlayerSight elem) {
@@ -62,15 +63,23 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     private void FindPlayers() {
         _players.Reset();
         _playerStatuses.Reset();
+        _hiddenPlayers.Clear();
         foreach (ref var sight in this) {
             ref var stats = ref _world.EntityStats.Get(sight.Id);
             if (stats.Id == EntityId.Null)
                 continue;
 
             _players.Add(sight.Id);
+            if (_world.IsHidden(sight.Id))
+                _hiddenPlayers.Add(sight.Id);
             if (HasUpdates(ref stats))
                 _playerStatuses.Add(GetStatusData(ref stats));
         }
+    }
+
+    // To be called when a player stops being hidden
+    public void RefreshPlayers() {
+        _playersVersion++;
     }
 
     public void SceneryRemoved(EntityId id) {
@@ -228,8 +237,11 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         foreach (var enId in sight.VisibleEntities) {
             ref var en = ref _world.Entities.Get(enId);
             if (en.Id != EntityId.Null) {
-                if (en.Type == EntityType.Player)
-                    continue; // Always visible
+                if (en.Type == EntityType.Player) {
+                    if (!CanSeePlayer(ref sight, enId))
+                        _removedEntities.Add(enId);
+                    continue; // Always visible otherwise
+                }
 
                 ref var stats = ref _world.EntityStats.Get(enId);
                 if (playerStats.DistSqr(ref stats) <= SIGHT_RADIUS_SQR && IsVisible(user, ref sight, enId, en.Type, stats.Pos.X, stats.Pos.Y))
@@ -249,7 +261,8 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     private void AddPlayers(ref EntityStats playerStats, ref PlayerSight sight) {
         foreach (ref var status in _playerStatuses.AsSpan()) {
             if (status.ObjectId != sight.Id) {
-                sight.Statuses.Add(status);
+                if (CanSeePlayer(ref sight, status.ObjectId))
+                    sight.Statuses.Add(status);
                 continue;
             }
 
@@ -263,13 +276,17 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
 
         sight.PlayersVersion = _playersVersion;
         foreach (var playerId in _players)
-            if (sight.VisibleEntities.Add(playerId)) {
+            if (CanSeePlayer(ref sight, playerId) && sight.VisibleEntities.Add(playerId)) {
                 ref var stats = ref _world.EntityStats.Get(playerId);
                 var data = GetObjectData(_world.Entities.Get(playerId).ObjectType, ref stats);
                 if (playerId == sight.Id)
                     data.Status.PrivacyMask = stats.PrivateMask;
                 _newEntities.Add(data);
             }
+    }
+
+    private bool CanSeePlayer(ref PlayerSight sight, EntityId playerId) {
+        return playerId == sight.Id || !_hiddenPlayers.Contains(playerId);
     }
 
     private void AddEntities(User user, ref EntityStats playerStats, ref PlayerSight sight) {

@@ -1,3 +1,4 @@
+using Common.Database;
 using Common.Database.Models;
 using Common.Resources.World;
 using Common.Resources.Xml.Descriptors;
@@ -51,7 +52,22 @@ public class Vault : World {
     }
 
     public override bool CanEnter(Account acc) {
+        return IsOwner(acc) || acc.IsAdmin;
+    }
+
+    public bool IsOwner(Account acc) {
         return acc.Id == _ownerAccId;
+    }
+
+    // A chest for it shows up the next time that the vault gets loaded
+    public static void AddGift(Account acc, Item item) {
+        var gifts = EntityInventory.ReadItems(acc.Gifts?.ItemTypes, acc.Gifts?.ItemDatas).Append(item).ToArray();
+        acc.Gifts ??= new AccountGifts();
+        (acc.Gifts.ItemTypes, acc.Gifts.ItemDatas) = EntityInventory.WriteItems(gifts);
+        if (_vaults.TryGetValue(acc.Id, out var vault) && vault._loaded) // Replaces the account's gifts when saving
+            vault._remainingGifts = [..vault._remainingGifts, item];
+
+        _ = DbClient.SaveAccountAsync(acc);
     }
 
     public override void OnRemoved() {
@@ -59,7 +75,7 @@ public class Vault : World {
     }
 
     public override void OnPlayerEntered(User user) {
-        if (_loaded) // Chests stay the same until the world gets deleted
+        if (_loaded || !IsOwner(user.GameInfo.Account)) // Chests stay the same until the world gets deleted
             return;
 
         _loaded = true;

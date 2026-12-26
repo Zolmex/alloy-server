@@ -55,6 +55,7 @@ public static class DbClient {
         Bans.EnsureIndex(x => x.TargetAccId);
         Bans.EnsureIndex(x => x.ModeratorAccId);
         Bans.EnsureIndex(x => x.Reason);
+        Bans.EnsureIndex(x => x.IpAddress);
     }
 
     public static async Task FlushAsync<T>(T model) where T : class {
@@ -265,40 +266,31 @@ public static class DbClient {
         return (chr, status);
     }
     
-    public static async Task<bool> DeleteCharacterAsync(int accId, int charId) {
-        var success = true;
+    public static async Task<DeleteCharStatus> DeleteCharacterAsync(Account acc, int charId) {
+        var chr = acc.Characters.FirstOrDefault(c => c.CharId == charId);
+        if (chr == null)
+            return DeleteCharStatus.NotFound;
 
-        var acc = Accounts.FindById(accId);
-        if (acc == null || charId < 0 || charId >= acc.NextCharId) {
-            success = false;
-        }
-        else {
-            var chr = acc.Characters.FirstOrDefault(c => c.CharId == charId);
-            if (chr == null) {
-                success = false;
-            }
-            else {
-                // Perform a "soft" delete, doesn't actually delete from database, instead we mark it as deleted
-                chr.IsDeleted = true;
-                success = await SaveAccountAndWaitAsync(acc); // Characters are stored inside of their account
-            }
-        }
-
-        return success;
+        // Perform a "soft" delete, doesn't actually delete from database, instead we mark it as deleted
+        chr.IsDeleted = true;
+        return await SaveAccountAndWaitAsync(acc) // Characters are stored inside of their account
+            ? DeleteCharStatus.Success
+            : DeleteCharStatus.InternalError;
     }
-    
+
     public static Account GetAccount(string name) {
         return Accounts.FindOne(i => i.Name == name);
     }
 
     // For these, use the instance that belongs to the player if they're online. Changes would be overwritten otherwise
-    public static async Task BanAccountAsync(Account acc, int moderatorAccId, string reason, TimeSpan? duration) {
+    public static async Task BanAccountAsync(Account acc, int moderatorAccId, string reason, TimeSpan? duration, string ip = null) {
         acc.IsBanned = true;
         await SaveAccountAsync(acc);
         await FlushAsync(new BanRecord {
             TargetAccId = acc.Id,
             ModeratorAccId = moderatorAccId,
             Reason = reason,
+            IpAddress = ip,
             CreatedAt = DateTime.UtcNow,
             ExpiresAt = DateTime.UtcNow + (duration ?? TimeSpan.Zero),
             Permanent = duration == null
@@ -313,24 +305,59 @@ public static class DbClient {
 
     public static bool HasActiveBan(int accId) {
         // Dates are read in local time
-        return Bans.Find(i => i.TargetAccId == accId).ToArray()
-            .Any(i => i.Permanent || i.ExpiresAt.ToUniversalTime() > DateTime.UtcNow);
+        return Bans.Find(i => i.TargetAccId == accId).ToArray().Any(IsActive);
     }
 
-    public static async Task MuteAccountAsync(Account acc, int moderatorAccId, string reason) {
+    public static bool IsIpBanned(string ip) {
+        return ip != null && Bans.Find(i => i.IpAddress == ip).ToArray().Any(IsActive);
+    }
+
+    private static bool IsActive(BanRecord ban) {
+        return ban.Permanent || ban.ExpiresAt.ToUniversalTime() > DateTime.UtcNow;
+    }
+
+    // The one that the account was registered from
+    public static string GetRegisteredIp(Account acc) {
+        var lowerName = acc.Name.ToLower();
+        return Logins.FindOne(i => i.Name == lowerName)?.IpAddress;
+    }
+
+    // It's also the name used to log in. Returns the reason why it couldn't be changed, null if it was
+    public static string RenameAccount(Account acc, string newName) {
+        if (!IsValidUsername(newName))
+            return "Invalid name. It can only have letters, 10 at most.";
+
+        var lowerName = acc.Name.ToLower();
+        var newLowerName = newName.ToLower();
+        var login = Logins.FindOne(i => i.Name == lowerName);
+        if (login == null)
+            return "The account has no login.";
+        if (newLowerName != lowerName && Logins.Exists(i => i.Name == newLowerName))
+            return "Name already in use.";
+
+        login.Name = newLowerName;
+        acc.Name = newName;
+        Logins.Update(login); // Right away, so nobody else can take it
+        _ = SaveAccountAsync(acc);
+        return null;
+    }
+
+    public static async Task MuteAccountAsync(Account acc, int moderatorAccId, string reason, TimeSpan? duration = null) {
         acc.IsMuted = true;
+        acc.MutedUntil = duration == null ? null : DateTime.UtcNow + duration;
         await SaveAccountAsync(acc);
         await FlushAsync(new MuteRecord {
             TargetAccId = acc.Id,
             ModeratorAccId = moderatorAccId,
             Reason = reason,
             CreatedAt = DateTime.UtcNow,
-            ExpiresAt = DateTime.MaxValue
+            ExpiresAt = acc.MutedUntil ?? DateTime.MaxValue
         });
     }
 
     public static async Task UnmuteAccountAsync(Account acc) {
         acc.IsMuted = false;
+        acc.MutedUntil = null;
         await SaveAccountAsync(acc);
         Mutes.DeleteMany(i => i.TargetAccId == acc.Id);
     }

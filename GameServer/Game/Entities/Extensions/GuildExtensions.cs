@@ -175,6 +175,11 @@ public static class GuildExtensions {
         stats.Set(StatType.GuildRank, acc.GuildRank);
     }
 
+    public static List<User> GetOnlineMembers(int guildId) {
+        return RealmManager.Users.Values
+            .Where(i => i.GameInfo.State == GameState.Playing && i.GameInfo.Account.GuildId == guildId).ToList();
+    }
+
     private static void AnnounceToGuild(int guildId, string text) {
         RealmManager.BroadcastAll(user => {
             if (user.GameInfo.State == GameState.Playing && user.GameInfo.Account.GuildId == guildId)

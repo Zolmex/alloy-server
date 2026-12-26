@@ -5,6 +5,7 @@ using System.Collections.Specialized;
 using System.Threading.Tasks;
 using Common;
 using Common.Database;
+using Common.Messaging;
 using Common.Utilities;
 
 #endregion
@@ -22,7 +23,8 @@ public class PurchaseCharSlot : RequestHandler {
         if (acc == null)
             return WriteError(status.GetDescription());
         
-        var buyStatus = await DbClient.BuyCharSlotAsync(acc);
+        var buyStatus = await IpcServer.ChangeInGameAsync(server => server.BuyCharSlot(acc.Id)) ??
+                        await DbClient.BuyCharSlotAsync(DbClient.Accounts.FindById(acc.Id)); // Could have just been saved
         if (buyStatus != BuyStatus.Success)
             return WriteError(buyStatus.GetDescription());
         

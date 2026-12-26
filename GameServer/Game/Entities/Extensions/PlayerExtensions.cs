@@ -24,6 +24,8 @@ public static class PlayerExtensions {
             ref var inv = ref world.EntityInventories.Get(player.Id);
             Entity.InitPlayerStats(ref stats, acc, chr);
             Entity.InitPlayerInventory(ref inv, acc, chr);
+            if (acc.IsHidden)
+                world.EntityConditions.Get(player.Id).Apply(ConditionEffectIndex.Invincible, EntityConditions.PERMANENT);
 
             ref var progress = ref world.PlayerProgress.Get(player.Id);
             progress.XpBoostMs = chr.XpBoostMs;
@@ -40,6 +42,10 @@ public static class PlayerExtensions {
             stats.Set(StatType.GuildRank, acc.GuildRank);
             stats.Set(StatType.NumStars, GetStars(acc.Stats.ClassStats));
             stats.Set(StatType.AccRank, acc.Rank);
+            if (acc.GlowColor != 0)
+                stats.Set(StatType.Glow, acc.GlowColor);
+            if (acc.Size != 0)
+                stats.Set(StatType.Size, acc.Size);
             Entity.LoadCharacterStats(ref stats, acc, chr);
         }
 
@@ -114,7 +120,6 @@ public static class PlayerExtensions {
         }
         
         public void Speak(World world, string text) {
-            ref var stats = ref world.EntityStats.Get(player.Id);
             ref var chat = ref world.PlayerChat.Get(player.Id);
 
             if (!chat.ValidateSpeak(GameLogic.WorldTime, text))
@@ -125,22 +130,13 @@ public static class PlayerExtensions {
                 return;
             }
 
-            if (world.Users[player.Id].GameInfo.Account.IsMuted) {
-                world.Users[player.Id].SendError("You are muted.");
+            var user = world.Users[player.Id];
+            if (!user.CanChat())
                 return;
-            }
 
             world.PlayerText(text);
-            foreach (var otherUser in world.Users.Values) {
-                otherUser.SendPacket(new Text(
-                    stats.GetString(StatType.Name),
-                    player.Id,
-                    stats.GetInt(StatType.NumStars),
-                    5,
-                    null,
-                    text
-                ));
-            }
+            foreach (var otherUser in world.Users.Values)
+                otherUser.SendChat(user, null, text);
         }
     }
     

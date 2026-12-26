@@ -49,6 +49,6 @@ public class GuildHall : World {
     }
 
     public override bool CanEnter(Account acc) {
-        return acc.GuildId == GuildId;
+        return acc.GuildId == GuildId || acc.IsAdmin;
     }
 }

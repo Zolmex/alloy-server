@@ -133,6 +133,11 @@ public class World {
         this.SpawnMerchants();
     }
 
+    // Hidden players can't be seen or found by others
+    public bool IsHidden(EntityId playerId) {
+        return Users.TryGetValue(playerId, out var user) && user.GameInfo.Account is { IsHidden: true };
+    }
+
     public ref Entity EnterPlayer(ref Entity en, User user) {
         ref var ret = ref EnterWorld(ref en);
         Users = Users.Add(ret.Id, user);

@@ -74,8 +74,8 @@ public static class MerchantExtensions {
         }
 
         private string BuyVaultChest(ref MerchantData merchant) {
-            if (user.GameInfo.World is not Vault vault)
-                return "Not in Vault.";
+            if (user.GameInfo.World is not Vault vault || !vault.IsOwner(user.GameInfo.Account))
+                return "Not in your Vault.";
             if (!user.TryPay(merchant.Currency, merchant.Price))
                 return $"Not enough {merchant.Currency}.";
 

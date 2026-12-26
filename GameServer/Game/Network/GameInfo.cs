@@ -38,6 +38,8 @@ public class GameInfo {
     public EntityId PlayerId;
     public ClientOptions Options = new();
     public int GuildInviteId; // Guild that last invited the player
+    public int PartyInviteId; // Same, for parties
+    public bool ShowTickTime;
     
     public ref Entity Player => ref World.Entities.Get(PlayerId);
     public GameInfoDto Data => new GameInfoDto(Account.Id, World.Id, World.DisplayName, World.EntityStats.Get(PlayerId).Pos);
@@ -95,6 +97,8 @@ public class GameInfo {
         Char = null;
         Options = new ClientOptions();
         GuildInviteId = 0;
+        PartyInviteId = 0;
+        ShowTickTime = false;
         PlayerId = EntityId.Null;
     }
 }

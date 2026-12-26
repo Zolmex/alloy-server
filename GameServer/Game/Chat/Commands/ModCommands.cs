@@ -135,16 +135,27 @@ public class KickCommand : Command {
 public class MuteCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
         if (string.IsNullOrEmpty(args)) {
-            user.SendError("Usage: /mute {player}");
+            user.SendError("Usage: /mute {player} {duration in minutes, permanent if missing}");
             return;
         }
 
-        var acc = ModerationUtils.FindTarget(user, args);
+        var words = args.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var minutes = 0;
+        if (words.Length is 0 or > 2 || words.Length == 2 && (!int.TryParse(words[1], out minutes) || minutes <= 0)) {
+            user.SendError("Usage: /mute {player} {duration in minutes, permanent if missing}");
+            return;
+        }
+
+        var name = words[0];
+        var acc = ModerationUtils.FindTarget(user, name);
         if (acc == null)
             return;
 
-        await DbClient.MuteAccountAsync(acc, user.GameInfo.Account.Id, null);
-        user.SendInfo($"Player {args} successfully muted.");
+        var duration = minutes == 0 ? "" : $" for {minutes} minutes";
+        RealmManager.FindUser(acc.Id)?.SendInfo($"You have been muted{duration}.");
+        await DbClient.MuteAccountAsync(acc, user.GameInfo.Account.Id, null,
+            minutes == 0 ? null : TimeSpan.FromMinutes(minutes));
+        user.SendInfo($"Player {name} successfully muted{duration}.");
     }
 }
 
@@ -160,6 +171,7 @@ public class UnmuteCommand : Command {
         if (acc == null)
             return;
 
+        RealmManager.FindUser(acc.Id)?.SendInfo("You are no longer muted.");
         await DbClient.UnmuteAccountAsync(acc);
         user.SendInfo($"Player {args} successfully unmuted.");
     }
@@ -181,7 +193,7 @@ public class SummonCommand : Command {
     }
 }
 
-[Command("announce", CommandPermissionLevel.Moderator)]
+[Command("announce", CommandPermissionLevel.Moderator, "sannounce")]
 public class AnnounceCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
         ChatManager.Announce(args);

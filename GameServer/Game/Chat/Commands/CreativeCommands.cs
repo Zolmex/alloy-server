@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Common;
 using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
@@ -6,6 +7,7 @@ using Common.Utilities.Collections;
 using GameServer.Game.Entities;
 using GameServer.Game.Entities.Components;
 using GameServer.Game.Entities.Extensions;
+using GameServer.Game.Entities.Systems;
 using GameServer.Game.Network;
 using GameServer.Game.Network.Messaging.Outgoing;
 using GameServer.Game.Worlds.Logic;
@@ -29,18 +31,18 @@ public class SpawnCommand : Command {
             return;
         }
 
+        if (args.TrimStart().StartsWith('{')) {
+            SpawnFromJson(user, args);
+            return;
+        }
+
         var words = args.Split(' ');
         var hasCount = int.TryParse(words[0], out var count);
         count = hasCount ? Math.Clamp(count, 1, MAX_COUNT) : 1;
 
-        var desc = XmlLibrary.Id2Object(string.Join(' ', hasCount ? words.Skip(1) : words), false);
+        var desc = FindObject(string.Join(' ', hasCount ? words.Skip(1) : words));
         if (desc == null) {
-            user.SendError("null object desc");
-            return;
-        }
-
-        if (desc.Player) {
-            user.SendError("Can't spawn this entity");
+            user.SendError("Unknown entity");
             return;
         }
 
@@ -57,14 +59,91 @@ public class SpawnCommand : Command {
             }
         });
     }
+
+    // When there's no exact match, the strongest one that has the text in its name
+    private static ObjectDesc FindObject(string name) {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+
+        var desc = XmlLibrary.Id2Object(name, false);
+        if (desc == null)
+            desc = XmlLibrary.ObjectDescs.Values
+                .Where(i => !i.Player && i.ObjectId.Contains(name, StringComparison.OrdinalIgnoreCase))
+                .MaxBy(i => i.MaxHP);
+        return desc is { Player: false } ? desc : null;
+    }
+
+    // {"notif": "text", "spawns": [{"name": "Pirate", "count": 2, "hp": 500, "size": 150, "x": [10, 12], "y": [10, 10]}]}
+    private record SpawnList(string Notif, SpawnEntry[] Spawns);
+
+    private record SpawnEntry(string Name, int? Hp, int? Size, int? Count, int[] X, int[] Y);
+
+    private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
+
+    private static void SpawnFromJson(User user, string json) {
+        SpawnList list;
+        try {
+            list = JsonSerializer.Deserialize<SpawnList>(json, _jsonOptions);
+        }
+        catch (JsonException) {
+            user.SendError("JSON not formatted correctly");
+            return;
+        }
+
+        var world = user.GameInfo.World;
+        var pos = world.EntityStats.Get(user.GameInfo.PlayerId).Pos;
+        foreach (var spawn in list.Spawns ?? []) {
+            var desc = FindObject(spawn?.Name);
+            if (desc == null) {
+                user.SendError($"Unknown entity: {spawn?.Name}");
+                return;
+            }
+
+            var count = Math.Clamp(spawn.Count ?? 1, 1, MAX_COUNT);
+            for (var i = 0; i < count; i++) {
+                var x = i < spawn.X?.Length ? spawn.X[i] : pos.X;
+                var y = i < spawn.Y?.Length ? spawn.Y[i] : pos.Y;
+                if (!world.Map.Contains((int)x, (int)y))
+                    continue;
+
+                var entity = new Entity(desc.ObjectType);
+                ref var en = ref world.EnterWorld(ref entity);
+                en.Move(world, x, y);
+                ref var stats = ref world.EntityStats.Get(en.Id);
+                stats.Flags.Set((int)EntityFlags.Spawned);
+                if (spawn.Hp > 0) {
+                    stats.Set(StatType.MaxHP, spawn.Hp.Value);
+                    stats.Set(StatType.HP, spawn.Hp.Value);
+                }
+
+                if (spawn.Size is >= 25 and <= 500)
+                    stats.Set(StatType.Size, spawn.Size.Value);
+            }
+        }
+
+        if (list.Notif != null)
+            foreach (var other in world.Map.GetUsersWithin(pos, PlayerSightManager.SIGHT_RADIUS_SQR))
+                other.SendPacket(new Notification(user.GameInfo.PlayerId, list.Notif, 0xFF0000));
+    }
 }
 
-[Command("clearspawn", CommandPermissionLevel.Creative)]
+[Command("clearspawn", CommandPermissionLevel.Creative, "cs")]
 public class ClearspawnCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
         var world = user.GameInfo.World;
         var pos = world.EntityStats.Get(user.GameInfo.PlayerId).Pos;
         var count = 0;
+        if (string.IsNullOrWhiteSpace(args)) { // Everything in the world
+            foreach (ref var stats in world.EntityStats)
+                if (stats.Flags.IsSet((int)EntityFlags.Spawned)) {
+                    world.LeaveWorld(stats.Id);
+                    count++;
+                }
+
+            user.SendInfo($"Cleared {count} spawned entities");
+            return;
+        }
+
         foreach (var id in world.Map.GetEntitiesByName(pos, args, 32f * 32f)) {
             if (!world.EntityStats.Get(id).Flags.IsSet((int)EntityFlags.Spawned))
                 continue;
@@ -182,10 +261,25 @@ public class SetStatCommand : Command {
     }
 }
 
+[Command("max", CommandPermissionLevel.Creative)]
+public class MaxCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        var info = user.GameInfo;
+        ref var stats = ref info.World.EntityStats.Get(info.PlayerId);
+        foreach (var (stat, desc) in XmlLibrary.PlayerDescs[info.Char.ObjectType].Stats)
+            stats.Set(stat, desc.MaxValue + stats.GetBonus(stat));
+
+        user.BoostToLevel(20);
+        stats.Set(StatType.HP, stats.GetInt(StatType.MaxHP));
+        stats.Set(StatType.MP, stats.GetInt(StatType.MaxMP));
+        user.SendInfo("Your stats have been maxed.");
+    }
+}
+
 [Command("drop", CommandPermissionLevel.Creative)]
 public class DropCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
-        var item = XmlLibrary.Id2Item(args);
+        var item = GiveCommand.FindItem(args);
         if (item == null) {
             user.SendError($"Item {args} does not exist.");
             return;
@@ -201,7 +295,7 @@ public class DropCommand : Command {
 [Command("give", CommandPermissionLevel.Creative)]
 public class GiveCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
-        var item = XmlLibrary.Id2Item(args);
+        var item = FindItem(args);
         if (item == null) {
             user.SendError($"Item {args} does not exist.");
             return;
@@ -215,6 +309,12 @@ public class GiveCommand : Command {
         }
 
         inv.SetItem(slot, new Item(item.Root));
+    }
+
+    // By id or by the name shown in the game
+    public static Item FindItem(string name) {
+        return XmlLibrary.Id2Item(name) ??
+               XmlLibrary.ItemDescs.Values.FirstOrDefault(i => i.DisplayName.EqualsIgnoreCase(name));
     }
 }
 

@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using Common.Game;
 using Common.Utilities;
+using GameServer.Game.Entities.Extensions;
+using GameServer.Game.Network;
 using GameServer.Utilities;
 
 namespace GameServer.Game;
@@ -87,5 +89,9 @@ public class GameLogic {
         foreach (var world in RealmManager.GetWorldList())
             world.Tick(ref time);
         TickProfiler.End(ProfiledSystem.AllWorlds, start);
+
+        foreach (var user in RealmManager.GetUserList())
+            if (user.GameInfo is { ShowTickTime: true, State: GameState.Playing })
+                user.SendInfo($"{time.ElapsedMsDelta} ms since the last tick");
     }
 }

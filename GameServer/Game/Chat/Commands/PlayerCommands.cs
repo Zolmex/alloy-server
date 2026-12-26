@@ -17,8 +17,8 @@ public class OnlineCommand : Command
 {
     public override async Task ExecuteAsync(User user, string args)
     {
-        var totalCount = RealmManager.Users.Count;
-        var localCount = user.GameInfo.World.Users.Count;
+        var totalCount = RealmManager.Users.Values.Count(i => i.GameInfo is { State: GameState.Playing, Account.IsHidden: false });
+        var localCount = user.GameInfo.World.Users.Values.Count(i => !i.GameInfo.Account.IsHidden);
         user.SendInfo($"There are {totalCount} players online. {localCount} of them are in this world.");
     }
 }
@@ -37,14 +37,14 @@ public class GetQuestCommand : Command {
     }
 }
 
-[Command("accId", CommandPermissionLevel.Player)]
+[Command("accId", CommandPermissionLevel.Player, "checkid")]
 public class AccIdCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
         user.SendInfo($"Account id: {user.GameInfo.Account.Id}");
     }
 }
 
-[Command("pos", CommandPermissionLevel.Player)]
+[Command("pos", CommandPermissionLevel.Player, "position")]
 public class PosCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
         var pos = user.GameInfo.World.EntityStats.Get(user.GameInfo.PlayerId).Pos;

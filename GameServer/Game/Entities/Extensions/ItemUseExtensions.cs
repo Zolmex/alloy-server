@@ -1,4 +1,5 @@
 using Common;
+using Common.Database;
 using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
 using Common.Structs;
@@ -182,6 +183,7 @@ public static class ItemUseExtensions {
                 case ActivateEffectIndex.UnlockSkin:
                     if (!info.Account.OwnedSkins.Contains(ae.SkinType))
                         info.Account.OwnedSkins.Add(ae.SkinType);
+                    _ = DbClient.SaveAccountAsync(info.Account); // The client asks the AccountServer for them
                     user.SendInfo("Skin unlocked.");
                     break;
                 case ActivateEffectIndex.Backpack:

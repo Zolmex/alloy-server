@@ -5,6 +5,7 @@ using System.Collections.Specialized;
 using System.Threading.Tasks;
 using Common;
 using Common.Database;
+using Common.Messaging;
 using Common.Utilities;
 
 #endregion
@@ -25,7 +26,8 @@ public class PurchaseSkin : RequestHandler {
         if (!ushort.TryParse(query["skinType"], out var skinType))
             return WriteError(BuyStatus.InvalidSkin.GetDescription());
 
-        var buyStatus = await DbClient.BuySkinAsync(acc, skinType);
+        var buyStatus = await IpcServer.ChangeInGameAsync(server => server.BuySkin(acc.Id, skinType)) ??
+                        await DbClient.BuySkinAsync(DbClient.Accounts.FindById(acc.Id), skinType); // Could have just been saved
         if (buyStatus != BuyStatus.Success)
             return WriteError(buyStatus.GetDescription());
 

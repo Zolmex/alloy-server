@@ -218,7 +218,7 @@ public class WorldMap {
 
     // Players that can't be seen are ignored by anything that looks for a target
     private bool IsTargetable(EntityId playerId) {
-        return !_world.EntityConditions.Get(playerId).Has(ConditionEffectIndex.Invisible);
+        return !_world.EntityConditions.Get(playerId).Has(ConditionEffectIndex.Invisible) && !_world.IsHidden(playerId);
     }
 
     public EntityId GetNearestTarget(WorldPosData pos, float radiusSqr) => GetTarget(pos, radiusSqr, TargetOrder.Nearest);

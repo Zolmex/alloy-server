@@ -23,12 +23,12 @@ public class Nexus : World {
             AddRealmPortal();
     }
 
-    // Opens a new realm
-    public void AddRealmPortal() {
+    // Opens a new realm. Returns false when there's no space for its portal
+    public bool AddRealmPortal() {
         var freeTiles = _realmPortalTiles.Where(t => _realmPortals.Values.All(p => p.Tile != t)).ToArray();
         if (freeTiles.Length == 0) {
             _log.Error($"All realm portal regions have been occupied ({_realmPortalTiles.Count}).");
-            return;
+            return false;
         }
 
         var realm = new Realm();
@@ -43,6 +43,7 @@ public class Nexus : World {
         ref var portalData = ref PortalDatas.Get(portal.Id);
         portalData.LinkTo(realm);
         portalData.DisplayPlayerCount = true;
+        return true;
     }
 
     public void RemoveRealmPortal(Realm realm) {

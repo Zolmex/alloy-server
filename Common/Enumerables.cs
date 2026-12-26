@@ -29,6 +29,13 @@ public enum BuyStatus {
     [Description("Internal server error.")] InternalError
 }
 
+public enum DeleteCharStatus {
+    [Description("Success.")] Success,
+    [Description("Character not found.")] NotFound,
+    [Description("This character is being played.")] InUse,
+    [Description("Internal server error.")] InternalError
+}
+
 public enum CharResult {
     [Description("Success")] Success,
 
@@ -161,7 +168,7 @@ public enum StatType {
     InventoryData19 = 82,
     Unused30 = 83,
     Unused31 = 84,
-    Unused32 = 85,
+    PortalUsable = 85,
     Unused = 86,
     Unused3 = 87,
     Unused2 = 88,
@@ -205,8 +212,7 @@ public enum StatType {
     Effects = 126,
     Glow = 127,
     AltTextureIndex = 128,
-    PortalUsable = 129,
-    Skin = 130,
+    Skin = 129,
 
     StatTypeCount, // Don't remove this
     None = int.MaxValue

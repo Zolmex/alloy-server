@@ -3,7 +3,9 @@
 using System;
 using System.Collections.Specialized;
 using System.Threading.Tasks;
+using Common;
 using Common.Database;
+using Common.Messaging;
 using Common.Utilities;
 
 #endregion
@@ -24,9 +26,11 @@ public class Delete : RequestHandler {
         if (!int.TryParse(query["charId"], out var charId))
             return WriteError("A character Id is required to delete the character");
         
-        if (await DbClient.DeleteCharacterAsync(acc.Id, charId))
-            return WriteSuccess();
+        var deleteStatus = await IpcServer.ChangeInGameAsync(server => server.DeleteCharacter(acc.Id, charId)) ??
+                           await DbClient.DeleteCharacterAsync(DbClient.Accounts.FindById(acc.Id), charId); // Could have just been saved
+        if (deleteStatus != DeleteCharStatus.Success)
+            return WriteError(deleteStatus.GetDescription());
 
-        return WriteError("Internal server error.");
+        return WriteSuccess();
     }
 }

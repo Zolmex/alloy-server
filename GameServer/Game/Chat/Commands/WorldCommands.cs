@@ -40,7 +40,7 @@ public class ReloadVaultCommand : Command {
     }
 }
 
-[Command("glands", CommandPermissionLevel.Player)]
+[Command("glands", CommandPermissionLevel.Player, "godlands")]
 public class GodlandsCommand : Command {
     private static readonly WorldPosData[] _positions = [new(1512, 1048), new(983, 985), new(808, 992)]; // One per map
 
@@ -120,6 +120,7 @@ public class SetpieceCommand : Command {
         var mapIndex = 0;
         if (words[0].Length == 0 || (words.Length > 1 && !int.TryParse(words[1], out mapIndex))) {
             user.SendHelp("Usage: /setpiece (setpiece name) (map index, default 0)");
+            user.SendInfo($"Setpieces: {string.Join(", ", WorldLibrary.MapDatas.Keys.Order())}");
             return;
         }
 
@@ -134,7 +135,7 @@ public class SetpieceCommand : Command {
     }
 }
 
-[Command("closerealm", CommandPermissionLevel.Moderator)]
+[Command("closerealm", CommandPermissionLevel.Moderator, "cr")]
 public class CloseRealmCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
         if (user.GameInfo.World is not Realm realm) {

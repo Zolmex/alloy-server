@@ -80,7 +80,8 @@ public record Hello : IIncomingPacket {
 
                 start = Stopwatch.GetTimestamp();
                 (acc, status) = DbClient.VerifyAccount(Username, Password, Program.Guid);
-                banned = acc is { IsBanned: true } && DbClient.HasActiveBan(acc.Id);
+                banned = acc is { IsBanned: true } && DbClient.HasActiveBan(acc.Id) ||
+                         acc is { IsAdmin: false } && DbClient.IsIpBanned(user.Network.IP);
             });
         }
         catch (Exception ex) {

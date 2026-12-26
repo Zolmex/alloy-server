@@ -13,6 +13,12 @@ public partial interface IGameServerRpc {
     Task<bool> GlobalAnnouncement(string from, string message);
     Task<ServerInfo> GetGameServer();
     Task<GameInfoDto?> GetUserInfo(string name, int accountId);
+    Task WaitForSave(int accountId);
+
+    // These return null if the account isn't in use there
+    Task<BuyStatus?> BuySkin(int accountId, int skinType);
+    Task<BuyStatus?> BuyCharSlot(int accountId);
+    Task<DeleteCharStatus?> DeleteCharacter(int accountId, int charId);
 }
 
 [JsonRpcContract]
