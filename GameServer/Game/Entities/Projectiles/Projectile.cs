@@ -109,7 +109,9 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
         if (Hit.Add(enId, true) == -1)
             return;
 
-        _world.HitEntity(enId, OwnerId, OwnerAccId, Damage, Effects, armorPiercing: ArmorPiercing);
+        // Clients show the damage of their own hits on enemies, but not the damage they take
+        var showText = _world.Users.ContainsKey(enId);
+        _world.HitEntity(enId, OwnerId, OwnerAccId, Damage, Effects, showText, ArmorPiercing);
     }
 
     public void Dispose() {
