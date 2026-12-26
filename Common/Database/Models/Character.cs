@@ -8,6 +8,7 @@ public class Character {
     public ushort ObjectType { get; set; }
     public int Level { get; set; }
     public int CurrentFame { get; set; }
+    public int TotalFame { get; set; } // Final fame, set on death
     public int XpPoints { get; set; }
     public ushort SkinType { get; set; }
     public int TextureOne { get; set; }
@@ -22,6 +23,7 @@ public class Character {
     public int LootDropBoostMs { get; set; }
     public int LootTierBoostMs { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? DeathTime { get; set; }
     public int[] ItemTypes { get; set; }
     public byte[] ItemDatas { get; set; }
     public CharacterStats Stats { get; set; }

@@ -1,4 +1,6 @@
 using Common;
+using Common.Database;
+using Common.Database.Models;
 using Common.Utilities.Collections;
 using GameServer.Game.Chat;
 using GameServer.Game.Network;
@@ -24,8 +26,27 @@ public static class DeathExtensions {
             var pos = stats.Pos;
             var level = stats.GetInt(StatType.Level);
 
+            var deathTime = DateTime.UtcNow;
+            var bonuses = user.GetFameBonuses(out var firstBorn);
+            var totalFame = stats.GetInt(StatType.CharFame) + bonuses.Sum(b => b.Fame);
+
+            user.GiveDeathFame(totalFame);
             chr.IsDead = true;
+            chr.TotalFame = totalFame;
+            chr.DeathTime = deathTime;
             info.Unload(); // Saves the character and leaves the world
+
+            DbClient.SaveDeathRecord(new DeathRecord { // Before the client finds out, it requests this right away
+                AccId = acc.Id,
+                CharId = chr.CharId,
+                ObjectType = chr.ObjectType,
+                Level = level,
+                Killer = killer,
+                TotalFame = totalFame,
+                DeathTime = deathTime,
+                FirstBorn = firstBorn,
+                Bonuses = bonuses
+            });
 
             var entity = new Entity(GRAVESTONE);
             ref var grave = ref world.EnterWorld(ref entity);

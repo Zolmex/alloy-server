@@ -4,10 +4,13 @@ using System.Xml.Linq;
 using Common.Database;
 using Common.Database.Models;
 using Common.Resources.Config;
+using Common.Resources.Xml;
 
 namespace Common.Utilities;
 
 public static class ModelUtils {
+    private const int MaxDeathNews = 10;
+
     extension(Account acc) {
         public XElement ToXml() {
             return new XElement("Account",
@@ -33,6 +36,7 @@ public static class ModelUtils {
                 acc.ToXml(),
                 acc.Characters.Where(c => !c.IsDead && !c.IsDeleted).Select(c => c.ToXml(acc)),
                 NewsConfig.Config.Models.Select(n => n.ToXml()),
+                DbClient.GetDeathsForAccount(acc.Id, MaxDeathNews).Select(d => d.ToNewsXml()), // Shown in the graveyard
                 new XElement("Servers",
                     new XElement("Server",
                         new XElement("Name", GameServerConfig.Config.ServerName),
@@ -89,6 +93,83 @@ public static class ModelUtils {
                 new("Texture", chr.SkinType)
             };
             return new XElement("Char", new XAttribute("id", chr.CharId), elements);
+        }
+    }
+
+    extension(DeathRecord death) {
+        // For the death screen
+        public XElement ToFameXml(Account acc, Character chr) {
+            var charXml = chr.ToXml(acc);
+            charXml.Add(new XElement("Account", new XElement("Name", acc.Name)));
+
+            // Old characters may not have all of them
+            var combat = chr.CombatStats ?? new CombatStats();
+            var exploration = chr.ExplorationStats ?? new ExplorationStats();
+            var kills = chr.KillStats ?? new KillStats();
+            var dungeons = chr.DungeonStats ?? new DungeonStats();
+            return new XElement("Fame",
+                charXml,
+                new XElement("KilledBy", death.Killer),
+                new XElement("KilledOn", death.GetUnixTime()),
+                new XElement("BaseFame", chr.CurrentFame),
+                new XElement("TotalFame", death.TotalFame),
+                new XElement("MinutesActive", exploration.MinutesActive),
+                new XElement("Shots", combat.Shots),
+                new XElement("ShotsThatDamage", combat.ShotsHit),
+                new XElement("AbilitiesUsed", combat.AbilitiesUsed),
+                new XElement("TilesUncovered", exploration.TilesUncovered),
+                new XElement("MonsterKills", kills.MonsterKills),
+                new XElement("GodKills", kills.GodKills),
+                new XElement("OryxKills", kills.OryxKills),
+                new XElement("CubeKills", kills.CubeKills),
+                new XElement("CyanBags", kills.CyanBags),
+                new XElement("BlueBags", kills.BlueBags),
+                new XElement("WhiteBags", kills.WhiteBags),
+                new XElement("DamageTaken", combat.DamageTaken),
+                new XElement("DamageDealt", combat.DamageDealt),
+                new XElement("Teleports", exploration.Teleports),
+                new XElement("PotionsDrank", combat.PotionsDrank),
+                new XElement("QuestsCompleted", exploration.QuestsCompleted),
+                new XElement("DungeonsCompleted", dungeons.Completions.Values.Sum()),
+                new XElement("Escapes", exploration.Escapes),
+                new XElement("NearDeathEscapes", exploration.NearDeathEscapes),
+                new XElement("LevelUpAssists", combat.LevelUpAssists),
+                death.Bonuses.Select(b => new XElement("Bonus",
+                    new XAttribute("id", b.Name),
+                    new XAttribute("desc", b.Description),
+                    b.Fame))
+            );
+        }
+
+        public XElement ToLegendXml(Account acc, Character chr) {
+            return new XElement("FameListElem",
+                new XAttribute("accountId", death.AccId),
+                new XAttribute("charId", death.CharId),
+                new XElement("Name", acc.Name),
+                new XElement("TotalFame", death.TotalFame),
+                new XElement("ObjectType", death.ObjectType),
+                new XElement("Level", death.Level),
+                new XElement("Texture", chr.SkinType),
+                new XElement("Tex1", chr.TextureOne),
+                new XElement("Tex2", chr.TextureTwo),
+                new XElement("Equipment", chr.ItemTypes.ToCommaSepString(",")),
+                new XElement("ItemDatas", chr.ItemDatas.ToCommaSepString(","))
+            );
+        }
+
+        public XElement ToNewsXml() {
+            var className = XmlLibrary.PlayerDescs.TryGetValue(death.ObjectType, out var desc) ? desc.DisplayName : "character";
+            return new NewsItemModel {
+                Icon = "fame",
+                Title = $"Your {className} died at level {death.Level}",
+                TagLine = $"You earned {death.TotalFame} glorious Fame",
+                Link = $"fame:{death.CharId}",
+                Date = death.GetUnixTime()
+            }.ToXml();
+        }
+
+        private int GetUnixTime() {
+            return death.DeathTime.ToUniversalTime().ToUnixTimestamp(); // Dates are read in local time
         }
     }
 

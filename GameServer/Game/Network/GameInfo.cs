@@ -59,7 +59,13 @@ public class GameInfo {
     public void Load(Character chr, World world) {
         State = GameState.Playing;
         Char = chr;
-        
+
+        // Old characters may not have all of them
+        chr.CombatStats ??= new CombatStats();
+        chr.ExplorationStats ??= new ExplorationStats();
+        chr.KillStats ??= new KillStats();
+        chr.DungeonStats ??= new DungeonStats();
+
         var plr = new Entity(chr.ObjectType);
         ref var newPlr = ref world.EnterPlayer(ref plr, User);
         newPlr.InitPlayer(User, world, Account, Char);

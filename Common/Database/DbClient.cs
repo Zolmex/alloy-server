@@ -14,17 +14,20 @@ namespace Common.Database;
 
 public static class DbClient {
     private const int MaxAccountsPerIp = 3000;
+    private const int MaxLegends = 20;
     
     public static ILiteCollection<Account> Accounts;
     public static ILiteCollection<Login> Logins;
     public static ILiteCollection<Guild> Guilds;
     public static ILiteCollection<MuteRecord> Mutes;
     public static ILiteCollection<BanRecord> Bans;
+    public static ILiteCollection<DeathRecord> DeathRecords;
     
     public static LiteDatabase DbCon;
 
     // The last save of each account. Returns when it finished
     private static readonly ConcurrentDictionary<int, Task<long>> _lastSaves = new();
+    private static readonly ConcurrentDictionary<int, Task> _lastDeathSaves = new();
     
     public static void Load(string dbFilePath) {
         var connectionString = new ConnectionString() {
@@ -38,12 +41,14 @@ public static class DbClient {
         Guilds = DbCon.GetCollection<Guild>();
         Mutes = DbCon.GetCollection<MuteRecord>();
         Bans = DbCon.GetCollection<BanRecord>();
+        DeathRecords = DbCon.GetCollection<DeathRecord>();
 
         DbWriter<Account>.Init();
         DbWriter<Login>.Init();
         DbWriter<Guild>.Init();
         DbWriter<MuteRecord>.Init();
         DbWriter<BanRecord>.Init();
+        DbWriter<DeathRecord>.Init();
         
         Accounts.EnsureIndex(x => x.Name, true);
         Accounts.EnsureIndex(x => x.GuildId);
@@ -56,6 +61,9 @@ public static class DbClient {
         Bans.EnsureIndex(x => x.ModeratorAccId);
         Bans.EnsureIndex(x => x.Reason);
         Bans.EnsureIndex(x => x.IpAddress);
+        DeathRecords.EnsureIndex(x => x.AccId);
+        DeathRecords.EnsureIndex(x => x.DeathTime);
+        DeathRecords.EnsureIndex(x => x.TotalFame);
     }
 
     public static async Task FlushAsync<T>(T model) where T : class {
@@ -89,8 +97,11 @@ public static class DbClient {
         return _lastSaves.TryGetValue(accId, out var save) && (!save.IsCompletedSuccessfully || save.Result >= timestamp);
     }
 
-    public static Task WaitForSaveAsync(int accId) {
-        return _lastSaves.TryGetValue(accId, out var save) ? save : Task.CompletedTask;
+    public static async Task WaitForSaveAsync(int accId) {
+        if (_lastSaves.TryGetValue(accId, out var save))
+            await save;
+        if (_lastDeathSaves.TryGetValue(accId, out var deathSave))
+            await deathSave;
     }
 
     private static Account CopyToSave(Account acc) {
@@ -113,6 +124,7 @@ public static class DbClient {
         await DbWriter<Guild>.StopAsync();
         await DbWriter<MuteRecord>.StopAsync();
         await DbWriter<BanRecord>.StopAsync();
+        await DbWriter<DeathRecord>.StopAsync();
         DbCon.Dispose();
     }
     
@@ -280,6 +292,45 @@ public static class DbClient {
 
     public static Account GetAccount(string name) {
         return Accounts.FindOne(i => i.Name == name);
+    }
+
+    // Clients request it as soon as they die, WaitForSaveAsync also waits for this
+    public static void SaveDeathRecord(DeathRecord death) {
+        _lastDeathSaves[death.AccId] = DbWriter<DeathRecord>.WriteAndWaitAsync(death);
+    }
+
+    public static DeathRecord GetDeathRecord(int accId, int charId) {
+        return DeathRecords.FindOne(i => i.AccId == accId && i.CharId == charId);
+    }
+
+    // Most recent first
+    public static DeathRecord[] GetDeathsForAccount(int accId, int limit) {
+        return DeathRecords.Query()
+            .Where(i => i.AccId == accId)
+            .OrderByDescending(i => i.DeathTime)
+            .Limit(limit)
+            .ToArray();
+    }
+
+    // The deaths with the most fame. Null if the timespan isn't valid
+    public static DeathRecord[] GetLegends(string timespan) {
+        var deaths = DeathRecords.Query();
+        switch (timespan) {
+            case "week":
+                var lastWeek = DateTime.UtcNow.AddDays(-7);
+                deaths = deaths.Where(i => i.DeathTime >= lastWeek);
+                break;
+            case "month":
+                var lastMonth = DateTime.UtcNow.AddDays(-30);
+                deaths = deaths.Where(i => i.DeathTime >= lastMonth);
+                break;
+            case "all":
+                break;
+            default:
+                return null;
+        }
+
+        return deaths.OrderByDescending(i => i.TotalFame).Limit(MaxLegends).ToArray();
     }
 
     // For these, use the instance that belongs to the player if they're online. Changes would be overwritten otherwise

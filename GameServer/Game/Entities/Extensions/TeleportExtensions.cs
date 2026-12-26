@@ -24,6 +24,7 @@ public static class TeleportExtensions {
                     return false;
 
                 progress.NextTeleport = GameLogic.WorldTime.TotalElapsedMs + TELEPORT_COOLDOWN_MS;
+                user.GameInfo.Char.ExplorationStats.Teleports++;
             }
 
             // Movement sent before the client moves to the new position is ignored until GotoAck

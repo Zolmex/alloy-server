@@ -2,6 +2,8 @@
 using Common.Utilities.Collections;
 using GameServer.Game.Entities.Components;
 using GameServer.Game.Entities.Extensions;
+using GameServer.Game.Worlds;
+using GameServer.Game.Worlds.Logic;
 
 namespace GameServer.Game.Network.Messaging.Incoming;
 
@@ -27,8 +29,22 @@ public record UsePortal : IIncomingPacket {
             user.SendError("This portal is disabled.");
         else if (PortalData.IsFull(world))
             user.SendError("This world is full.");
-        else
+        else {
+            if (world is Realm)
+                CountDungeon(user);
             user.ReconnectTo(world);
+        }
+    }
+
+    // Dungeons are completed by going back to the realm, unless it's through one of the portals at their entrance
+    private void CountDungeon(User user) {
+        var world = user.GameInfo.World;
+        if (world is Nexus or Vault or GuildHall or Realm or TestWorld ||
+            world.Entities.Get(ObjectId).Desc.ObjectId.Contains("Cowardice"))
+            return;
+
+        var completions = user.GameInfo.Char.DungeonStats.Completions;
+        completions[world.Config.Name] = completions.GetValueOrDefault(world.Config.Name) + 1;
     }
 
     public void Read(ref SpanReader rdr) {

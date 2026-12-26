@@ -1,5 +1,6 @@
 ﻿namespace GameServer.Game.Network;
 
+// The client has the same one with the same seed, so both get the same numbers as long as they ask for them equally often
 public class ClientRandom {
     private uint _seed;
 
@@ -11,8 +12,9 @@ public class ClientRandom {
         return Gen();
     }
 
-    public uint NextIntRange(uint min, uint max) {
-        return min == max ? min : min + Gen() % (max - min);
+    // Both limits are included
+    public static int ToRange(uint value, int min, int max) {
+        return min + (int)(value % (uint)(Math.Max(min, max) - min + 1));
     }
 
     private uint Gen() {

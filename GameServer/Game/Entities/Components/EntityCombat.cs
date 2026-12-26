@@ -27,6 +27,7 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
     public bool Changed { get; set; } // Damaged, or its HP changed
 
     public int TotalDamageReceived;
+    public EntityId LastHitterId; // Only players
     public bool Killed; // False when the entity was removed in any other way, those don't give out any rewards
     public readonly PooledList<DamageRecord> DamageRecords; // One for each attacker, there are never many
     
@@ -39,7 +40,10 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
     }
 
     public int GetProjectileDamage(int minDamage, int maxDamage) {
-        var dmg = Random.Shared.Next(minDamage, Math.Max(minDamage, maxDamage) + 1);
+        return ApplyAttack(Random.Shared.Next(minDamage, Math.Max(minDamage, maxDamage) + 1));
+    }
+
+    public int ApplyAttack(int dmg) {
         if (!_world.Users.ContainsKey(Id)) // Only players scale with their stats
             return dmg;
 
@@ -84,6 +88,13 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
         TotalDamageReceived += damage;
         _world.EntityCombat.MarkChanged(Id);
         AddRecord(fromId, damage, fromAccId);
+
+        if (_world.Entities.Get(Id).Type != EntityType.Enemy || !_world.Users.TryGetValue(fromId, out var user))
+            return;
+
+        LastHitterId = fromId;
+        if (user.GameInfo.Char is { } chr)
+            chr.CombatStats.ShotsHit++;
     }
 
     // Counts for loot and XP, without taking any HP
@@ -141,7 +152,7 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
 
         Killed = true;
         if (en.Type != EntityType.StaticObject) { // Walls don't count as kills
-            _world.GiveKillXp(Id);
+            _world.RewardKill(Id);
             _world.OnEnemyKilled(Id);
         }
 

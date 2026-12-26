@@ -18,6 +18,7 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     private const float HP_PER_VITALITY = 0.36f;
     private const float MP_PER_WISDOM = 0.24f;
     private const float NINJA_MP_PER_SECOND = 10f;
+    private const int MINUTE_MS = 60_000;
 
     public EntityId Id { get; set; }
 
@@ -44,6 +45,7 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     private long _nextQuestSearch;
     private float _hpRegen; // Accumulated until it's enough for a full point
     private float _mpRegen;
+    private int _activeMs; // Since the last full minute
 
     public PlayerProgress(World world, ref Entity en) {
         Id = en.Id;
@@ -58,8 +60,19 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
 
         Regenerate(ref stats, time.ElapsedMsDelta / 1000f);
         UpdateQuest(ref stats, ref time);
+        CountActiveTime(time.ElapsedMsDelta);
         if (_world is not (Nexus or Vault or GuildHall)) // Nothing to use them on
             TickBoosts(time.ElapsedMsDelta);
+    }
+
+    private void CountActiveTime(int elapsedMs) {
+        _activeMs += elapsedMs;
+        if (_activeMs < MINUTE_MS)
+            return;
+
+        _activeMs -= MINUTE_MS;
+        if (_world.Users.TryGetValue(Id, out var user) && user.GameInfo.Char is { } chr)
+            chr.ExplorationStats.MinutesActive++;
     }
 
     private void TickBoosts(int elapsedMs) {

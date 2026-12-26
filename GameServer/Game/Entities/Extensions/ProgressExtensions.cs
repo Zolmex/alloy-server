@@ -13,7 +13,7 @@ namespace GameServer.Game.Entities.Extensions;
 
 // XP, levels, fame and healing
 public static class ProgressExtensions {
-    public const int LEVEL_CAP = 50;
+    public const int LEVEL_CAP = 20;
     public const int XP_PER_FAME = 500;
     public const int XP_BOOST_LEVEL = 20; // Permanent boosts end here
     private const int XP_BOOST_MULT = 2;
@@ -43,18 +43,26 @@ public static class ProgressExtensions {
             return ret;
         }
 
-        public void GiveKillXp(EntityId enemyId) {
+        // Gives XP to everyone nearby, and counts the kill for their fame bonuses
+        public void RewardKill(EntityId enemyId) {
             ref var stats = ref world.EntityStats.Get(enemyId);
-            if (stats.Flags.IsSet((int)EntityFlags.Spawned))
+            ref var enemy = ref world.Entities.Get(enemyId);
+            if (enemy.Type != EntityType.Enemy || stats.Flags.IsSet((int)EntityFlags.Spawned))
                 return;
 
-            var desc = world.Entities.Get(enemyId).Desc;
+            var desc = enemy.Desc;
             var baseXp = (int)(Math.Ceiling(desc.MaxHP / 10f) * desc.XpMult);
-            if (baseXp <= 0)
-                return;
+            var killerId = world.EntityCombat.Get(enemyId).LastHitterId;
+            var levelUpAssists = 0;
+            foreach (var user in world.Map.GetUsersWithin(stats.Pos, XP_RADIUS_SQR)) {
+                var isKiller = user.GameInfo.PlayerId == killerId;
+                user.CountKill(desc, enemyId, isKiller);
+                if (baseXp > 0 && user.GainXp(baseXp, enemyId) && !isKiller)
+                    levelUpAssists++;
+            }
 
-            foreach (var user in world.Map.GetUsersWithin(stats.Pos, XP_RADIUS_SQR))
-                user.GainXp(baseXp, enemyId);
+            if (levelUpAssists > 0 && world.Users.TryGetValue(killerId, out var killer) && killer.GameInfo.Char is { } chr)
+                chr.CombatStats.LevelUpAssists += levelUpAssists;
         }
 
         public void Heal(EntityId playerId, int amount) {
@@ -87,25 +95,26 @@ public static class ProgressExtensions {
     }
 
     extension(User user) {
-        // A single kill can't give more than a fraction of what the next level needs
-        public void GainXp(int baseXp, EntityId enemyId) {
+        // A single kill can't give more than a fraction of what the next level needs.
+        // These return true if the player levelled up
+        public bool GainXp(int baseXp, EntityId enemyId) {
             var info = user.GameInfo;
             var goal = info.World.EntityStats.Get(info.PlayerId).GetInt(StatType.NextLevelXp);
             var isQuest = info.World.PlayerProgress.Get(info.PlayerId).QuestId == enemyId;
-            user.GainBoostedXp((int)Math.Min(baseXp, goal * (isQuest ? 0.5f : 0.1f)));
+            return user.GainBoostedXp((int)Math.Min(baseXp, goal * (isQuest ? 0.5f : 0.1f)));
         }
 
-        public void GainBoostedXp(int xp) {
+        public bool GainBoostedXp(int xp) {
             var info = user.GameInfo;
-            user.GainXp(info.World.PlayerProgress.Get(info.PlayerId).XpBoostMs != 0 ? xp * XP_BOOST_MULT : xp);
+            return user.GainXp(info.World.PlayerProgress.Get(info.PlayerId).XpBoostMs != 0 ? xp * XP_BOOST_MULT : xp);
         }
 
-        public void GainXp(int xp) {
+        public bool GainXp(int xp) {
             var info = user.GameInfo;
             ref var stats = ref info.World.EntityStats.Get(info.PlayerId);
             ref var progress = ref info.World.PlayerProgress.Get(info.PlayerId);
             if (stats.Id == EntityId.Null || progress.Id == EntityId.Null || xp <= 0)
-                return;
+                return false;
 
             progress.FameXp += xp;
             var fame = progress.FameXp / XP_PER_FAME;
@@ -125,10 +134,9 @@ public static class ProgressExtensions {
             }
 
             stats.Set(StatType.Experience, experience, true);
-            if (!levelledUp)
-                return;
-
-            user.ReachLevel(ref stats, level);
+            if (levelledUp)
+                user.ReachLevel(ref stats, level);
+            return levelledUp;
         }
 
         // Does nothing when the player's level is already higher

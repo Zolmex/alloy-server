@@ -136,7 +136,7 @@ public static class GuildExtensions {
             .Select(i => RealmManager.FindUser(i.Id)?.GameInfo.Account ?? i)
             .Where(i => i.GuildId == founder.GuildId)
             .OrderByDescending(i => i.GuildRank)
-            .ThenByDescending(i => i.TotalGuildFame)
+            .ThenByDescending(i => i.Stats.CurrentGuildFame)
             .FirstOrDefault();
         if (heir == null)
             return false;
@@ -156,6 +156,7 @@ public static class GuildExtensions {
         acc.GuildId = guild?.Id ?? 0;
         acc.GuildName = guild?.Name;
         acc.GuildRank = (int)rank;
+        acc.Stats.CurrentGuildFame = 0; // What they earned for this guild
         UpdateMember(acc);
 
         var user = RealmManager.FindUser(acc.Id);

@@ -21,6 +21,9 @@ public record PlayerShoot : IIncomingPacket {
         if (user.State != ConnectionState.Ready || user.GameInfo.State != GameState.Playing)
             return;
 
+        // The client already did this for the shot, so it has to be done even if it ends up being rejected
+        var damageRoll = user.Random.NextInt();
+
         var player = new EntityView(user.GameInfo.World, user.GameInfo.PlayerId);
         var weapon = player.Inventory[0];
         if (weapon == null || weapon.ObjectType == 0)
@@ -36,7 +39,8 @@ public record PlayerShoot : IIncomingPacket {
             return;
         }
 
-        var damage = player.Combat.GetProjectileDamage(projDesc.MinDamage, projDesc.MaxDamage);
+        user.GameInfo.Char.CombatStats.Shots++;
+        var damage = player.Combat.ApplyAttack(ClientRandom.ToRange(damageRoll, projDesc.MinDamage, projDesc.MaxDamage));
         var pos = player.Stats.Pos;
         var world = player.World;
 

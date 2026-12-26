@@ -96,6 +96,8 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         sight.Statuses.Reset();
 
         var sightChanged = GetNewTiles(ref playerStats, ref sight);
+        if (user.GameInfo.Char is { } chr) // Not there anymore if the player is leaving
+            chr.ExplorationStats.TilesUncovered += _newTiles.Count;
         DropEntities(user, ref playerStats, ref sight);
         AddPlayers(ref playerStats, ref sight);
         AddEntities(user, ref playerStats, ref sight);

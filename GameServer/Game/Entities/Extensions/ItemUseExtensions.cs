@@ -75,6 +75,12 @@ public static class ItemUseExtensions {
                     ConsumeDose(ref inv, slot.SlotId, item);
             }
 
+            if (item.Usable)
+                user.GameInfo.Char.CombatStats.AbilitiesUsed++;
+            else if (isPotionStack || item.ActivateEffects.Any(ae => ae.AEIndex is ActivateEffectIndex.Heal
+                         or ActivateEffectIndex.HealNova or ActivateEffectIndex.Magic or ActivateEffectIndex.MagicNova))
+                user.GameInfo.Char.CombatStats.PotionsDrank++;
+
             var save = item.IsBoost;
             if (item.IsBoost)
                 user.ApplyBoosts(item);
