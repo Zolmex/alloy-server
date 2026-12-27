@@ -62,10 +62,12 @@ public static class CombatExtensions {
                 world.ShowNotification(conditions.Id, fromId, _effectNames[(int)effect], EFFECT_TEXT_COLOR);
         }
 
-        public void EnemyShootProjectiles(WorldPosData startPos,
+        // Projectiles come out of the enemy, the offset is only for the ones that have to start away from it
+        public void EnemyShootProjectiles(WorldPosData offset,
             EntityId ownerId, byte propsId, float angleDeg, int damage, byte count, float angleIncDeg,
             ProjectilePath path, int lifetimeMs, bool multiHit, bool armorPiercing,
             (ConditionEffectIndex, int)[] effects, ref RealmTime time) {
+            var startPos = world.EntityStats.Get(ownerId).Pos + offset;
             var firstProjId = world.SpawnProjectiles(startPos, ownerId, angleDeg, angleIncDeg, damage, count, path,
                 lifetimeMs, multiHit, armorPiercing, effects, ref time);
             
@@ -82,7 +84,7 @@ public static class CombatExtensions {
                     firstProjId,
                     ownerId,
                     propsId,
-                    startPos,
+                    offset,
                     angleDeg,
                     damage,
                     count,

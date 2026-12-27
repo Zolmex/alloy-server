@@ -15,6 +15,10 @@ namespace GameServer.Game.Entities.Projectiles;
 
 public struct Projectile : IEntityIdentifiable, IDisposable {
     public const float HIT_DIST_SQR = 0.5f * 0.5f;
+
+    // Players report their own hits, enemies aren't exactly here on their screens. This is only for clients that don't
+    // report them, so it has to be a clear hit
+    private const float UNREPORTED_HIT_DIST_SQR = 0.25f * 0.25f;
     
     public EntityId Id { get; set; }
 
@@ -37,10 +41,12 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
     public ushort LocalId;
 
     private readonly World _world;
+    private Vector2 _lastPos;
     
     public Projectile(World world, WorldPosData startPos, EntityId ownerId, ref RealmTime time) {
         _world = world;
         StartPos = startPos;
+        _lastPos = startPos;
         OwnerId = ownerId;
         StartTime = time.TotalElapsedMs;
         var user = _world.Users.TryGetValue(OwnerId, out var userOwner);
@@ -85,10 +91,20 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
                 break;
 
             ref var targetStats = ref _world.EntityStats.Get(targetId);
-            if (targetStats.DistSqr(pos.X, pos.Y) <= HIT_DIST_SQR)
+            if (DistSqrToPath(targetStats.Pos, _lastPos, pos) <= UNREPORTED_HIT_DIST_SQR)
                 TryHitEntity(targetId);
         }
+
+        _lastPos = pos;
         return false;
+    }
+
+    // Fast projectiles would skip over players if only their position on each tick was checked
+    private static float DistSqrToPath(Vector2 point, Vector2 from, Vector2 to) {
+        var path = to - from;
+        var lengthSqr = path.LengthSquared();
+        var progress = lengthSqr == 0 ? 0 : Math.Clamp(Vector2.Dot(point - from, path) / lengthSqr, 0f, 1f);
+        return Vector2.DistanceSquared(point, from + path * progress);
     }
 
     private void HitEnemies(WorldPosData pos) {

@@ -293,10 +293,9 @@ public record Shoot : BehaviorScript {
             shootInfo.AngleOffset += _rotateAngle;
         }
 
-        var startPos = new WorldPosData(host.Stats.Pos.X + _xOffset, host.Stats.Pos.Y + _yOffset);
         var projProps = host.Entity.Desc.Projectiles[_projectilePropsId].Props;
         var dmg = host.Combat.GetProjectileDamage(_minDamage, _maxDamage);
-        host.World.EnemyShootProjectiles(startPos, host.Id, 
+        host.World.EnemyShootProjectiles(new WorldPosData(_xOffset, _yOffset), host.Id, 
             _projectilePropsId, startAngle.Rad2Deg(), dmg, _count,
             _shootAngle.Rad2Deg(), _path,
             _path.LifetimeMs, projProps.MultiHit, projProps.ArmorPiercing, projProps.Effects, ref time);

@@ -100,7 +100,7 @@ public record RingAttack : BehaviorScript {
         var angleInc = 2 * MathF.PI / count;
         var dmg = host.Combat.GetProjectileDamage(projProps.MinDamage, projProps.MaxDamage);
         var path = ProjectilePathSegment.ParsePath(projProps).ToPath();
-        host.World.EnemyShootProjectiles(host.Stats.Pos, host.Id, 
+        host.World.EnemyShootProjectiles(default, host.Id, 
             _projectileIndex, angle.Rad2Deg(), dmg, (byte)count,
             angleInc.Rad2Deg(), path, path.LifetimeMs, projProps.MultiHit, projProps.ArmorPiercing, projProps.Effects, ref time);
 

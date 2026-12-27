@@ -161,7 +161,7 @@ public class Vault : World {
 
     private EntityId SpawnChest(ushort type, WorldPosData pos) {
         var id = Spawn(type, pos);
-        EntityInventories.Get(id).OwnerAccIds.Add(_ownerAccId);
+        this.SetContainerOwner(id, _ownerAccId);
         return id;
     }
 

@@ -24,6 +24,12 @@ public static class ContainerExtensions {
             world.EntityStats.Get(bagId).Set(StatType.Size, DROP_SIZE);
         }
 
+        // The client needs to know it too, to choose where a dropped item goes
+        public void SetContainerOwner(EntityId containerId, int ownerAccId) {
+            world.EntityInventories.Get(containerId).OwnerAccIds.Add(ownerAccId);
+            world.EntityStats.Get(containerId).Set(StatType.AccountId, ownerAccId);
+        }
+
         private EntityId SpawnBag(ushort objectType, WorldPosData pos, IEnumerable<Item> items, int ownerAccId, int lifetimeMs) {
             var entity = new Entity(objectType);
             ref var bag = ref world.EnterWorld(ref entity);
@@ -33,7 +39,7 @@ public static class ContainerExtensions {
             ref var inv = ref world.EntityInventories.Get(bagId);
             inv.SetItems(items);
             if (ownerAccId != -1)
-                inv.OwnerAccIds.Add(ownerAccId);
+                world.SetContainerOwner(bagId, ownerAccId);
 
             world.AddTimedAction(lifetimeMs, w => w.LeaveWorld(bagId));
             return bagId;

@@ -9,7 +9,7 @@ public readonly record struct EnemyShoot(
     ushort FirstBulletId,
     EntityId OwnerId,
     byte ProjId,
-    WorldPosData StartPos,
+    WorldPosData Offset, // From the enemy, each client knows where it's showing it
     float Angle,
     int Damage,
     byte NumShots,
@@ -21,7 +21,7 @@ public readonly record struct EnemyShoot(
         wtr.Write(FirstBulletId);
         wtr.Write(OwnerId.Value);
         wtr.Write(ProjId);
-        wtr.Write(StartPos);
+        wtr.Write(Offset);
         wtr.Write(Angle);
         wtr.Write(Damage);
         wtr.Write(NumShots);
