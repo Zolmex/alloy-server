@@ -1,4 +1,5 @@
 ﻿using Common.Game;
+using Common.Resources.Xml.Descriptors;
 
 namespace GameServer.Game.Entities.Behaviors.Actions;
 
@@ -15,6 +16,10 @@ public record Duration : BehaviorScript {
         _duration = duration;
     }
 
+    public override void Setup(ObjectDesc desc) {
+        _behavior.Setup(desc);
+    }
+
     public override void Start(ref EntityView host) {
         var state = host.Behavior.Resources.ResolveResource<DurationInfo>(this);
         state.TimeLeft = _duration;
@@ -29,5 +34,10 @@ public record Duration : BehaviorScript {
         _behavior.Tick(ref host, ref time);
         state.TimeLeft -= time.ElapsedMsDelta;
         return BehaviorTickState.BehaviorActive;
+    }
+
+    public override void End(ref EntityView host, ref RealmTime time) {
+        _behavior.End(ref host, ref time);
+        host.Behavior.Resources.RemoveResource(_behavior);
     }
 }

@@ -304,8 +304,8 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         }
     }
 
-    // Scenery never moves, so the client can keep it after leaving its range. There's only something new to look for when
-    // the player gets to another tile
+    // Scenery never moves, so the client can keep it after leaving its range or line of sight, otherwise walls pop in and
+    // out. There's only something new to look for when the player gets to another tile
     private void ProcessScenery(ref EntityStats playerStats, ref PlayerSight sight, bool sightChanged) {
         foreach (var id in _removedScenery)
             if (sight.VisibleScenery.Remove(id))
@@ -321,26 +321,9 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
             return;
 
         sight.SceneryVersion = _world.Map.SceneryVersion;
-        if (_world.Config.Blocksight == World.LINE_OF_SIGHT)
-            DropHiddenScenery(ref sight);
-
         foreach (var en in _world.Map.GetSceneryWithin(playerStats.Pos, SIGHT_RADIUS_SQR))
             if (IsTileVisible(ref sight, en.X, en.Y) && sight.VisibleScenery.Add(en.Id))
                 _newEntities.Add(GetObjectData(en.ObjectType, ref _world.EntityStats.Get(en.Id)));
-    }
-
-    private void DropHiddenScenery(ref PlayerSight sight) {
-        _removedEntities.Reset();
-        foreach (var id in sight.VisibleScenery) {
-            var pos = _world.EntityStats.Get(id).Pos;
-            if (!IsTileVisible(ref sight, pos.X, pos.Y))
-                _removedEntities.Add(id);
-        }
-
-        foreach (var id in _removedEntities) {
-            sight.VisibleScenery.Remove(id);
-            _dropEntities.Add(new ObjectDropData { ObjectId = id });
-        }
     }
 
     private static bool HasUpdates(ref EntityStats stats) {

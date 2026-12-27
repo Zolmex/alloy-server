@@ -204,7 +204,7 @@ public partial class BehaviorLib {
                     coolDownOffset: 1000,
                     targeted: true
                 ),
-                new TossObject("Monstrosity Scarab", 7),
+                new TossObject("Monstrosity Scarab", 7, 0),
                 new Taunt(coolDownMS: 6000, text: "Puny mortals! My {HP} HP will annihilate you!")
             )
         );

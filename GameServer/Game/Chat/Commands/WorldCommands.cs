@@ -79,6 +79,7 @@ public class ReconnectCommand : Command {
         var words = args.Split(' ', 2);
         if (words.Length < 2) {
             user.SendHelp("Usage: /recon (self/nearby/all/server) (world name or id)");
+            SendWorldList(user);
             return;
         }
 
@@ -99,8 +100,27 @@ public class ReconnectCommand : Command {
                 target.ReconnectTo(world);
     }
 
+    private static void SendWorldList(User user) {
+        var names = WorldLibrary.WorldConfigs.Values
+            .Where(i => CanCreate(i) && !i.Setpiece)
+            .Select(i => i.DisplayName ?? i.Name)
+            .Distinct() // They're in there by both of their names
+            .Order();
+        user.SendInfo($"Worlds: {string.Join(", ", names)}");
+
+        var active = RealmManager.Worlds.Values
+            .Where(i => !i.Deleted)
+            .OrderBy(i => i.Id)
+            .Select(i => $"{i.DisplayName} (id {i.Id}, {i.Users.Count} players)");
+        user.SendInfo($"Active: {string.Join(", ", active)}");
+    }
+
+    private static bool CanCreate(WorldConfig config) {
+        return config.Name is not ("Realm" or "Test");
+    }
+
     private static World CreateWorld(string name, User user) {
-        if (!WorldLibrary.WorldConfigs.TryGetValue(name, out var config) || config.Name is "Realm" or "Test")
+        if (!WorldLibrary.WorldConfigs.TryGetValue(name, out var config) || !CanCreate(config))
             return null;
         return RealmManager.GetWorld(config, user);
     }

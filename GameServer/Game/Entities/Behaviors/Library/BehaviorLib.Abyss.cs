@@ -456,11 +456,11 @@ public partial class BehaviorLib {
                 new ConditionEffectBehavior(ConditionEffectIndex.Invincible, 5000),
                 new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable, 5000),
                 new Orbit(3, 2, 10, "Archdemon Malphas"),
-                new TossObject("Brute Warrior of the Abyss", 0, cooldownOffsetMS: 5000, cooldownMS: 3000,
+                new TossObject("Brute Warrior of the Abyss", 0, 0, cooldownOffsetMS: 5000, cooldownMS: 3000,
                     probability: 0.5F),
-                new TossObject("Demon Warrior of the Abyss", 0, cooldownOffsetMS: 5000, cooldownMS: 3000,
+                new TossObject("Demon Warrior of the Abyss", 0, 0, cooldownOffsetMS: 5000, cooldownMS: 3000,
                     probability: 0.5F),
-                new TossObject("Demon Mage of the Abyss", 0, cooldownOffsetMS: 5000, cooldownMS: 3000,
+                new TossObject("Demon Mage of the Abyss", 0, 0, cooldownOffsetMS: 5000, cooldownMS: 3000,
                     probability: 0.5F)
             )
         );

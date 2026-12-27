@@ -19,13 +19,15 @@ public class TossObjectInfo {
 }
 
 public record TossObject : BehaviorScript {
-    private readonly float _angle;
+    private const int THROW_TIME_MS = 1500; // How long the client shows the throw for
+
+    private readonly float? _angle;
     private readonly string[] _children;
     private readonly int _cooldownMS;
     private readonly int _cooldownOffsetMS;
     private readonly float _densityRange;
     private readonly string _group;
-    private readonly float _maxAngle;
+    private readonly float? _maxAngle;
     private readonly int _maxDensity;
     private readonly float _maxRange;
     private readonly float _minAngle;
@@ -34,17 +36,16 @@ public record TossObject : BehaviorScript {
     private readonly float _range;
     private readonly TileRegion _region;
     private readonly double _regionRange;
-    private readonly bool _targeted;
     private readonly bool _tossInvis;
 
-    public TossObject(string child, float range = 5, float angle = 0,
+    // Without an angle, it's tossed at the closest player in range. With a max angle, it's a random one up to it
+    public TossObject(string child, float range = 5, float? angle = null,
         int cooldownMS = 1000, int cooldownOffsetMS = 0,
         bool tossInvis = false, float probability = 1, string group = null,
-        float minAngle = 0, float maxAngle = 0,
+        float minAngle = 0, float? maxAngle = null,
         float minRange = 0, float maxRange = 0,
         float densityRange = 0, int maxDensity = 1,
-        TileRegion region = TileRegion.None, float regionRange = 10,
-        bool targeted = false) {
+        TileRegion region = TileRegion.None, float regionRange = 10) {
         if (group == null)
             _children = new[] { child };
         else
@@ -53,7 +54,7 @@ public record TossObject : BehaviorScript {
                 .Select(x => x.ObjectId).ToArray();
 
         _range = range;
-        _angle = angle.Deg2Rad();
+        _angle = angle?.Deg2Rad();
         _cooldownMS = cooldownMS;
         _cooldownOffsetMS = cooldownOffsetMS;
         _tossInvis = tossInvis;
@@ -61,13 +62,12 @@ public record TossObject : BehaviorScript {
         _minRange = minRange;
         _maxRange = maxRange;
         _minAngle = minAngle.Deg2Rad();
-        _maxAngle = maxAngle.Deg2Rad();
+        _maxAngle = maxAngle?.Deg2Rad();
         _densityRange = densityRange;
         _maxDensity = maxDensity;
         _group = group;
         _region = region;
         _regionRange = regionRange;
-        _targeted = targeted;
     }
 
     public override void Start(ref EntityView host) {
@@ -92,7 +92,6 @@ public record TossObject : BehaviorScript {
                 return BehaviorTickState.BehaviorDeactivate;
             }
 
-            var playerId = _targeted ? host.World.Map.GetNearestTarget(host.Stats.Pos, _range * _range) : EntityId.Null;
             if (_densityRange != 0 && _maxDensity != 0) {
                 var cnt = host.World.Map.CountEntitiesByName(host.Stats.Pos, _children, _densityRange * _densityRange);
 
@@ -106,20 +105,11 @@ public record TossObject : BehaviorScript {
             if (_minRange != 0 && _maxRange != 0)
                 r = (float)(_minRange + Random.Shared.NextDouble() * (_maxRange - _minRange));
 
-            var a = _angle;
-            if (_angle == 0 && _minAngle != 0 && _maxAngle != 0)
-                a = (float)(_minAngle + Random.Shared.NextDouble() * (_maxAngle - _minAngle));
+            var angle = _angle;
+            if (angle == null && _maxAngle is { } maxAngle)
+                angle = _minAngle + Random.Shared.NextSingle() * (maxAngle - _minAngle);
 
             WorldPosData target;
-            if (playerId == EntityId.Null)
-                target = new WorldPosData {
-                    X = host.Stats.Pos.X + (float)(r * Math.Cos(a)), Y = host.Stats.Pos.Y + (float)(r * Math.Sin(a))
-                };
-            else {
-                ref var playerStats = ref host.World.EntityStats.Get(playerId);
-                target = new WorldPosData { X = playerStats.Pos.X, Y = playerStats.Pos.Y };
-            }
-
             if (tossObjectInfo.Regions != null && tossObjectInfo.Regions.Count > 0) {
                 var sx = (int)host.Stats.Pos.X;
                 var sy = (int)host.Stats.Pos.Y;
@@ -131,6 +121,17 @@ public record TossObject : BehaviorScript {
 
                 var tile = regions[Random.Shared.Next(regions.Count)];
                 target = new WorldPosData { X = tile.X, Y = tile.Y };
+            }
+            else if (angle is { } a)
+                target = new WorldPosData {
+                    X = host.Stats.Pos.X + r * MathF.Cos(a), Y = host.Stats.Pos.Y + r * MathF.Sin(a)
+                };
+            else {
+                var playerId = host.World.Map.GetNearestTarget(host.Stats.Pos, _range * _range);
+                if (playerId == EntityId.Null)
+                    return BehaviorTickState.BehaviorFailed;
+
+                target = host.World.EntityStats.Get(playerId).Pos;
             }
 
             var hostId = host.Id;
@@ -145,14 +146,14 @@ public record TossObject : BehaviorScript {
                         default
                     )));
 
-            var world = host.World;
-            if (!world.Map.IsPassable((int)target.X, (int)target.Y, true))
-                return BehaviorTickState.BehaviorFailed;
-
             var objType = XmlLibrary.Id2Object(_children[Random.Shared.Next(_children.Length)]).ObjectType;
             var isSpawned = host.Stats.Flags.IsSet((int)EntityFlags.Spawned);
 
-            GameLogic.Enqueue(() => {
+            // The host can be gone by the time it lands
+            host.World.AddTimedAction(THROW_TIME_MS, world => {
+                if (!world.Map.IsPassable((int)target.X, (int)target.Y, true))
+                    return;
+
                 var child = new Entity(objType);
                 world.EnterWorld(ref child);
                 ref var childStats = ref world.EntityStats.Get(child.Id);

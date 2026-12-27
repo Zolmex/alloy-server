@@ -41,7 +41,7 @@ public partial class BehaviorLib {
             new State("Wake",
                 new SetAltTexture(2),
                 new ConditionEffectBehavior(ConditionEffectIndex.Invincible),
-                new TossObject("Hermit Minion", 10),
+                new TossObject("Hermit Minion", 10, 0),
                 new TossObject("Hermit Minion", 10, 45),
                 new TossObject("Hermit Minion", 10, 90),
                 new TossObject("Hermit Minion", 10, 135),

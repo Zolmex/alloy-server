@@ -1,4 +1,5 @@
 ﻿using Common.Game;
+using Common.Resources.Xml.Descriptors;
 
 namespace GameServer.Game.Entities.Behaviors.Actions;
 
@@ -14,6 +15,11 @@ public record Timed : BehaviorScript {
     public Timed(int period, params BehaviorScript[] behaviors) {
         _period = period;
         _behaviors = behaviors;
+    }
+
+    public override void Setup(ObjectDesc desc) {
+        foreach (var behavior in _behaviors)
+            behavior.Setup(desc);
     }
 
     public override void Start(ref EntityView host) {
@@ -41,5 +47,16 @@ public record Timed : BehaviorScript {
         }
 
         return BehaviorTickState.BehaviorActive;
+    }
+
+    public override void End(ref EntityView host, ref RealmTime time) {
+        var state = host.Behavior.Resources.ResolveResource<TimedInfo>(this);
+        if (!state.Start) // The behaviors never started, there's nothing to end
+            return;
+
+        foreach (var behavior in _behaviors) {
+            behavior.End(ref host, ref time);
+            host.Behavior.Resources.RemoveResource(behavior);
+        }
     }
 }

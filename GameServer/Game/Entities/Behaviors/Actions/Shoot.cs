@@ -26,8 +26,7 @@ public record Shoot : BehaviorScript {
     public static readonly HashSet<ushort> CustomProjectileOwners = new();
 
     private static readonly Logger _log = new(typeof(Shoot));
-    private static readonly ProjectileProps _bladeProps = new("Blade", 1000, 10, 0);
-    private static readonly ProjectilePath _bladePath = new LinePath(3).ToPath();
+    private static readonly ProjectilePath _bladePath = new LinePath(3, lifetimeMs: 1000).ToPath();
 
     private readonly float _angleOffsetDefault;
     private readonly int _cooldownMs;
@@ -228,9 +227,12 @@ public record Shoot : BehaviorScript {
         if (_projectilePropsId != 255) // XML defined projectile properties
         {
             if (!desc.Projectiles.TryGetValue(_projectilePropsId, out var props)) {
-                // Try to find the projectile property id
-                _path = _bladePath;
                 _log.Error($"(ObjId {desc.ObjectId}) projectile id {_projectilePropsId} not found. Using Blade instead.");
+
+                // The props have to exist in the descriptor, they're looked up on every shot
+                _path = _bladePath;
+                _projectilePropsId = desc.Projectiles.AddOrGet("Blade", _bladePath.LifetimeMs, 0, 0).ProjectileIndex;
+                CustomProjectileOwners.Add(desc.ObjectType);
                 return;
             }
 

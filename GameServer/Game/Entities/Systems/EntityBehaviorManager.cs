@@ -1,5 +1,7 @@
 using Common.Game;
+using Common.Resources.Xml;
 using Common.Structs;
+using Common.Utilities;
 using Common.Utilities.Collections;
 using GameServer.Game.Entities.Components;
 using GameServer.Game.Worlds;
@@ -9,6 +11,9 @@ namespace GameServer.Game.Entities.Systems;
 
 public class EntityBehaviorManager(World world, int capacity) : ManagerBase<EntityBehavior>(world, capacity) {
     private const int ACTIVE_RADIUS = 2; // In chunks
+
+    private static readonly Logger _log = new(typeof(EntityBehaviorManager));
+    private static readonly HashSet<string> _loggedErrors = []; // A broken behavior fails on every tick
 
     private readonly PooledList<EntityId> _active = new();
     private bool[] _activeChunks = []; // Indexed by GetChunkIndex
@@ -20,10 +25,24 @@ public class EntityBehaviorManager(World world, int capacity) : ManagerBase<Enti
 
         FindActiveChunks();
         FindActiveEntities(); // They can move to another chunk while ticking, so they have to be known beforehand
-        foreach (var id in _active)
-            Get(id).Tick(ref time);
+        foreach (var id in _active) {
+            try {
+                Get(id).Tick(ref time);
+            }
+            catch (Exception ex) { // One broken behavior can't take the whole server down
+                LogError(id, ex);
+            }
+        }
 
         TickProfiler.AddEnemies(_active.Count, Set.Count - 1); // The first one is never used
+    }
+
+    // Each error is only logged once per kind of enemy
+    private void LogError(EntityId id, Exception ex) {
+        var type = _world.Entities.Get(id).ObjectType;
+        var name = XmlLibrary.ObjectDescs.TryGetValue(type, out var desc) ? desc.ObjectId : $"0x{type:x4}"; // Can't fail here
+        if (_loggedErrors.Add($"{name}{ex.GetType()}{ex.StackTrace}"))
+            _log.Error($"Error in the behavior of '{name}': {ex}");
     }
 
     private void FindActiveEntities() {

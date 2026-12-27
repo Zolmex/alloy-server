@@ -2,6 +2,7 @@ using System;
 using Common;
 using Common.Game;
 using Common.Projectiles.ProjectilePaths;
+using Common.Resources.Xml.Descriptors;
 using Common.Utilities;
 using Common.Utilities.Collections;
 using GameServer.Game.Entities.Extensions;
@@ -18,6 +19,8 @@ public class RingAttackInfo {
 }
 
 public record RingAttack : BehaviorScript {
+    private static readonly Logger _log = new(typeof(RingAttack));
+
     private readonly float _angleOffset;
     private readonly float _angleToIncrement;
     private readonly int _coolDownMS;
@@ -44,6 +47,11 @@ public record RingAttack : BehaviorScript {
         _targeted = targeted;
     }
 
+    public override void Setup(ObjectDesc desc) {
+        if (!desc.Projectiles.TryGetValue(_projectileIndex, out _))
+            _log.Error($"(ObjId {desc.ObjectId}) projectile id {_projectileIndex} not found. It won't shoot.");
+    }
+
     public override void Start(ref EntityView host) {
         var state = host.Behavior.Resources.ResolveResource<RingAttackInfo>(this);
         state.AngleToIncrement = _angleToIncrement;
@@ -64,7 +72,10 @@ public record RingAttack : BehaviorScript {
             return BehaviorTickState.OnCooldown;
         }
 
-        var projProps = host.Entity.Desc.Projectiles[_projectileIndex].Props;
+        if (!host.Entity.Desc.Projectiles.TryGetValue(_projectileIndex, out var containerProps))
+            return BehaviorTickState.BehaviorFailed;
+
+        var projProps = containerProps.Props;
         var angle = _angleOffset;
         if (state.Targeted) {
             var targetId = host.World.Map.GetNearestTarget(host.Stats.Pos, _radius * _radius);
