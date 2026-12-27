@@ -130,6 +130,10 @@ public class World {
             var en = new Entity(orig.ObjType);
             ref var newEn = ref EnterWorld(ref en);
             newEn.Init(this, orig.Pos);
+
+            var size = Map.Data.GetObjectSize((int)orig.Pos.X, (int)orig.Pos.Y);
+            if (size != 0)
+                EntityStats.Get(newEn.Id).SetMapSize(newEn.ObjectType, size);
         }
 
         this.SpawnMerchants();

@@ -36,8 +36,10 @@ public enum ProfiledSystem {
 public static class TickProfiler {
     private const int REPORT_INTERVAL_TICKS = 600;
     private const int MAX_REPORTED_BEHAVIORS = 15;
+    private const int LONG_PAUSE_MS = 50;
 
     private static readonly Logger _log = new(typeof(TickProfiler));
+    private static readonly GCKind[] _gcKinds = [GCKind.FullBlocking, GCKind.Background, GCKind.Ephemeral];
     private static readonly string[] _names = Enum.GetNames<ProfiledSystem>();
     private static readonly long[] _frame = new long[_names.Length]; // Current frame only
     private static readonly long[] _elapsed = new long[_names.Length]; // Since the last report
@@ -71,6 +73,30 @@ public static class TickProfiler {
             return $"\n    Allocated by the game thread: {(Allocated - start.Allocated) / 1024 / ticks} KB per tick" +
                    $"\n    GC: paused {(Paused - start.Paused).TotalMilliseconds:0.0} ms in total, collections: " +
                    $"Gen0 {Gen0 - start.Gen0}, Gen1 {Gen1 - start.Gen1}, Gen2 {Gen2 - start.Gen2}";
+        }
+
+        // The last collection of each kind that finished after the start. Blocking ones that go through everything are the
+        // slowest, .NET uses them more when the computer is low on memory
+        public string DescribeLongPause(GCStats start) {
+            if ((Paused - start.Paused).TotalMilliseconds < LONG_PAUSE_MS)
+                return "";
+
+            var sb = new StringBuilder();
+            foreach (var kind in _gcKinds) {
+                var info = GC.GetGCMemoryInfo(kind);
+                if (info.Index <= start.Gen0) // Every collection includes Gen0, so that's how many there were
+                    continue;
+
+                var paused = 0d;
+                foreach (var pause in info.PauseDurations)
+                    paused += pause.TotalMilliseconds;
+
+                sb.Append($"\n    GC {kind}: Gen{info.Generation}, paused {paused:0.0} ms{(info.Compacted ? ", compacting" : "")}, " +
+                          $"{info.HeapSizeBytes >> 20} MB of objects, computer using {info.MemoryLoadBytes >> 20} of " +
+                          $"{info.TotalAvailableMemoryBytes >> 20} MB (low on memory from {info.HighMemoryLoadThresholdBytes >> 20} MB)");
+            }
+
+            return sb.ToString();
         }
     }
 
@@ -160,7 +186,9 @@ public static class TickProfiler {
                 sb.Append($"\n    {_names[i],-20}{ToMs(_frame[i]):0.0}");
         if (_slowestPacket != null)
             sb.Append($"\n    Slowest packet: {_slowestPacket}, {ToMs(_slowestPacketTime):0.0} ms");
-        sb.Append(GCStats.Get().Since(_frameStart, 1));
+        var stats = GCStats.Get();
+        sb.Append(stats.Since(_frameStart, 1));
+        sb.Append(stats.DescribeLongPause(_frameStart));
         _log.Warn(sb.ToString());
     }
 

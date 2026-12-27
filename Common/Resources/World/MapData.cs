@@ -96,72 +96,68 @@ public struct obj {
     public string name { get; set; }
 }
 
-public class MapTileData { // Don't modify this tile data with game logic, use WorldTile instead
-    public short X;
-    public short Y;
-    public IntPoint Pos;
-    
-    public byte Elevation;
-    public ushort GroundType;
-    public string Key;
+// What a tile has in the map's file, shared by every world that uses it. Use WorldTile for anything that changes in-game.
+// Realms have millions of these: without references the GC doesn't have to go through them, so data that few tiles have
+// should be in a dictionary of MapData instead
+public readonly struct MapTileData {
+    private readonly byte _region;
+    private readonly byte _terrain;
 
-    // Wmap / Realm
-    public string ObjectCfg;
-    public ushort ObjectType;
-    public TileRegion Region;
-    public TerrainType Terrain;
+    public ushort GroundType { get; init; }
+    public ushort ObjectType { get; init; }
+    public byte Elevation { get; init; } // Only realms have it
 
-    public bool BlocksSight;
-    public bool FullOccupy;
-    public bool EnemyOccupySquare;
-    public bool OccupySquare;
+    public TileRegion Region {
+        get => (TileRegion)_region;
+        init => _region = (byte)value;
+    }
+
+    public TerrainType Terrain {
+        get => (TerrainType)_terrain;
+        init => _terrain = (byte)value;
+    }
+
+    public bool BlocksSight { get; init; }
+    public bool FullOccupy { get; init; }
+    public bool EnemyOccupySquare { get; init; }
+    public bool OccupySquare { get; init; }
 
     public TileDesc Desc => XmlLibrary.TileDescs[GroundType];
 
-    public void SetObject(ObjectDesc desc) {
-        ObjectType = desc?.ObjectType ?? 0;
-        FullOccupy = desc?.FullOccupy ?? false;
-        EnemyOccupySquare = desc?.EnemyOccupySquare ?? false;
-        OccupySquare = desc?.OccupySquare ?? false;
-        BlocksSight = desc?.BlocksSight ?? false;
+    // Tiles can't be modified, this returns a new one
+    public MapTileData WithObject(ObjectDesc desc) {
+        return this with {
+            ObjectType = desc?.ObjectType ?? 0,
+            FullOccupy = desc?.FullOccupy ?? false,
+            EnemyOccupySquare = desc?.EnemyOccupySquare ?? false,
+            OccupySquare = desc?.OccupySquare ?? false,
+            BlocksSight = desc?.BlocksSight ?? false
+        };
     }
-    
-    public loc GetEntry() {
+
+    public loc GetEntry(string key) {
         var obj = new obj();
-        if (ObjectType != 0) obj = new obj { id = XmlLibrary.ObjectDescs[ObjectType].ObjectId, name = Key };
+        if (ObjectType != 0) obj = new obj { id = XmlLibrary.ObjectDescs[ObjectType].ObjectId, name = key };
 
         return new loc {
             ground = XmlLibrary.TileDescs[GroundType].GroundId, objs = obj.id != null ? new[] { obj } : null,
             regions = Region != TileRegion.None ? new obj[] { new() { id = Region.ToString() } } : null
         };
     }
-
-    public MapTileData Clone() {
-        return new MapTileData() {
-            X = X,
-            Y = Y,
-            Pos = Pos,
-            Elevation = Elevation,
-            GroundType = GroundType,
-            Key = Key,
-            ObjectCfg = ObjectCfg,
-            ObjectType = ObjectType,
-            Region = Region,
-            Terrain = Terrain,
-            BlocksSight = BlocksSight,
-            FullOccupy = FullOccupy,
-            EnemyOccupySquare = EnemyOccupySquare,
-            OccupySquare = OccupySquare,
-        };
-    }
 }
 
 // https://github.com/dhojka7/realm-server/blob/456166cbd3c43ade24df8f7904db1f7863e4ebde/Game/JSMap.cs#L55
 public class MapData {
+    private const int MAX_OBJECT_SIZE = 500;
+
     private readonly Logger _log = new(typeof(MapData));
     public int Height;
     public Dictionary<TileRegion, List<IntPoint>> Regions;
     public List<(ushort ObjType, WorldPosData Pos)> Entities = [];
+
+    // Only has the tiles that come with one
+    public readonly Dictionary<IntPoint, string> ObjectKeys = []; // From .jm maps
+    public readonly Dictionary<IntPoint, string> ObjectConfigs = []; // From .wmap maps
 
     private readonly Lazy<Dictionary<TerrainType, List<IntPoint>>> _terrains;
     public Dictionary<TerrainType, List<IntPoint>> Terrains => _terrains.Value; // Tiles where enemies can spawn
@@ -191,7 +187,7 @@ public class MapData {
     private void LoadJMap(string jsonStr, string mapName) {
         var json = JsonConvert.DeserializeObject<json_dat>(jsonStr);
         var buffer = ZlibStream.UncompressBuffer(json.data);
-        var dict = new Dictionary<ushort, MapTileData>();
+        var dict = new MapTileData[json.dict.Length];
         var tiles = new MapTileData[json.width, json.height];
 
         for (var i = 0; i < json.dict.Length; i++) {
@@ -204,43 +200,42 @@ public class MapData {
                     _log.Warn($"Map region unknown. Map: {mapName} Region: {o.regions[0].id}");
             }
 
-            dict[(ushort)i] = new MapTileData {
+            dict[i] = new MapTileData {
                 GroundType = o.ground == null ? (ushort)255 : XmlLibrary.Id2Tile(o.ground)?.GroundType ?? 0,
                 ObjectType = o.objs == null ? (ushort)255 : XmlLibrary.Id2Object(o.objs[0].id)?.ObjectType ?? 0,
-                Key = o.objs?[0].name, Region = region
+                Region = region
             };
         }
 
         using (var rdr = new NetworkReader(new MemoryStream(buffer), false)) {
             for (var y = 0; y < json.height; y++)
                 for (var x = 0; x < json.width; x++) {
-                    var tile = tiles[x, y] = dict[(ushort)rdr.ReadInt16()].Clone();
-                    
+                    var index = (ushort)rdr.ReadInt16();
+                    var tile = dict[index];
+                    var key = json.dict[index].objs?[0].name;
+                    if (key != null)
+                        ObjectKeys[new IntPoint(x, y)] = key;
+
                     if (XmlLibrary.ObjectDescs.TryGetValue(tile.ObjectType, out var desc))
                         if ((desc.CaveWall || desc.ConnectedWall) && tile.GroundType == 255)
-                            tile.GroundType = 0xfd;
+                            tile = tile with { GroundType = 0xfd };
 
-                    tile.X = (short)x;
-                    tile.Y = (short)y;
-                    tile.Pos = new IntPoint(x, y);
                     if (tile.ObjectType != 0xff && tile.ObjectType != 0) {
                         var entity = (tile.ObjectType, new WorldPosData(x + 0.5f, y + 0.5f));
                         var enDesc = XmlLibrary.ObjectDescs[tile.ObjectType];
-                        if (enDesc.Static) {
-                            if (enDesc.BlocksSight)
-                                tile.BlocksSight = true;
-                            tile.SetObject(enDesc);
-                        }
-                        
+                        if (enDesc.Static)
+                            tile = tile.WithObject(enDesc);
+
                         Entities.Add(entity);
                     }
+
+                    tiles[x, y] = tile;
                 }
         }
 
         Tiles = tiles;
         Width = json.width;
         Height = json.height;
-        dict.Clear();
     }
 
     public string ExportJson() {
@@ -253,7 +248,7 @@ public class MapData {
         {
             for (var x = 0; x < Width; x++) {
                 var tile = Tiles[x, y];
-                tempDict.Add(tile.GetEntry());
+                tempDict.Add(tile.GetEntry(ObjectKeys.GetValueOrDefault(new IntPoint(x, y))));
 
                 wtr.Write((short)tempDict.Count);
             }
@@ -284,15 +279,17 @@ public class MapData {
 
     private Dictionary<TerrainType, List<IntPoint>> FindTerrains() {
         var ret = new Dictionary<TerrainType, List<IntPoint>>();
-        foreach (var tile in Tiles) {
-            if (tile.Terrain == TerrainType.None || tile.ObjectType != 0 ||
-                !XmlLibrary.TileDescs.TryGetValue(tile.GroundType, out var desc) || desc.NoWalk)
-                continue;
+        for (var x = 0; x < Width; x++)
+            for (var y = 0; y < Height; y++) {
+                ref readonly var tile = ref Tiles[x, y];
+                if (tile.Terrain == TerrainType.None || tile.ObjectType != 0 ||
+                    !XmlLibrary.TileDescs.TryGetValue(tile.GroundType, out var desc) || desc.NoWalk)
+                    continue;
 
-            if (!ret.TryGetValue(tile.Terrain, out var tiles))
-                tiles = ret[tile.Terrain] = [];
-            tiles.Add(tile.Pos);
-        }
+                if (!ret.TryGetValue(tile.Terrain, out var tiles))
+                    tiles = ret[tile.Terrain] = [];
+                tiles.Add(new IntPoint(x, y));
+            }
 
         return ret;
     }
@@ -323,6 +320,7 @@ public class MapData {
         pos += 2;
 
         var tileDatas = new MapTileData[tileCount];
+        var objectCfgs = new string[tileCount];
         var objCache = new Dictionary<string, ushort>(tileCount);
 
         for (var i = 0; i < tileCount; i++) {
@@ -357,10 +355,10 @@ public class MapData {
                 ? GetCachedObjectType(objId, objCache)
                 : (ushort)0;
 
+            objectCfgs[i] = objectCfg;
             tileDatas[i] = new MapTileData {
                 GroundType = tileType,
                 ObjectType = objType,
-                ObjectCfg = objectCfg,
                 Terrain = terrain,
                 Region = region,
                 Elevation = elevation
@@ -398,29 +396,38 @@ public class MapData {
         Parallel.For(0, indexCount, i => {
             var x = i % Width;
             var y = i / Width;
-            var tile = tileDatas[indices[i]].Clone();
+            var tile = tileDatas[indices[i]];
 
-            if (ver == 2) tile.Elevation = elevations[i];
+            if (ver == 2) tile = tile with { Elevation = elevations[i] };
 
-            Tiles[x, y] = tile;
-            tile.X = (short)x;
-            tile.Y = (short)y;
-            tile.Pos = new IntPoint(x, y);
+            var objectCfg = objectCfgs[indices[i]];
+            if (objectCfg != string.Empty)
+                lock (ObjectConfigs)
+                    ObjectConfigs[new IntPoint(x, y)] = objectCfg;
+
             if (tile.ObjectType != 0xff && tile.ObjectType != 0) {
                 var entity = (tile.ObjectType, new WorldPosData(x + 0.5f, y + 0.5f));
                 var enDesc = XmlLibrary.ObjectDescs[tile.ObjectType];
-                if (enDesc.Static) {
-                    if (enDesc.BlocksSight)
-                        tile.BlocksSight = true;
-                    tile.SetObject(enDesc);
-                }
-                
+                if (enDesc.Static)
+                    tile = tile.WithObject(enDesc);
+
                 lock (Entities)
                     Entities.Add(entity);
             }
+
+            Tiles[x, y] = tile;
         });
-        
-        Array.Clear(tileDatas);
+    }
+
+    // Configs look like "size:150;name:Bob". Returns 0 when the object doesn't have its own size
+    public int GetObjectSize(int x, int y) {
+        if (!ObjectConfigs.TryGetValue(new IntPoint(x, y), out var config))
+            return 0;
+
+        foreach (var setting in config.Split(';'))
+            if (setting.StartsWith("size:") && int.TryParse(setting.AsSpan(5), out var size))
+                return Math.Clamp(size, 0, MAX_OBJECT_SIZE);
+        return 0;
     }
 
     private ushort GetCachedObjectType(string objId, Dictionary<string, ushort> cache) {

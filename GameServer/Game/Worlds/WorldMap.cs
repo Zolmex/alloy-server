@@ -244,6 +244,10 @@ public class WorldMap {
                         tile.ObjectId = entity.Id; // The id is assigned when entering the world
                     ref var enStats = ref _world.EntityStats.Get(entity.Id);
                     enStats.Move(x + 0.5f, y + 0.5f);
+
+                    var size = map.GetObjectSize(spX, spY);
+                    if (size != 0)
+                        enStats.SetMapSize(entity.ObjectType, size);
                 }
 
                 var pos = new IntPoint { X = x, Y = y };

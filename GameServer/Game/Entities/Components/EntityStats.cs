@@ -18,8 +18,9 @@ namespace GameServer.Game.Entities.Components;
 public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
     public const int STAT_COUNT = (int)StatType.StatTypeCount;
 
-    // What entities start with, by object type. Realms have hundreds of thousands of objects that never change
-    private static readonly ConcurrentDictionary<ushort, DefaultStats> _defaults = new();
+    // What entities start with, by object type and the size they have in the map (0 for the normal one). Realms have
+    // hundreds of thousands of objects that never change
+    private static readonly ConcurrentDictionary<(ushort ObjectType, int Size), DefaultStats> _defaults = new();
 
     private const int ENEMY_HISTORY = 160; // One for each tick that it moves, has to cover how late clients can be
     private const int PLAYER_HISTORY = 512; // Also has to cover how long projectiles last
@@ -58,19 +59,34 @@ public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
             History = new PositionHistory(PLAYER_HISTORY);
 
         // Players get all of these when they first see the entity, so they don't count as updates
-        var defaults = _defaults.GetOrAdd(en.ObjectType, CreateDefaults);
+        UseDefaults(en.ObjectType, 0);
+    }
+
+    // To be called right after adding it to the world. Trees that have the same size share their stats, a copy for each one
+    // would take a lot of memory
+    public void SetMapSize(ushort objectType, int size) {
+        if (_ownsStats)
+            Set(StatType.Size, size);
+        else
+            UseDefaults(objectType, size);
+    }
+
+    private void UseDefaults(ushort objectType, int size) {
+        var defaults = _defaults.GetOrAdd((objectType, size), CreateDefaults);
         Stats = defaults.Values;
         PublicMask = PrivateMask = defaults.Mask;
     }
 
-    private static DefaultStats CreateDefaults(ushort objectType) {
-        var desc = XmlLibrary.ObjectDescs[objectType];
+    private static DefaultStats CreateDefaults((ushort ObjectType, int Size) key) {
+        var desc = XmlLibrary.ObjectDescs[key.ObjectType];
         var values = new StatValue[STAT_COUNT];
         values[(int)StatType.Name] = StatValue.FromString(desc.ObjectId);
         values[(int)StatType.HP] = StatValue.FromInt(desc.MaxHP);
         values[(int)StatType.MaxHP] = StatValue.FromInt(desc.MaxHP);
         if (desc.Defense != 0)
             values[(int)StatType.Defense] = StatValue.FromInt(desc.Defense);
+        if (key.Size != 0)
+            values[(int)StatType.Size] = StatValue.FromInt(key.Size);
 
         var mask = new BitMask256();
         for (var i = 0; i < STAT_COUNT; i++)

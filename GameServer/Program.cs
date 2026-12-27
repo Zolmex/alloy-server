@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Runtime;
 using Common.Database;
 using Common.Messaging;
 using Common.Resources.Config;
@@ -59,6 +60,10 @@ public class Program {
 
         if (config.Profiler)
             TickProfiler.Enable();
+
+        // Avoids collections that stop the game until they go through everything in memory. Costs some memory, and they can
+        // still happen when the computer is running out of it
+        GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
 
         GameLogic.Run(config.MsPT);
     }
