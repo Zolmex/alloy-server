@@ -35,7 +35,7 @@ public record InvDrop : IIncomingPacket {
 
         var pos = world.EntityStats.Get(user.GameInfo.PlayerId).Pos;
         var ownerAccId = item.Soulbound ? user.GameInfo.Account.Id : -1; // Nobody else may pick up a soulbound item
-        world.SpawnBag(InventoryUtils.GetBagIdFromType(BagType.Pink), pos, [item], ownerAccId);
+        world.SpawnDropBag(pos, item, ownerAccId);
         user.SendPacket(new InvResult(0));
     }
 

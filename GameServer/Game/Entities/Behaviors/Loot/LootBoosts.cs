@@ -21,6 +21,8 @@ public readonly struct LootBoosts(ref PlayerProgress progress) {
     private readonly bool _drop = progress.LootDropBoostMs > 0;
     private readonly bool _tier = progress.LootTierBoostMs > 0;
 
+    public bool HasDropBoost => _drop;
+
     public bool Roll(float dropChance) {
         return Random.Shared.NextDouble() <= dropChance * (_drop ? DROP_CHANCE_MULT : 1);
     }

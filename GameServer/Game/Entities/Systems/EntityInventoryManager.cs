@@ -216,6 +216,13 @@ public class EntityInventoryManager(World world, int capacity) : ManagerBase<Ent
         return true;
     }
 
+    // For items that were used from inside of a container
+    public void RemoveEmptyBag(EntityId containerId) {
+        ref var inv = ref _world.EntityInventories.Get(containerId);
+        if (inv.Id != EntityId.Null) // It can be gone already
+            RemoveEmptyBag(ref inv);
+    }
+
     // Only bags disappear when there's nothing left inside, chests are containers too
     private void RemoveEmptyBag(ref EntityInventory inv) {
         if (!inv.IsEmpty())

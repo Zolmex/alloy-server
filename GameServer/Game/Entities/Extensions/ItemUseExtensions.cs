@@ -97,6 +97,9 @@ public static class ItemUseExtensions {
             if (save)
                 user.GameInfo.Save();
 
+            if (!fromPlayer)
+                GameLogic.Enqueue(() => world.EntityInventories.RemoveEmptyBag(slot.ObjectId)); // Can add and remove entities
+
             return true;
         }
 

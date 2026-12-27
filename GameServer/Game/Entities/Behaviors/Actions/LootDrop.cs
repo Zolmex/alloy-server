@@ -38,6 +38,7 @@ public record LootDrop : BehaviorScript {
             return;
 
         var playerDrops = new Dictionary<int, Queue<Item>>();
+        var boostedAccIds = new HashSet<int>(); // Their bags look different
         foreach (ref var record in host.Combat.DamageRecords.AsSpan()) {
             if (record.FromAccId <= 0) // Only players can get loot
                 continue;
@@ -47,6 +48,9 @@ public record LootDrop : BehaviorScript {
                 drops = playerDrops[key] = new Queue<Item>();
             
             var boosts = new LootBoosts(ref host.World.PlayerProgress.Get(record.Id));
+            if (!_public && boosts.HasDropBoost)
+                boostedAccIds.Add(key);
+
             foreach (var loot in _loots)
                 loot.Populate(ref host, ref drops, ref record, boosts);
         }
@@ -56,14 +60,14 @@ public record LootDrop : BehaviorScript {
                 var bagType = 0;
                 var items = new List<Item>(BAG_SIZE);
                 while (items.Count < BAG_SIZE && drops.TryDequeue(out var item)) {
-                    bagType = Math.Max(bagType, item.BagType);
+                    bagType = InventoryUtils.GetBestBagType(bagType, item.BagType);
                     items.Add(item);
                 }
 
                 var pos = host.Stats.Pos;
                 pos.X += (float)Random.Shared.NextDouble() * 1.5f;
                 pos.Y += (float)Random.Shared.NextDouble() * 1.5f;
-                host.World.SpawnBag(InventoryUtils.GetBagIdFromType((BagType)bagType), pos, items, accId);
+                host.World.SpawnLootBag(bagType, boostedAccIds.Contains(accId), pos, items, accId);
             }
     }
 }

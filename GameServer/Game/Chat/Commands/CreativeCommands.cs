@@ -287,8 +287,7 @@ public class DropCommand : Command {
 
         var world = user.GameInfo.World;
         var pos = world.EntityStats.Get(user.GameInfo.PlayerId).Pos;
-        world.SpawnBag(InventoryUtils.GetBagIdFromType(BagType.Pink), pos, [new Item(item.Root)],
-            user.GameInfo.Account.Id);
+        world.SpawnDropBag(pos, new Item(item.Root), user.GameInfo.Account.Id);
     }
 }
 
