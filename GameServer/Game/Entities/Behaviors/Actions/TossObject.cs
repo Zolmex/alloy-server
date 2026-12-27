@@ -19,7 +19,7 @@ public class TossObjectInfo {
 }
 
 public record TossObject : BehaviorScript {
-    private const int THROW_TIME_MS = 1500; // How long the client shows the throw for
+    private const int THROW_TIME_MS = 1500;
 
     private readonly float? _angle;
     private readonly string[] _children;
@@ -141,7 +141,7 @@ public record TossObject : BehaviorScript {
                         (byte)ShowEffectIndex.Throw,
                         hostId,
                         0xFFBF00,
-                        0,
+                        THROW_TIME_MS,
                         target,
                         default
                     )));

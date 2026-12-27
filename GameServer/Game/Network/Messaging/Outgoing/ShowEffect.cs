@@ -42,6 +42,11 @@ public readonly record struct ShowEffect(
                 wtr.Write(new WorldPosData(EffectParam, 0)); // The client reads the radius from a position
                 break;
             case ShowEffectIndex.Throw:
+                wtr.Write(TargetId.Value);
+                wtr.Write(Pos1);
+                wtr.WriteColor(Color);
+                wtr.Write((int)EffectParam); // How long it takes to land, in milliseconds
+                break;
             case ShowEffectIndex.Line:
             case ShowEffectIndex.Flow:
             case ShowEffectIndex.Lightning:
