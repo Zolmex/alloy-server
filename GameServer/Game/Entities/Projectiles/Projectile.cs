@@ -13,13 +13,10 @@ using GameServer.Utilities;
 
 namespace GameServer.Game.Entities.Projectiles;
 
+// Shot by a player or its abilities. The ones from enemies are EnemyShots
 public struct Projectile : IEntityIdentifiable, IDisposable {
     public const float HIT_DIST_SQR = 0.5f * 0.5f;
 
-    // Players report their own hits, enemies aren't exactly here on their screens. This is only for clients that don't
-    // report them, so it has to be a clear hit
-    private const float UNREPORTED_HIT_DIST_SQR = 0.25f * 0.25f;
-    
     public EntityId Id { get; set; }
 
     public readonly WorldPosData StartPos;
@@ -41,12 +38,10 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
     public ushort LocalId;
 
     private readonly World _world;
-    private Vector2 _lastPos;
     
     public Projectile(World world, WorldPosData startPos, EntityId ownerId, ref RealmTime time) {
         _world = world;
         StartPos = startPos;
-        _lastPos = startPos;
         OwnerId = ownerId;
         StartTime = time.TotalElapsedMs;
         var user = _world.Users.TryGetValue(OwnerId, out var userOwner);
@@ -73,38 +68,12 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
         if (time.TotalElapsedMs >= EndTime)
             return true;
 
-        if (!MultiHit && Hit.Count != 0)
+        if (!ServerHits || (!MultiHit && Hit.Count != 0))
             return false;
 
         var pos = StartPos + Path.PositionAt((int)(time.TotalElapsedMs - StartTime), LocalId, Angle);
-        if (ServerHits) {
-            HitEnemies(pos.ToWorldPos());
-            return false;
-        }
-
-        var targets = _world.EntityProjectiles.Get(OwnerId);
-        if (targets.Id == EntityId.Null)
-            return true;
-        
-        foreach (var targetId in targets.TargetIds) {
-            if (!MultiHit && Hit.Count != 0)
-                break;
-
-            ref var targetStats = ref _world.EntityStats.Get(targetId);
-            if (DistSqrToPath(targetStats.Pos, _lastPos, pos) <= UNREPORTED_HIT_DIST_SQR)
-                TryHitEntity(targetId);
-        }
-
-        _lastPos = pos;
+        HitEnemies(pos.ToWorldPos());
         return false;
-    }
-
-    // Fast projectiles would skip over players if only their position on each tick was checked
-    private static float DistSqrToPath(Vector2 point, Vector2 from, Vector2 to) {
-        var path = to - from;
-        var lengthSqr = path.LengthSquared();
-        var progress = lengthSqr == 0 ? 0 : Math.Clamp(Vector2.Dot(point - from, path) / lengthSqr, 0f, 1f);
-        return Vector2.DistanceSquared(point, from + path * progress);
     }
 
     private void HitEnemies(WorldPosData pos) {
@@ -125,9 +94,8 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
         if (Hit.Add(enId, true) == -1)
             return;
 
-        // Clients show the damage of their own hits on enemies, but not the damage they take
-        var showText = _world.Users.ContainsKey(enId);
-        _world.HitEntity(enId, OwnerId, OwnerAccId, Damage, Effects, showText, ArmorPiercing);
+        // Clients show the damage of their own hits by themselves
+        _world.HitEntity(enId, OwnerId, OwnerAccId, Damage, Effects, false, ArmorPiercing);
     }
 
     public void Dispose() {

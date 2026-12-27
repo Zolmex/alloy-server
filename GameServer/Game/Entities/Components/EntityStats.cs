@@ -9,6 +9,7 @@ using Common.Resources.Xml;
 using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
+using GameServer.Game.Entities.Projectiles;
 using GameServer.Game.Worlds;
 using GameServer.Utilities;
 
@@ -20,6 +21,8 @@ public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
     // What entities start with, by object type. Realms have hundreds of thousands of objects that never change
     private static readonly ConcurrentDictionary<ushort, DefaultStats> _defaults = new();
 
+    private const int ENEMY_HISTORY = 160; // One for each tick that it moves, has to cover how late clients can be
+    private const int PLAYER_HISTORY = 512; // Also has to cover how long projectiles last
     private const float WALK_STEP = 0.4f; // Has to be under half a tile, or it could skip walls
 
     private record DefaultStats(StatValue[] Values, BitMask256 Mask);
@@ -30,6 +33,7 @@ public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
     public WorldPosData Pos;
     public WorldPosData PrevPos;
     public WorldPosData SpawnPos;
+    public PositionHistory History { get; private set; } // Null if it has never moved, except for players
     public BitMask256 Flags;
     
     public StatValue[] Stats { get; private set; } // Shared with every entity of the same type until one of them changes
@@ -44,11 +48,14 @@ public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
     private BitMask256 _statUpdatesMask;
     private bool _ownsStats = false;
     private bool _spawnSet = false;
+    private bool _hasPrevPos = false;
 
     public EntityStats(World world, ref Entity en) {
         Id = en.Id;
         _world = world;
         Type = en.Type;
+        if (Type == EntityType.Player)
+            History = new PositionHistory(PLAYER_HISTORY);
 
         // Players get all of these when they first see the entity, so they don't count as updates
         var defaults = _defaults.GetOrAdd(en.ObjectType, CreateDefaults);
@@ -199,9 +206,24 @@ public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
         PrivateMask.Set(id);
     }
 
-    public void Tick() {
+    // Players were already told about its position on this tick
+    private void UpdateHistory(ref RealmTime time) {
+        if (_hasPrevPos && PrevPos == Pos)
+            return;
+
+        if (History == null && _hasPrevPos && Type is EntityType.Enemy or EntityType.Character or EntityType.Ally) {
+            History = new PositionHistory(ENEMY_HISTORY);
+            History.Add(long.MinValue, PrevPos);
+        }
+
+        History?.Add(time.TotalElapsedMs, Pos);
         PrevPos = Pos;
-        
+        _hasPrevPos = true;
+    }
+
+    public void Tick(ref RealmTime time) {
+        UpdateHistory(ref time);
+
         StatUpdateCount = 0;
         if (_statUpdatesMask.IsEmpty)
             ReturnStatUpdates();

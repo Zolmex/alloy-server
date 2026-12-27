@@ -108,6 +108,13 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
         DamageRecords.Add(new DamageRecord(fromId, damage, fromAccId));
     }
 
+    // Projectiles can outlive whoever shot them. To be called after the damage, it's only used by the death screen
+    public void NameAttacker(EntityId fromId, string name) {
+        foreach (ref var record in DamageRecords.AsSpan())
+            if (record.Id == fromId)
+                record.FromName = name;
+    }
+
     // Damage that ignores defense has another color
     public void DamageWithText(EntityId fromId, int damage, int fromAccId, bool pierced = false) {
         if (Id == EntityId.Null)
@@ -173,11 +180,12 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
                 continue;
 
             ref var killer = ref _world.Entities.Get(record.Id);
-            if (killer.Id == EntityId.Null)
+            var killerName = killer.Id == EntityId.Null ? record.FromName : killer.Desc.DisplayName;
+            if (killerName == null)
                 continue;
 
             maxDamage = record.DamageDealt;
-            name = killer.Desc.DisplayName;
+            name = killerName;
         }
 
         return name;

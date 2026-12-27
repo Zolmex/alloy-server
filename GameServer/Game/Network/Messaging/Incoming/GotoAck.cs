@@ -14,6 +14,6 @@ public record GotoAck : IIncomingPacket {
         if (user.GameInfo.State != GameState.Playing)
             return;
 
-        user.GameInfo.World.PlayerProgress.Get(user.GameInfo.PlayerId).Teleporting = false;
+        user.GameInfo.World.PlayerTimelines.Get(user.GameInfo.PlayerId).HandleGotoAck();
     }
 }

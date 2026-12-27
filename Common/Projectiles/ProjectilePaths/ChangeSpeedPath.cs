@@ -58,8 +58,4 @@ public class ChangeSpeedPath : ProjectilePathSegment {
         wtr.Write(CooldownOffset);
         wtr.Write(Repeat);
     }
-
-    public override ProjectilePathSegment Clone() {
-        return new ChangeSpeedPath(Speed, Increment, Cooldown, FixedAngle, LifetimeMs, CooldownOffset, Repeat, TimeOffset);
-    }
 }

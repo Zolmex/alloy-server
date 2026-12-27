@@ -8,6 +8,7 @@ public record struct DamageRecord : IEntityIdentifiable {
     
     public int DamageDealt;
     public readonly int FromAccId;
+    public string FromName; // Only for projectiles of enemies, which could be dead by now
     
     public DamageRecord(EntityId fromId, int damageDealt, int fromAccId) {
         Id = fromId;

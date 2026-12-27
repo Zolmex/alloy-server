@@ -18,7 +18,7 @@ public class EntityStatsManager(World world, int capacity) : ChangeTrackingManag
     }
 
     protected override void TickComponent(ref EntityStats stats, ref RealmTime time) {
-        stats.Tick();
+        stats.Tick(ref time);
         if (stats.StatUpdateCount == 0)
             return;
 

@@ -236,7 +236,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
 
     private void DropEntities(User user, ref EntityStats playerStats, ref PlayerSight sight) {
         _removedEntities.Reset();
-        foreach (var enId in sight.VisibleEntities) {
+        foreach (var enId in sight.VisibleEntities.Keys) {
             ref var en = ref _world.Entities.Get(enId);
             if (en.Id != EntityId.Null) {
                 if (en.Type == EntityType.Player) {
@@ -253,8 +253,10 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
             _removedEntities.Add(enId);
         }
 
+        ref var timeline = ref _world.PlayerTimelines.Get(sight.Id);
         foreach (var enId in _removedEntities) {
             sight.VisibleEntities.Remove(enId);
+            timeline.RemoveAlly(enId);
             _dropEntities.Add(new ObjectDropData { ObjectId = enId });
         }
     }
@@ -277,9 +279,12 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
             return;
 
         sight.PlayersVersion = _playersVersion;
+        ref var timeline = ref _world.PlayerTimelines.Get(sight.Id);
         foreach (var playerId in _players)
-            if (CanSeePlayer(ref sight, playerId) && sight.VisibleEntities.Add(playerId)) {
+            if (CanSeePlayer(ref sight, playerId) && sight.VisibleEntities.TryAdd(playerId, timeline.NextTick)) {
                 ref var stats = ref _world.EntityStats.Get(playerId);
+                if (playerId != sight.Id)
+                    timeline.AddAlly(playerId, stats.History);
                 var data = GetObjectData(_world.Entities.Get(playerId).ObjectType, ref stats);
                 if (playerId == sight.Id)
                     data.Status.PrivacyMask = stats.PrivateMask;
@@ -292,6 +297,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     }
 
     private void AddEntities(User user, ref EntityStats playerStats, ref PlayerSight sight) {
+        var tickId = _world.PlayerTimelines.Get(sight.Id).NextTick;
         foreach (var en in _world.Map.GetEntitiesWithin(playerStats.Pos, SIGHT_RADIUS_SQR)) {
             if (en.Type == EntityType.Player || !IsVisible(user, ref sight, en.Id, en.Type, en.X, en.Y))
                 continue;
@@ -299,7 +305,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
             ref var stats = ref _world.EntityStats.Get(en.Id);
             if (HasUpdates(ref stats))
                 sight.Statuses.Add(GetStatusData(ref stats));
-            if (sight.VisibleEntities.Add(en.Id))
+            if (sight.VisibleEntities.TryAdd(en.Id, tickId))
                 _newEntities.Add(GetObjectData(en.ObjectType, ref stats));
         }
     }
@@ -356,7 +362,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
 
     // Has to be sent even when there's nothing new, the client only sends its position as a response to this
     private void ProcessNewtick(User user, ref PlayerSight sight) {
-        user.SendPacket(new NewTick(sight.Statuses));
+        user.SendPacket(new NewTick(_world.PlayerTimelines.Get(sight.Id).AddTick(), sight.Statuses));
     }
 
     // Doesn't check the distance

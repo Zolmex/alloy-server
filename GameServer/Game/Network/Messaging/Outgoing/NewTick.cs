@@ -11,13 +11,16 @@ namespace GameServer.Game.Network.Messaging.Outgoing;
 public readonly struct NewTick : IOutgoingPacket {
     public PacketId ID => PacketId.NEWTICK;
 
+    private readonly int _tickId;
     private readonly PooledList<ObjectStatusData> _statuses;
 
-    public NewTick(PooledList<ObjectStatusData> statuses) {
+    public NewTick(int tickId, PooledList<ObjectStatusData> statuses) {
+        _tickId = tickId;
         _statuses = statuses;
     }
     
     public void Write(ref SpanWriter wtr) {
+        wtr.Write(_tickId);
         var span = _statuses.AsSpan();
         wtr.Write((short)span.Length);
         for (int i = 0; i < span.Length; i++)

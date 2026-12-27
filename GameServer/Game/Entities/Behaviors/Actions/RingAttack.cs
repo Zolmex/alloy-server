@@ -102,7 +102,8 @@ public record RingAttack : BehaviorScript {
         var path = ProjectilePathSegment.ParsePath(projProps).ToPath();
         host.World.EnemyShootProjectiles(default, host.Id, 
             _projectileIndex, angle.Rad2Deg(), dmg, (byte)count,
-            angleInc.Rad2Deg(), path, path.LifetimeMs, projProps.MultiHit, projProps.ArmorPiercing, projProps.Effects, ref time);
+            angleInc.Rad2Deg(), path, path.LifetimeMs, projProps.MultiHit, projProps.PassesCover, projProps.ArmorPiercing,
+            projProps.Effects);
 
         state.CoolDownLeft = _coolDownMS;
         return BehaviorTickState.BehaviorActive;

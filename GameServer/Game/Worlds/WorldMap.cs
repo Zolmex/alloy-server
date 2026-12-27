@@ -34,6 +34,8 @@ public class WorldMap {
     private readonly ushort[] _objectTypes;
     private readonly TileFlags[] _flags;
     private readonly EntityId[] _objectIds;
+    // What was in each tile before its object was removed or replaced, by index. Clients take a while to find out
+    private readonly Dictionary<int, (TileFlags Flags, long RemovedAt)> _oldFlags = [];
 
     public WorldMap(World world, MapData data) {
         _world = world;
@@ -76,6 +78,14 @@ public class WorldMap {
     public ushort GetGroundType(int x, int y) => _groundTypes[GetIndex(x, y)];
     public ushort GetObjectType(int x, int y) => _objectTypes[GetIndex(x, y)];
     public TileFlags GetFlags(int x, int y) => _flags[GetIndex(x, y)];
+
+    // Includes the flags of the last object if it was still there at the given world time
+    public TileFlags GetFlagsSince(int x, int y, long worldTime) {
+        var index = GetIndex(x, y);
+        var flags = _flags[index];
+        return _oldFlags.TryGetValue(index, out var old) && old.RemovedAt >= worldTime ? flags | old.Flags : flags;
+    }
+
     public EntityId GetObjectId(int x, int y) => _objectIds[GetIndex(x, y)];
     public bool BlocksSight(int x, int y) => (_flags[GetIndex(x, y)] & TileFlags.BlocksSight) != 0;
     public void SetGroundType(int x, int y, ushort type) => _groundTypes[GetIndex(x, y)] = type;
@@ -89,6 +99,9 @@ public class WorldMap {
             : MakeFlags(desc.BlocksSight, desc.FullOccupy, desc.EnemyOccupySquare, desc.OccupySquare);
         if (((flags ^ _flags[index]) & TileFlags.BlocksSight) != 0)
             SightVersion++;
+
+        if ((_flags[index] & ~flags) != 0)
+            _oldFlags[index] = (_flags[index], GameLogic.WorldTime.TotalElapsedMs);
 
         _objectTypes[index] = desc?.ObjectType ?? 0;
         _flags[index] = flags;

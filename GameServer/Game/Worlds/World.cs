@@ -52,6 +52,7 @@ public class World {
     public readonly PlayerChatManager PlayerChat;
     public readonly PlayerProgressManager PlayerProgress;
     public readonly PlayerTradesManager PlayerTrades;
+    public readonly PlayerTimelinesManager PlayerTimelines;
 
     public readonly List<string> TextCache = [];
     public ImmutableDictionary<EntityId, User> Users;
@@ -93,6 +94,7 @@ public class World {
         PlayerChat = new PlayerChatManager(this, 100);
         PlayerProgress = new PlayerProgressManager(this, 100);
         PlayerTrades = new PlayerTradesManager(this, 100);
+        PlayerTimelines = new PlayerTimelinesManager(this, 100);
 
         Users = ImmutableDictionary<EntityId, User>.Empty;
 
@@ -217,6 +219,8 @@ public class World {
                 PlayerProgress.Add(ref progress);
                 var trade = new PlayerTrade(this, ref en);
                 PlayerTrades.Add(ref trade);
+                var timeline = new PlayerTimeline(this, ref en);
+                PlayerTimelines.Add(ref timeline);
                 enProjectiles = new EntityProjectiles(this, ref en);
                 EntityProjectiles.Add(ref enProjectiles);
                 combat = new EntityCombat(this, ref en);
@@ -258,6 +262,7 @@ public class World {
         PlayerChat.Remove(entityId);
         PlayerProgress.Remove(entityId);
         PlayerTrades.Remove(entityId);
+        PlayerTimelines.Remove(entityId);
         Users = Users.Remove(entityId);
     }
 
@@ -354,6 +359,7 @@ public class World {
         start = TickProfiler.End(ProfiledSystem.EntityEvents, start);
         EntityCombat.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.EntityCombat, start);
+        PlayerTimelines.Tick(ref time);
         PlayerProgress.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.PlayerProgress, start);
         PlayerTrades.Tick(ref time);

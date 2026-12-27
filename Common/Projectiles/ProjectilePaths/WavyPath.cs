@@ -31,8 +31,4 @@ public class WavyPath : ProjectilePathSegment {
         p.Y = dist * MathF.Sin(theta);
         return p;
     }
-
-    public override ProjectilePathSegment Clone() {
-        return new WavyPath(Speed, FixedAngle, LifetimeMs, TimeOffset);
-    }
 }

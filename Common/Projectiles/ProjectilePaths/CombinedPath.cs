@@ -10,7 +10,7 @@ using Common.Resources.Xml.Descriptors;
 namespace Common.Projectiles.ProjectilePaths;
 
 public class CombinedPath : ProjectilePathSegment {
-    private readonly ProjectilePathSegment[] _segments;
+    private ProjectilePathSegment[] _segments;
 
     public CombinedPath(int? timeOffset = null, params ProjectilePathSegment[] segments)
         : base(PathType.CombinedPath, 0, timeOffset: timeOffset) {
@@ -59,6 +59,8 @@ public class CombinedPath : ProjectilePathSegment {
     }
 
     public override ProjectilePathSegment Clone() {
-        return new CombinedPath(TimeOffset, (ProjectilePathSegment[])_segments.Clone());
+        var ret = (CombinedPath)base.Clone();
+        ret._segments = _segments.Select(i => i.Clone()).ToArray();
+        return ret;
     }
 }

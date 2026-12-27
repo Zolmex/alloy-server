@@ -298,7 +298,8 @@ public record Shoot : BehaviorScript {
         host.World.EnemyShootProjectiles(new WorldPosData(_xOffset, _yOffset), host.Id, 
             _projectilePropsId, startAngle.Rad2Deg(), dmg, _count,
             _shootAngle.Rad2Deg(), _path,
-            _path.LifetimeMs, projProps.MultiHit, projProps.ArmorPiercing, projProps.Effects, ref time);
+            _path.LifetimeMs, projProps.MultiHit, projProps.PassesCover, projProps.ArmorPiercing,
+            projProps.Effects);
 
         shootInfo.CooldownLeft = _cooldownMs;
         return BehaviorTickState.BehaviorActive;

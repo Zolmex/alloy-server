@@ -26,9 +26,6 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     public int FameXp; // XP left over after converting it to fame
     public long NextTeleport;
     public long NextAbilityUse;
-    public bool Teleporting; // The client hasn't acknowledged its new position yet
-    public float MoveAllowance; // Tiles that the client can move right now
-    public long LastMove;
     public float ShotAllowance; // Weapon projectiles that the client can shoot right now
     public long LastShot;
     public float MoveAngle; // Direction of the last movement, in radians

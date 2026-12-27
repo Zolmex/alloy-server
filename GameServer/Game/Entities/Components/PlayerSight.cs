@@ -12,7 +12,7 @@ namespace GameServer.Game.Entities.Components;
 public struct PlayerSight : IEntityIdentifiable, IDisposable {
     public EntityId Id { get; set; }
 
-    public HashSet<EntityId> VisibleEntities = []; // Doesn't include scenery
+    public Dictionary<EntityId, int> VisibleEntities = []; // And the tick when the client started seeing them. Doesn't include scenery
     public HashSet<EntityId> VisibleScenery = [];
     public PooledList<ObjectStatusData> Statuses = new(50);
     public TileWindow VisibleTiles = new(PlayerSightManager.SIGHT_RADIUS);

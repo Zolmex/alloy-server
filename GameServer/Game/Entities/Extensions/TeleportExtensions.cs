@@ -19,16 +19,16 @@ public static class TeleportExtensions {
             var world = user.GameInfo.World;
             var playerId = user.GameInfo.PlayerId;
             ref var progress = ref world.PlayerProgress.Get(playerId);
+            ref var timeline = ref world.PlayerTimelines.Get(playerId);
             if (!force) {
-                if (progress.Teleporting || user.GetTeleportCooldown() > 0)
+                if (timeline.IsTeleporting || user.GetTeleportCooldown() > 0)
                     return false;
 
                 progress.NextTeleport = GameLogic.WorldTime.TotalElapsedMs + TELEPORT_COOLDOWN_MS;
                 user.GameInfo.Char.ExplorationStats.Teleports++;
             }
 
-            // Movement sent before the client moves to the new position is ignored until GotoAck
-            progress.Teleporting = true;
+            timeline.AddGoto(pos);
             world.EntityStats.Get(playerId).Move(pos.X, pos.Y);
             foreach (var other in world.Users.Values) {
                 if (other != user && user.GameInfo.Account.IsHidden)

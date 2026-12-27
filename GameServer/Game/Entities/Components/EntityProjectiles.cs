@@ -17,11 +17,8 @@ public struct EntityProjectiles : IEntityIdentifiable, IDisposable {
     
     public EntityId Id { get; set; }
 
-    public readonly PooledList<EntityId> TargetIds = new(); // Possible hit targets
-    
     private readonly World _world;
     private EntityId[] _localToGlobalIds; // Most entities never shoot, so it's only created when needed
-    private long _timeToClear;
     private ushort _nextProjId;
     private byte _nextServerShotId;
     
@@ -30,13 +27,17 @@ public struct EntityProjectiles : IEntityIdentifiable, IDisposable {
         _world = world;
     }
 
-    // To be called before adding the targets of a new shot. The ones from previous shots are kept while those can still hit
-    public void PrepareTargets(long now, int lifetimeMs) {
-        if (now >= _timeToClear)
-            TargetIds.Reset();
-        _timeToClear = now + lifetimeMs;
+    // For enemies. Their projectiles don't have global ids, each player that sees them keeps track of its own. Returns the
+    // first local id, the rest go after it because clients only get told about that one
+    public ushort Reserve(int count) {
+        if (_nextProjId + count > MAX_PROJECTILES)
+            _nextProjId = 0;
+
+        var ret = _nextProjId;
+        _nextProjId += (ushort)count;
+        return ret;
     }
-    
+
     public ushort Add(EntityId globalId) { // Returns local projectile id
         if (_nextProjId >= MAX_PROJECTILES)
             _nextProjId = 0;
@@ -71,13 +72,8 @@ public struct EntityProjectiles : IEntityIdentifiable, IDisposable {
         return _localToGlobalIds == null || localId is < 0 or >= MAX_PROJECTILES + MAX_SERVER_SHOTS ? EntityId.Null : _localToGlobalIds[localId];
     }
 
-    public void AddTarget(EntityId targetId) {
-        TargetIds.Add(targetId, true);
-    }
-    
     public void Dispose() {
         if (_localToGlobalIds != null)
             ArrayPool<EntityId>.Shared.Return(_localToGlobalIds);
-        TargetIds.Dispose();
     }
 }

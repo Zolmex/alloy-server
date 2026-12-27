@@ -46,8 +46,4 @@ public class AmplitudePath : ProjectilePathSegment {
         wtr.Write(amplitude);
         wtr.Write(frequency);
     }
-
-    public override ProjectilePathSegment Clone() {
-        return new AmplitudePath(Speed, amplitude, frequency, FixedAngle, LifetimeMs, TimeOffset);
-    }
 }

@@ -23,7 +23,7 @@ public record TeleportPlayer : BehaviorScript {
         var target = _isMapPosition ? new WorldPosData(_x, _y) : new WorldPosData(pos.X + _x, pos.Y + _y);
         var teleported = false;
         foreach (var user in host.World.Map.GetUsersWithin(pos, _rangeSqr).ToList()) { // They get moved while going through them
-            if (host.World.PlayerProgress.Get(user.GameInfo.PlayerId).Teleporting) // Its client hasn't moved yet
+            if (host.World.PlayerTimelines.Get(user.GameInfo.PlayerId).IsTeleporting) // Its client hasn't moved yet
                 continue;
 
             teleported |= user.TeleportTo(target, true);

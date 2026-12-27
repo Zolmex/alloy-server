@@ -63,7 +63,7 @@ public class ProjectilePathSegment {
     }
 
     public virtual ProjectilePathSegment Clone() {
-        return new ProjectilePathSegment(0, 0);
+        return (ProjectilePathSegment)MemberwiseClone();
     }
 
     public static ProjectilePathSegment ParsePath(ProjectileDesc projDesc) {

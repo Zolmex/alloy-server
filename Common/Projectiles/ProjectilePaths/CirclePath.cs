@@ -29,8 +29,7 @@ public class CirclePath : ProjectilePathSegment {
         ApplyModifiers(ref elapsedLifetimeMs);
 
         var elapsedSeconds = elapsedLifetimeMs / 1000f;
-        if (elapsedSeconds != 0)
-            angle = GetAngle(angle) + Speed * elapsedSeconds * 360f.Deg2Rad();
+        angle = GetAngle(angle) + Speed * elapsedSeconds * 360f.Deg2Rad();
 
         p.X = MathF.Cos(angle) * radius;
         p.Y = MathF.Sin(angle) * radius;
@@ -40,9 +39,5 @@ public class CirclePath : ProjectilePathSegment {
     public override void Write(ref SpanWriter wtr) {
         base.Write(ref wtr);
         wtr.Write(radius);
-    }
-
-    public override ProjectilePathSegment Clone() {
-        return new CirclePath(Speed / 50, radius, FixedAngle, LifetimeMs, TimeOffset);
     }
 }

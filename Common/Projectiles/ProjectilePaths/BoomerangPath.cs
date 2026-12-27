@@ -27,8 +27,4 @@ public class BoomerangPath : ProjectilePathSegment {
         p.Y = dist * MathF.Sin(GetAngle(angle));
         return p;
     }
-
-    public override ProjectilePathSegment Clone() {
-        return new BoomerangPath(Speed, FixedAngle, LifetimeMs, TimeOffset);
-    }
 }

@@ -15,17 +15,21 @@ public class GameLogic {
     public static int TPS;
 
     private static readonly ConcurrentQueue<Action> _pendingActions = [];
+    private static readonly Stopwatch _clock = new();
+
+    // Unlike WorldTime, it also advances between ticks
+    public static long Now => _clock.ElapsedMilliseconds;
     
     public static void Run(int mspt) {
         TPS = 1000 / mspt;
         
         var lagMs = (int)(mspt * 1.5);
-        var sw = Stopwatch.StartNew();
+        _clock.Start();
         var lastTickMs = 0L;
         while (true) {
             Update();
 
-            var now = sw.ElapsedMilliseconds;
+            var now = Now;
             var elapsed = now - lastTickMs;
             if (elapsed < mspt) {
                 // Give up the core, but keep polling network I/O between ticks. Sleeping can take longer than requested,

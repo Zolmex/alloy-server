@@ -62,26 +62,44 @@ public static class CombatExtensions {
                 world.ShowNotification(conditions.Id, fromId, _effectNames[(int)effect], EFFECT_TEXT_COLOR);
         }
 
-        // Projectiles come out of the enemy, the offset is only for the ones that have to start away from it
+        // Projectiles come out of the enemy, the offset is only for the ones that have to start away from it. What they hit
+        // depends on where each player sees them, so that's up to the timelines
         public void EnemyShootProjectiles(WorldPosData offset,
             EntityId ownerId, byte propsId, float angleDeg, int damage, byte count, float angleIncDeg,
-            ProjectilePath path, int lifetimeMs, bool multiHit, bool armorPiercing,
-            (ConditionEffectIndex, int)[] effects, ref RealmTime time) {
-            var startPos = world.EntityStats.Get(ownerId).Pos + offset;
-            var firstProjId = world.SpawnProjectiles(startPos, ownerId, angleDeg, angleIncDeg, damage, count, path,
-                lifetimeMs, multiHit, armorPiercing, effects, ref time);
-            
+            ProjectilePath path, int lifetimeMs, bool multiHit, bool passesCover, bool armorPiercing,
+            (ConditionEffectIndex, int)[] effects) {
             ref var enProjs = ref world.EntityProjectiles.Get(ownerId);
             if (enProjs.Id == EntityId.Null)
                 return;
 
-            enProjs.PrepareTargets(time.TotalElapsedMs, lifetimeMs);
-            foreach (var plrId in world.Map.GetPlayersWithin(startPos, _shotSightRadiusSqr)) {
-                enProjs.AddTarget(plrId); // Cache for hit validation
+            ref var ownerStats = ref world.EntityStats.Get(ownerId);
+            var volley = new EnemyVolley {
+                OwnerId = ownerId,
+                OwnerName = world.Entities.Get(ownerId).Desc.DisplayName,
+                OwnerHistory = ownerStats.History,
+                OwnerPos = ownerStats.PrevPos,
+                Offset = offset,
+                FirstId = enProjs.Reserve(count),
+                Count = count,
+                AngleDeg = angleDeg,
+                AngleIncDeg = angleIncDeg,
+                Path = path,
+                LifetimeMs = lifetimeMs,
+                Damage = damage,
+                MultiHit = multiHit,
+                PassesCover = passesCover,
+                ArmorPiercing = armorPiercing,
+                Effects = effects
+            };
 
-                var user = world.Users[plrId];
-                user.SendPacket(new EnemyShoot(
-                    firstProjId,
+            foreach (var plrId in world.Map.GetPlayersWithin(ownerStats.Pos + offset, _shotSightRadiusSqr)) {
+                // Clients ignore shots from enemies that they haven't been told about
+                if (!world.PlayerSights.Get(plrId).VisibleEntities.TryGetValue(ownerId, out var firstTick))
+                    continue;
+
+                world.PlayerTimelines.Get(plrId).AddVolley(volley, firstTick);
+                world.Users[plrId].SendPacket(new EnemyShoot(
+                    volley.FirstId,
                     ownerId,
                     propsId,
                     offset,
