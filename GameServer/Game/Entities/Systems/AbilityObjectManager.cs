@@ -261,7 +261,7 @@ public class AbilityObjectManager(World world) {
                 if (distSqr > PET_LOST_RADIUS_SQR)
                     stats.Move(ownerPos.X, ownerPos.Y);
                 else if (distSqr > PET_FOLLOW_RADIUS_SQR)
-                    stats.MoveTowards(ref time, ref ownerPos, PET_SPEED);
+                    stats.MoveTowards(ref time, ref ownerPos, PET_SPEED, true);
                 break;
         }
 

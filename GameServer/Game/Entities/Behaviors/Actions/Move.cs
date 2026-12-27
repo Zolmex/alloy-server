@@ -57,7 +57,7 @@ public record Move : BehaviorScript {
         var elapsedTimePerc = (time.TotalElapsedMs - moveInfo.MoveStarted) / 1000f / _moveTime;
         if (_ease != Ease.None)
             Easing.EaseVal(_ease, ref elapsedTimePerc);
-        host.Stats.Move(moveInfo.StartPos + _move * elapsedTimePerc);
+        host.Stats.Walk(moveInfo.StartPos + _move * elapsedTimePerc);
         
         if (firstMove)
             return BehaviorTickState.BehaviorActivate;

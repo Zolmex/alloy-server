@@ -77,7 +77,7 @@ public record StayAwayFrom : BehaviorScript {
             dist *= -speed;
             var newX = host.Stats.Pos.X + dist.X;
             var newY = host.Stats.Pos.Y + dist.Y;
-            host.Stats.Move(newX, newY);
+            host.Stats.Walk(newX, newY);
             return BehaviorTickState.BehaviorActive;
         }
 

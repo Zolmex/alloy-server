@@ -75,7 +75,7 @@ public record Follow : BehaviorScript {
             var dist = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
             var speed = host.Stats.GetSpeed(_speed) * (time.ElapsedMsDelta / 1000f);
             dist *= speed;
-            host.Stats.Move(host.Stats.Pos + dist);
+            host.Stats.Walk(host.Stats.Pos + dist);
 
             if (followInfo.FirstTick) {
                 followInfo.FirstTick = false;

@@ -108,15 +108,17 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
         DamageRecords.Add(new DamageRecord(fromId, damage, fromAccId));
     }
 
-    public void DamageWithText(EntityId fromId, int damage, int fromAccId) {
+    // Damage that ignores defense has another color
+    public void DamageWithText(EntityId fromId, int damage, int fromAccId, bool pierced = false) {
         if (Id == EntityId.Null)
             return;
 
         Damage(fromId, damage, fromAccId);
+        var color = pierced ? 0x9000FF : 0xFF0000;
         if (_world.Users.TryGetValue(Id, out var user)) // Only players have an user
-            user.SendPacket(new Notification(Id, "-" + damage, 0xFF0000));
+            user.SendPacket(new Notification(Id, "-" + damage, color));
         else if (damage > 0)
-            _world.ShowDamage(Id, fromId, damage);
+            _world.ShowDamage(Id, fromId, damage, color);
     }
 
     public void Tick(ref RealmTime time) {

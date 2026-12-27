@@ -71,7 +71,7 @@ public record Protect : BehaviorScript {
                     var dist = host.Stats.GetSpeed(_speed) * (time.ElapsedMsDelta / 1000f);
                     var newX = host.Stats.Pos.X + vect.X * dist;
                     var newY = host.Stats.Pos.Y + vect.Y * dist;
-                    host.Stats.Move(newX, newY);
+                    host.Stats.Walk(newX, newY);
                     moved = true;
                 }
                 else {

@@ -28,14 +28,14 @@ public record BackAndForth : BehaviorScript {
 
         var moveDist = host.Stats.GetSpeed(_speed) * (time.ElapsedMsDelta / 1000f);
         if (backAndForthState.Distance > 0) {
-            host.Stats.Move(host.Stats.Pos.X + moveDist, host.Stats.Pos.Y);
+            host.Stats.Walk(host.Stats.Pos.X + moveDist, host.Stats.Pos.Y);
             backAndForthState.Distance -= moveDist;
 
             if (backAndForthState.Distance <= 0)
                 backAndForthState.Distance = -_distance;
         }
         else {
-            host.Stats.Move(host.Stats.Pos.X - moveDist, host.Stats.Pos.Y);
+            host.Stats.Walk(host.Stats.Pos.X - moveDist, host.Stats.Pos.Y);
             backAndForthState.Distance += moveDist;
 
             if (backAndForthState.Distance >= 0)

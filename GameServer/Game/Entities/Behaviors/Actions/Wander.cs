@@ -79,7 +79,7 @@ public record Wander : BehaviorScript {
             Easing.EaseVal(_ease, ref elapsedTimePerc);
         var relMove = new Vector2(MathF.Cos(wanderInfo.AngleDir) * elapsedTimePerc * _distance,
             MathF.Sin(wanderInfo.AngleDir) * elapsedTimePerc * _distance);
-        host.Stats.Move(host.Stats.Pos + relMove);
+        host.Stats.Walk(host.Stats.Pos + relMove);
         if (firstMove)
             return BehaviorTickState.BehaviorActivate;
 

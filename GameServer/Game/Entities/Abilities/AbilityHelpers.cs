@@ -71,11 +71,11 @@ public static class AbilityHelpers {
         }
 
         // For damage that the client doesn't know about
-        public void ShowDamage(EntityId targetId, EntityId ownerId, int damage) {
+        public void ShowDamage(EntityId targetId, EntityId ownerId, int damage, int color) {
             var pos = world.EntityStats.Get(targetId).Pos;
             world.Map.BroadcastNearby(pos, PlayerSightManager.SIGHT_RADIUS_SQR, user => {
                 if (user.GameInfo.Options.AllyDamage || user.GameInfo.PlayerId == ownerId)
-                    user.SendPacket(new Notification(targetId, "-" + damage, 0xFF0000));
+                    user.SendPacket(new Notification(targetId, "-" + damage, color));
             });
         }
 

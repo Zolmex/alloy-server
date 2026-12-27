@@ -51,7 +51,7 @@ public record Buzz : BehaviorScript {
 
         var newX = host.Stats.Pos.X + buzzState.Direction.X * dist;
         var newY = host.Stats.Pos.Y + buzzState.Direction.Y * dist;
-        host.Stats.Move(newX, newY);
+        host.Stats.Walk(newX, newY);
 
         buzzState.RemainingDistance -= dist;
         if (buzzState.RemainingDistance <= 0)

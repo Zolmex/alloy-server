@@ -28,7 +28,7 @@ public record MoveTo : BehaviorScript {
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
         var moveToState = host.Behavior.Resources.ResolveResource<MoveToState>(this);
         var pos = _relative ? moveToState.StartPos + _targetPos : _targetPos;
-        host.Stats.MoveTowards(ref time, ref pos, _tilesPerSecond);
+        host.Stats.MoveTowards(ref time, ref pos, _tilesPerSecond, true); // Only used in scripted scenes, which can't get stuck
         return BehaviorTickState.BehaviorActive;
     }
 }

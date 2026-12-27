@@ -135,6 +135,57 @@ public class WorldMap {
         return (tile.Flags & blocking) == 0;
     }
 
+    private bool IsOccupied(float x, float y, TileFlags flags) {
+        return x < 0 || y < 0 || !Contains((int)x, (int)y) || (GetFlags((int)x, (int)y) & flags) != 0;
+    }
+
+    // Whether there's enough space to stand here. Walls and anything else with FullOccupy need half a tile of distance
+    private bool HasSpace(float x, float y) {
+        if (IsOccupied(x, y, TileFlags.FullOccupy | TileFlags.EnemyOccupySquare | TileFlags.OccupySquare))
+            return false;
+
+        var fracX = x - (int)x;
+        var fracY = y - (int)y;
+        var sideX = fracX < 0.5f ? -1 : fracX > 0.5f ? 1 : 0; // Closest neighbors, there aren't any from the middle
+        var sideY = fracY < 0.5f ? -1 : fracY > 0.5f ? 1 : 0;
+        return (sideX == 0 || !IsOccupied(x + sideX, y, TileFlags.FullOccupy)) &&
+               (sideY == 0 || !IsOccupied(x, y + sideY, TileFlags.FullOccupy)) &&
+               (sideX == 0 || sideY == 0 || !IsOccupied(x + sideX, y + sideY, TileFlags.FullOccupy));
+    }
+
+    // Moves less than half a tile, stopping at what's in the way. The space only changes between halves of a tile
+    public void WalkStep(ref float x, ref float y, float newX, float newY) {
+        var crossesX = (x % 0.5f == 0 && newX != x) || MathF.Floor(x * 2) != MathF.Floor(newX * 2);
+        var crossesY = (y % 0.5f == 0 && newY != y) || MathF.Floor(y * 2) != MathF.Floor(newY * 2);
+        if ((!crossesX && !crossesY) || HasSpace(newX, newY) ||
+            IsOccupied(x, y, TileFlags.FullOccupy | TileFlags.EnemyOccupySquare | TileFlags.OccupySquare)) { // Let it out
+            x = newX;
+            y = newY;
+            return;
+        }
+
+        var edgeX = crossesX ? GetEdge(x, newX) : newX;
+        var edgeY = crossesY ? GetEdge(y, newY) : newY;
+        if (crossesX && crossesY) { // Slide towards the side that it's moving to the most, if possible
+            var preferX = MathF.Abs(newX - edgeX) > MathF.Abs(newY - edgeY);
+            if (preferX && HasSpace(newX, edgeY))
+                edgeX = newX;
+            else if (HasSpace(edgeX, newY))
+                edgeY = newY;
+            else if (!preferX && HasSpace(newX, edgeY))
+                edgeX = newX;
+        }
+
+        x = edgeX;
+        y = edgeY;
+    }
+
+    // Last position before entering the next half of a tile
+    private static float GetEdge(float from, float to) {
+        var edge = (int)(MathF.Max(from, to) * 2) / 2f;
+        return to > from && (int)edge > (int)from ? edge - 0.01f : edge;
+    }
+
     // Returns the entity of the given type that came with the set piece, if there's any
     public EntityId SpawnSetPiece(string spName, int spawnX, int spawnY, int mapIndex = -1, bool center = false,
         ushort findType = 0) {

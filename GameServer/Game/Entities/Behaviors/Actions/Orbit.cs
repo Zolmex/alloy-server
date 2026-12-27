@@ -83,7 +83,7 @@ public record Orbit : BehaviorScript {
 
         var newX = host.Stats.Pos.X + vect.X;
         var newY = host.Stats.Pos.Y + vect.Y;
-        host.Stats.Move(newX, newY);
+        host.Stats.Walk(newX, newY);
 
         if (orbitInfo.FirstTick) {
             orbitInfo.FirstTick = false;

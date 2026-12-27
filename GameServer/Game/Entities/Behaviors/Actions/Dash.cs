@@ -79,7 +79,7 @@ public record Dash : BehaviorScript {
 
             var dist = dashRange * elapsedTimePerc;
             var relMovePos = new Vector2(MathF.Cos(dashInfo.DashAngle) * dist, MathF.Sin(dashInfo.DashAngle) * dist);
-            host.Stats.Move(dashInfo.DashStartPos + relMovePos);
+            host.Stats.Walk(dashInfo.DashStartPos + relMovePos);
             if (damage != 0)
                 foreach (var plrId in host.World.Map.GetPlayersWithin(host.Stats.Pos, dashDamageRadius * dashDamageRadius)) {
                     if (dashInfo.HitThisDash.Add(plrId))

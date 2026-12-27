@@ -7,6 +7,29 @@ using GameServer.Game.Entities.Behaviors.Transitions;
 namespace GameServer.Game.Entities.Behaviors.Library;
 
 public partial class BehaviorLib {
+    // The green and blue vats. Each one is in the middle of 3x3 tiles
+    private const float VAT_RADIUS = 2F;
+
+    private static readonly ConditionEffectIndex[] _vatEffects = [
+        ConditionEffectIndex.Hexed, ConditionEffectIndex.Stunned, ConditionEffectIndex.Speedy
+    ];
+
+    [CharacterBehavior("Hexxer")]
+    public static State Hexxer =>
+        new(
+            new State("hex",
+                new AffectPlayers(VAT_RADIUS, false, _vatEffects)
+            )
+        );
+
+    [CharacterBehavior("DeHexxer")]
+    public static State DeHexxer =>
+        new(
+            new State("dehex",
+                new AffectPlayers(VAT_RADIUS, true, _vatEffects)
+            )
+        );
+
     [CharacterBehavior("Turret Attack")]
     public static State TurretAttack =>
         new(

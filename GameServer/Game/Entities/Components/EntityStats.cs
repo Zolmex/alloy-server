@@ -20,6 +20,8 @@ public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
     // What entities start with, by object type. Realms have hundreds of thousands of objects that never change
     private static readonly ConcurrentDictionary<ushort, DefaultStats> _defaults = new();
 
+    private const float WALK_STEP = 0.4f; // Has to be under half a tile, or it could skip walls
+
     private record DefaultStats(StatValue[] Values, BitMask256 Mask);
 
     public EntityId Id { get; set; }
@@ -89,7 +91,8 @@ public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
         return speed;
     }
     
-    public void MoveTowards(ref RealmTime time, ref WorldPosData moveTo, float tilesPerSecond) {
+    public void MoveTowards(ref RealmTime time, ref WorldPosData moveTo, float tilesPerSecond,
+        bool throughWalls = false) {
         var angle = this.GetAngleBetween(moveTo);
         var dist = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
         var speed = GetSpeed(tilesPerSecond) * (time.ElapsedMsDelta / 1000f);
@@ -97,11 +100,36 @@ public struct EntityStats : IEntityIdentifiable, IChangeTracked, IDisposable {
 
         if (moveTo.DistSqr(Pos) < dist.LengthSquared()) {
             // If the distance we're about to move is greater than the distance to the desired position, set position to the desired position
-            Move(moveTo.X, moveTo.Y);
+            if (throughWalls)
+                Move(moveTo.X, moveTo.Y);
+            else
+                Walk(moveTo.X, moveTo.Y);
             return;
         }
 
-        Move(Pos + dist);
+        if (throughWalls)
+            Move(Pos + dist);
+        else
+            Walk(Pos + dist);
+    }
+
+    public void Walk(in Vector2 vec) {
+        Walk(vec.X, vec.Y);
+    }
+
+    // Same as Move, but walls and objects that occupy their tile are in the way. It slides along them
+    public void Walk(float newX, float newY) {
+        var x = Pos.X;
+        var y = Pos.Y;
+        var dx = newX - x;
+        var dy = newY - y;
+        if (!float.IsFinite(dx) || !float.IsFinite(dy))
+            return;
+
+        var steps = (int)MathF.Ceiling(MathF.Max(MathF.Abs(dx), MathF.Abs(dy)) / WALK_STEP);
+        for (var i = 0; i < steps; i++)
+            _world.Map.WalkStep(ref x, ref y, x + dx / steps, y + dy / steps);
+        Move(x, y);
     }
     
     public void Move(in Vector2 vec) {

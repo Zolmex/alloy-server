@@ -96,7 +96,7 @@ public record Swirl : BehaviorScript {
 
         var newX = vect.X + host.Stats.Pos.X;
         var newY = vect.Y + host.Stats.Pos.Y;
-        host.Stats.Move(newX, newY);
+        host.Stats.Walk(newX, newY);
 
         return BehaviorTickState.BehaviorActive;
     }

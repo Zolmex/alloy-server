@@ -59,7 +59,7 @@ public record Circle : BehaviorScript {
         targetPos +=
             new Vector2(MathF.Cos(resource.CurrentAngle.Deg2Rad()), MathF.Sin(resource.CurrentAngle.Deg2Rad())) *
             _radius;
-        host.Stats.Move(targetPos);
+        host.Stats.Walk(targetPos);
         resource.CurrentAngle += angleInc;
         return BehaviorTickState.BehaviorActive;
     }

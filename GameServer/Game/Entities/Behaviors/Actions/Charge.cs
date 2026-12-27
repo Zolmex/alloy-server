@@ -64,7 +64,7 @@ public record Charge : BehaviorScript {
             var dist = host.Stats.GetSpeed(_speed) * (time.ElapsedMsDelta / 1000f);
             var newX = host.Stats.Pos.X + chargeState.Direction.X * dist;
             var newY = host.Stats.Pos.Y + chargeState.Direction.Y * dist;
-            host.Stats.Move(newX, newY);
+            host.Stats.Walk(newX, newY);
             if (status == BehaviorTickState.BehaviorFailed)
                 status = BehaviorTickState.BehaviorActive;
         }
