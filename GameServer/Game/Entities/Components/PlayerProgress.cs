@@ -1,5 +1,6 @@
 using Common;
 using Common.Game;
+using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
 using Common.Utilities;
 using Common.Utilities.Collections;
@@ -10,9 +11,10 @@ using GameServer.Game.Worlds.Logic;
 
 namespace GameServer.Game.Entities.Components;
 
-// Everything about a player that changes over time: regeneration, quest target and cooldowns
+// Everything about a player that changes over time: regeneration, ground damage, quest target and cooldowns
 public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     private const int FIND_QUEST_COOLDOWN = 5000;
+    private const int GROUND_DAMAGE_COOLDOWN = 500;
     private const float EFFECT_HP_PER_SECOND = 20f; // Healing and Bleeding
     private const float BASE_REGEN = 1f; // HP and MP per second, before counting the stats
     private const float HP_PER_VITALITY = 0.36f;
@@ -40,6 +42,7 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
 
     private readonly World _world;
     private long _nextQuestSearch;
+    private long _nextGroundDamage;
     private float _hpRegen; // Accumulated until it's enough for a full point
     private float _mpRegen;
     private int _activeMs; // Since the last full minute
@@ -56,6 +59,7 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
             return;
 
         Regenerate(ref stats, time.ElapsedMsDelta / 1000f);
+        TakeGroundDamage(ref stats, ref time);
         UpdateQuest(ref stats, ref time);
         CountActiveTime(time.ElapsedMsDelta);
         if (_world is not (Nexus or Vault or GuildHall)) // Nothing to use them on
@@ -161,6 +165,25 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
             StopChannel();
         else if (stats.GetInt(StatType.MP) <= 0)
             RemoveChannelEffects();
+    }
+
+    // Ignores defense, like lava
+    private void TakeGroundDamage(ref EntityStats stats, ref RealmTime time) {
+        if (time.TotalElapsedMs < _nextGroundDamage)
+            return;
+
+        var tile = _world.Map[(int)stats.Pos.X, (int)stats.Pos.Y];
+        if (!tile.Exists || tile.Desc.MaxDamage <= 0 || !_world.EntityConditions.Get(Id).CanTakeGroundDamage)
+            return;
+
+        if (XmlLibrary.ObjectDescs.TryGetValue(tile.ObjectType, out var obj) && obj.ProtectFromGroundDamage)
+            return;
+
+        _nextGroundDamage = time.TotalElapsedMs + GROUND_DAMAGE_COOLDOWN;
+        var damage = Random.Shared.Next(tile.Desc.MinDamage, Math.Max(tile.Desc.MinDamage, tile.Desc.MaxDamage) + 1);
+        ref var combat = ref _world.EntityCombat.Get(Id);
+        combat.DamageWithText(EntityId.Null, damage, -1, true);
+        combat.NameAttacker(EntityId.Null, tile.Desc.GroundId);
     }
 
     private void UpdateQuest(ref EntityStats stats, ref RealmTime time) {

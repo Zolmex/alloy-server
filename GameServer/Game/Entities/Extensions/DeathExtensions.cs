@@ -1,8 +1,10 @@
 using Common;
 using Common.Database;
 using Common.Database.Models;
+using Common.Resources.Xml;
 using Common.Utilities.Collections;
 using GameServer.Game.Chat;
+using GameServer.Game.Entities.Components;
 using GameServer.Game.Network;
 using GameServer.Game.Network.Messaging.Outgoing;
 using GameServer.Game.Worlds;
@@ -10,8 +12,12 @@ using GameServer.Game.Worlds;
 namespace GameServer.Game.Entities.Extensions;
 
 public static class DeathExtensions {
-    private const ushort GRAVESTONE = 0x0502;
-    private const int GRAVESTONE_LIFETIME_MS = 2 * 60_000;
+    private const int PERMANENT = -1;
+    private const int MAX_LEVEL = 20;
+
+    // By how many stats were maxed, starting from one
+    private static readonly ushort[] _maxedGravestones = [0x0726, 0x0727, 0x0728, 0x0729, 0x072a, 0x072b, 0x072c, 0x072d];
+
     private const int DISCONNECT_DELAY_MS = 1000; // Gives the client enough time to show the death screen
 
     extension(World world) {
@@ -28,6 +34,7 @@ public static class DeathExtensions {
 
             var deathTime = DateTime.UtcNow;
             var bonuses = user.GetFameBonuses(out var firstBorn);
+            var maxedStats = CountMaxedStats(ref stats, chr.ObjectType);
             var totalFame = stats.GetInt(StatType.CharFame) + bonuses.Sum(b => b.Fame);
 
             user.GiveDeathFame(totalFame);
@@ -48,12 +55,14 @@ public static class DeathExtensions {
                 Bonuses = bonuses
             });
 
-            var entity = new Entity(GRAVESTONE);
+            var (graveType, graveLifetime) = GetGravestone(level, maxedStats);
+            var entity = new Entity(graveType);
             ref var grave = ref world.EnterWorld(ref entity);
             var graveId = grave.Id;
             grave.Move(world, pos.X, pos.Y);
-            world.EntityStats.Get(graveId).Set(StatType.Name, acc.Name);
-            world.AddTimedAction(GRAVESTONE_LIFETIME_MS, w => w.LeaveWorld(graveId));
+            world.EntityStats.Get(graveId).Set(StatType.Name, $"{acc.Name} ({maxedStats}/{_maxedGravestones.Length}, {totalFame})");
+            if (graveLifetime != PERMANENT)
+                world.AddTimedAction(graveLifetime, w => w.LeaveWorld(graveId));
 
             ChatManager.ServerInfo($"{acc.Name} died at level {level} killed by {killer}!");
 
@@ -63,5 +72,25 @@ public static class DeathExtensions {
                     user.Disconnect(reason: DisconnectReason.Death);
             });
         }
+    }
+
+    // Boosts don't count
+    private static int CountMaxedStats(ref EntityStats stats, ushort classType) {
+        var count = 0;
+        foreach (var (stat, desc) in XmlLibrary.PlayerDescs[classType].Stats)
+            if (stats.GetBase(stat) >= desc.MaxValue)
+                count++;
+        return count;
+    }
+
+    private static (ushort Type, int LifetimeMs) GetGravestone(int level, int maxedStats) {
+        if (maxedStats > 0)
+            return (_maxedGravestones[maxedStats - 1], PERMANENT);
+
+        return level switch {
+            <= 1 => (0x0723, 30_000),
+            < MAX_LEVEL => (0x0724, 60_000),
+            _ => (0x0725, 5 * 60_000)
+        };
     }
 }

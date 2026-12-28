@@ -20,8 +20,12 @@ public static class MovementExtensions {
             speed *= 1.5f;
 
         var tile = world.Map[(int)pos.X, (int)pos.Y];
-        if (tile.Exists)
+        if (tile.Exists) {
             speed *= Math.Max(1f, tile.Desc.Speed);
+            if (tile.Desc.Push)
+                speed += MathF.Sqrt(tile.Desc.DX * tile.Desc.DX + tile.Desc.DY * tile.Desc.DY) * 1000;
+        }
+
         return speed * SPEED_TOLERANCE;
     }
 

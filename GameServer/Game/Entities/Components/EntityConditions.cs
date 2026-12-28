@@ -17,6 +17,10 @@ public struct EntityConditions : IEntityIdentifiable, IDisposable {
                                          !Has(ConditionEffectIndex.Invulnerable) &&
                                          !Has(ConditionEffectIndex.Stasis);
 
+    public readonly bool CanTakeGroundDamage => !Has(ConditionEffectIndex.Invincible) &&
+                                                !Has(ConditionEffectIndex.Stasis) &&
+                                                !Has(ConditionEffectIndex.Paused);
+
     private readonly World _world;
     private long[] _endTimes; // Most entities never have any, so it's only created when needed
     private ulong _active;

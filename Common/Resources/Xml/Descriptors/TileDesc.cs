@@ -4,11 +4,12 @@ using Common.Utilities;
 namespace Common.Resources.Xml.Descriptors;
 
 public class TileDesc {
-    public readonly int Damage;
-    public readonly float DX;
+    public readonly float DX; // Tiles per millisecond, players are pushed the opposite way
     public readonly float DY;
     public readonly string GroundId;
     public readonly ushort GroundType;
+    public readonly int MaxDamage;
+    public readonly int MinDamage;
     public readonly bool NoWalk;
     public readonly bool Push;
     public readonly bool Sinking;
@@ -18,7 +19,8 @@ public class TileDesc {
         GroundId = id;
         GroundType = type;
         NoWalk = e.HasElement("NoWalk");
-        Damage = e.GetValue<int>("Damage");
+        MinDamage = e.GetValue<int>("MinDamage");
+        MaxDamage = e.GetValue<int>("MaxDamage");
         Speed = e.GetValue("Speed", 1.0f);
         Sinking = e.HasElement("Sinking");
         if (Push = e.HasElement("Push")) {

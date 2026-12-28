@@ -11,6 +11,7 @@ namespace GameServer.Game.Entities.Behaviors.Actions;
 
 public record LootDrop : BehaviorScript {
     private const int BAG_SIZE = 8;
+    private const float MAX_BAG_OFFSET = 0.5f; // From where the enemy died, so bags aren't all in the same place
 
     private readonly ILoot[] _loots;
     private readonly bool _public;
@@ -65,8 +66,8 @@ public record LootDrop : BehaviorScript {
                 }
 
                 var pos = host.Stats.Pos;
-                pos.X += (float)Random.Shared.NextDouble() * 1.5f;
-                pos.Y += (float)Random.Shared.NextDouble() * 1.5f;
+                pos.X += (Random.Shared.NextSingle() * 2 - 1) * MAX_BAG_OFFSET;
+                pos.Y += (Random.Shared.NextSingle() * 2 - 1) * MAX_BAG_OFFSET;
                 host.World.SpawnLootBag(bagType, boostedAccIds.Contains(accId), pos, items, accId);
             }
     }
