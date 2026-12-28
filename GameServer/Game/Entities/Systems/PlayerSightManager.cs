@@ -230,8 +230,12 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         if (!sight.VisibleTiles.Add(pos)) // Octants overlap
             return;
 
-        if (sight.DiscoveredTiles.Add(pos) || _forcedTileUpdates.Contains(pos))
-            _newTiles.Add(new TileData(x, y, _world.Map.GetGroundType(x, y)));
+        var groundType = _world.Map.GetGroundType(x, y);
+        var isNew = sight.DiscoveredTiles.Add(pos);
+
+        // Clients already have nothing there, they only need to know if there was something before
+        if (isNew ? groundType != WorldMap.EMPTY_GROUND : _forcedTileUpdates.Contains(pos))
+            _newTiles.Add(new TileData(x, y, groundType));
     }
 
     private void DropEntities(User user, ref EntityStats playerStats, ref PlayerSight sight) {

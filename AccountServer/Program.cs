@@ -46,6 +46,11 @@ internal class Program {
         var config = AppEngineConfig.Config;
         using (var timer = new EasyTimer(LogLevel.Info, "Starting server...",
                    $"Listening on {config.Address + ":" + config.Port} ({EasyTimer.Time})")) {
+            // Before anything else: this fails if there's another one running, and that one shouldn't lose its RPC pipe or account locks.
+            // Requests wait until the rest is ready
+            listener.Prefixes.Add($"http://{config.Address}:{config.Port}/");
+            listener.Start();
+
             EnumUtils.Load();
             RequestHandler.Load();
             XmlLibrary.Load(config.XmlsDir);
@@ -54,9 +59,6 @@ internal class Program {
             DbClient.Load(DatabaseConfig.Config.DbFile);
 
             ReleaseLocks(); // Release all account locks at startup
-
-            listener.Prefixes.Add($"http://{config.Address}:{config.Port}/");
-            listener.Start();
         }
 
         var semaphore = new SemaphoreSlim(200);

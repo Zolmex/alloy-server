@@ -44,12 +44,12 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
     }
 
     public int ApplyAttack(int dmg) {
+        ref var conditions = ref _world.EntityConditions.Get(Id);
+        if (conditions.Has(ConditionEffectIndex.Weak)) // Same as having no attack for players, half of the damage for enemies
+            return (int)(dmg * MIN_ATTACK_MULT);
+
         if (!_world.Users.ContainsKey(Id)) // Only players scale with their stats
             return dmg;
-
-        ref var conditions = ref _world.EntityConditions.Get(Id);
-        if (conditions.Has(ConditionEffectIndex.Weak))
-            return (int)(dmg * MIN_ATTACK_MULT);
 
         var attack = _world.EntityStats.Get(Id).GetInt(StatType.Attack);
         var mult = MIN_ATTACK_MULT + attack / 75f * (MAX_ATTACK_MULT - MIN_ATTACK_MULT);

@@ -37,6 +37,8 @@ public class WorldMap {
     // What was in each tile before its object was removed or replaced, by index. Clients take a while to find out
     private readonly Dictionary<int, (TileFlags Flags, long RemovedAt)> _oldFlags = [];
 
+    public const ushort EMPTY_GROUND = 0xFF; // There's nothing on the tile
+
     public WorldMap(World world, MapData data) {
         _world = world;
         _chunkMap = new ChunkMap(data.Width, data.Height);
@@ -87,8 +89,21 @@ public class WorldMap {
     }
 
     public EntityId GetObjectId(int x, int y) => _objectIds[GetIndex(x, y)];
-    public bool BlocksSight(int x, int y) => (_flags[GetIndex(x, y)] & TileFlags.BlocksSight) != 0;
-    public void SetGroundType(int x, int y, ushort type) => _groundTypes[GetIndex(x, y)] = type;
+
+    // Empty tiles do too, some walls (like the ones in ice caves) don't and other rooms could be seen through them
+    public bool BlocksSight(int x, int y) {
+        var index = GetIndex(x, y);
+        return _groundTypes[index] == EMPTY_GROUND || (_flags[index] & TileFlags.BlocksSight) != 0;
+    }
+
+    public void SetGroundType(int x, int y, ushort type) {
+        var index = GetIndex(x, y);
+        if ((type == EMPTY_GROUND) != (_groundTypes[index] == EMPTY_GROUND))
+            SightVersion++;
+
+        _groundTypes[index] = type;
+    }
+
     public void SetObjectId(int x, int y, EntityId id) => _objectIds[GetIndex(x, y)] = id;
 
     // Leaves the tile empty if there's no object
