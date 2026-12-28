@@ -5,6 +5,8 @@ namespace GameServer.Game.Worlds.Logic;
 
 // Made from the map editor
 public class TestWorld : World {
+    public override bool SavesProgress => false;
+
     public TestWorld(string owner, string mapJson)
         : base(0, 0, WorldLibrary.WorldConfigs["Test"], new MapData(mapJson, $"{owner}'s test map")) {
         DisplayName = $"{owner}'s Test World";

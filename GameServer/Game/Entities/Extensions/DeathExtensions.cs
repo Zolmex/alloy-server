@@ -8,6 +8,7 @@ using GameServer.Game.Entities.Components;
 using GameServer.Game.Network;
 using GameServer.Game.Network.Messaging.Outgoing;
 using GameServer.Game.Worlds;
+using GameServer.Game.Worlds.Logic;
 
 namespace GameServer.Game.Entities.Extensions;
 
@@ -29,6 +30,12 @@ public static class DeathExtensions {
             var acc = info.Account;
             var chr = info.Char;
             ref var stats = ref world.EntityStats.Get(playerId);
+
+            if (world is TestWorld) { // Nothing is lost there, it only sends them out
+                user.ReconnectTo(RealmManager.Worlds[World.NEXUS_ID]);
+                return;
+            }
+
             var pos = stats.Pos;
             var level = stats.GetInt(StatType.Level);
 

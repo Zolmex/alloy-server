@@ -34,7 +34,8 @@ public class GameInfo {
     public readonly User User;
     public Account Account;
     public World World;
-    public Character Char;
+    public Character Char; // Only a copy in worlds that don't save progress
+    private Character _savedChar; // The one that belongs to the account
     public EntityId PlayerId;
     public ClientOptions Options = new();
     public int GuildInviteId; // Guild that last invited the player
@@ -58,13 +59,15 @@ public class GameInfo {
 
     public void Load(Character chr, World world) {
         State = GameState.Playing;
-        Char = chr;
+        _savedChar = chr;
 
         // Old characters may not have all of them
         chr.CombatStats ??= new CombatStats();
         chr.ExplorationStats ??= new ExplorationStats();
         chr.KillStats ??= new KillStats();
         chr.DungeonStats ??= new DungeonStats();
+
+        Char = chr = world.SavesProgress ? chr : DbClient.CopyCharacter(chr);
 
         var plr = new Entity(chr.ObjectType);
         ref var newPlr = ref world.EnterPlayer(ref plr, User);
@@ -79,8 +82,11 @@ public class GameInfo {
         if (State != GameState.Playing)
             return;
 
-        Player.SaveCharacter(World, Char);
-        World.OnSavingPlayer(User);
+        if (World.SavesProgress) {
+            Player.SaveCharacter(World, Char);
+            World.OnSavingPlayer(User);
+        }
+
         Account.LastSeenAt = DateTime.UtcNow;
         _ = DbClient.SaveAccountAsync(Account);
     }
@@ -90,6 +96,7 @@ public class GameInfo {
             User.CancelTrade(); // Has to be done while the player is still there
             Save();
             World.LeaveWorld(PlayerId);
+            Char = _savedChar;
         }
 
         State = GameState.Idle;
@@ -101,6 +108,7 @@ public class GameInfo {
         Account = null;
         World = null;
         Char = null;
+        _savedChar = null;
         Options = new ClientOptions();
         GuildInviteId = 0;
         PartyInviteId = 0;

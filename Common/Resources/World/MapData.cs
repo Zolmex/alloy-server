@@ -137,10 +137,10 @@ public readonly struct MapTileData {
 
     public loc GetEntry(string key) {
         var obj = new obj();
-        if (ObjectType != 0) obj = new obj { id = XmlLibrary.ObjectDescs[ObjectType].ObjectId, name = key };
+        if (XmlLibrary.ObjectDescs.TryGetValue(ObjectType, out var desc)) obj = new obj { id = desc.ObjectId, name = key };
 
         return new loc {
-            ground = XmlLibrary.TileDescs[GroundType].GroundId, objs = obj.id != null ? new[] { obj } : null,
+            ground = GroundType == 255 ? null : XmlLibrary.TileDescs[GroundType].GroundId, objs = obj.id != null ? new[] { obj } : null,
             regions = Region != TileRegion.None ? new obj[] { new() { id = Region.ToString() } } : null
         };
     }
@@ -149,6 +149,9 @@ public readonly struct MapTileData {
 // https://github.com/dhojka7/realm-server/blob/456166cbd3c43ade24df8f7904db1f7863e4ebde/Game/JSMap.cs#L55
 public class MapData {
     private const int MAX_OBJECT_SIZE = 500;
+    private const ushort EMPTY_GROUND = 255;
+    private const ushort OLD_EMPTY_GROUND = 0xFFFF; // What some map editors write instead
+    private const ushort WALL_GROUND = 0xFD; // Under connected walls without a ground, they don't cover the whole tile
 
     private readonly Logger _log = new(typeof(MapData));
     public int Height;
@@ -179,8 +182,13 @@ public class MapData {
         InitRegions();
     }
 
+    // From the map editor. The objects look the same as they would after saving the map as .wmap
     public MapData(string jsonStr, string mapName) : this() {
         LoadJMap(jsonStr, mapName);
+        foreach (var (pos, key) in ObjectKeys)
+            if (key.Contains(':'))
+                ObjectConfigs[pos] = key;
+
         InitRegions();
     }
 
@@ -201,7 +209,7 @@ public class MapData {
             }
 
             dict[i] = new MapTileData {
-                GroundType = o.ground == null ? (ushort)255 : XmlLibrary.Id2Tile(o.ground)?.GroundType ?? 0,
+                GroundType = o.ground == null ? EMPTY_GROUND : XmlLibrary.Id2Tile(o.ground)?.GroundType ?? 0,
                 ObjectType = o.objs == null ? (ushort)255 : XmlLibrary.Id2Object(o.objs[0].id)?.ObjectType ?? 0,
                 Region = region
             };
@@ -216,9 +224,7 @@ public class MapData {
                     if (key != null)
                         ObjectKeys[new IntPoint(x, y)] = key;
 
-                    if (XmlLibrary.ObjectDescs.TryGetValue(tile.ObjectType, out var desc))
-                        if ((desc.CaveWall || desc.ConnectedWall) && tile.GroundType == 255)
-                            tile = tile with { GroundType = 0xfd };
+                    tile = tile with { GroundType = GetGround(tile) };
 
                     if (tile.ObjectType != 0xff && tile.ObjectType != 0) {
                         var entity = (tile.ObjectType, new WorldPosData(x + 0.5f, y + 0.5f));
@@ -238,29 +244,94 @@ public class MapData {
         Height = json.height;
     }
 
-    public string ExportJson() {
-        var tempDict = new List<loc>();
-        var stream = new MemoryStream();
-        var wtr = new BinaryWriter(stream);
-        var json = new json_dat { width = Width, height = Height };
+    // Walls that don't cover the whole tile need something under them
+    private static ushort GetGround(in MapTileData tile) {
+        var ground = tile.GroundType == OLD_EMPTY_GROUND ? EMPTY_GROUND : tile.GroundType;
+        return ground == EMPTY_GROUND && XmlLibrary.ObjectDescs.TryGetValue(tile.ObjectType, out var desc) && (desc.CaveWall || desc.ConnectedWall)
+            ? WALL_GROUND
+            : ground;
+    }
 
-        for (var y = 0; y < Height; y++) // Save tile data
-        {
+    private string GetObjectConfig(int x, int y) {
+        var pos = new IntPoint(x, y);
+        return ObjectConfigs.GetValueOrDefault(pos) ?? ObjectKeys.GetValueOrDefault(pos);
+    }
+
+    // The files only have each different tile once, and the index of it for every position
+    private List<(MapTileData Tile, string Config)> GetUniqueTiles(out short[] indices) {
+        var known = new Dictionary<(ushort, ushort, TerrainType, TileRegion, byte, string), short>();
+        var tiles = new List<(MapTileData, string)>();
+        indices = new short[Width * Height];
+
+        for (var y = 0; y < Height; y++)
             for (var x = 0; x < Width; x++) {
-                var tile = Tiles[x, y];
-                tempDict.Add(tile.GetEntry(ObjectKeys.GetValueOrDefault(new IntPoint(x, y))));
+                ref readonly var tile = ref Tiles[x, y];
+                var config = GetObjectConfig(x, y);
+                var key = (tile.GroundType, tile.ObjectType, tile.Terrain, tile.Region, tile.Elevation, config);
+                if (!known.TryGetValue(key, out var index)) {
+                    if (tiles.Count > short.MaxValue)
+                        throw new InvalidDataException("The map has too many different tiles");
 
-                wtr.Write((short)tempDict.Count);
+                    known[key] = index = (short)tiles.Count;
+                    tiles.Add((tile, config));
+                }
+
+                indices[y * Width + x] = index;
             }
 
-            _log.Debug($"Y:{y};");
+        return tiles;
+    }
+
+    public string ExportJson() {
+        var tiles = GetUniqueTiles(out var indices);
+        for (var i = 0; i < indices.Length; i++) // Big endian, unlike .wmap
+            indices[i] = BinaryPrimitives.ReverseEndianness(indices[i]);
+
+        return JsonConvert.SerializeObject(new json_dat {
+            width = Width,
+            height = Height,
+            dict = tiles.ConvertAll(tile => tile.Tile.GetEntry(tile.Config)).ToArray(),
+            data = ZlibStream.CompressBuffer(MemoryMarshal.AsBytes(indices.AsSpan()).ToArray())
+        });
+    }
+
+    // Version 1, the same as LoadWMap reads
+    public byte[] ExportWMap() {
+        var tiles = GetUniqueTiles(out var indices);
+        if (tiles.Count > short.MaxValue) // The count is a short too
+            throw new InvalidDataException("The map has too many different tiles");
+
+        using var data = new MemoryStream();
+        using (var wtr = new BinaryWriter(data, Encoding.UTF8, true)) {
+            wtr.Write((short)tiles.Count);
+            foreach (var (tile, config) in tiles) {
+                wtr.Write(tile.GroundType);
+                WriteText(wtr, XmlLibrary.ObjectDescs.TryGetValue(tile.ObjectType, out var desc) ? desc.ObjectId : string.Empty);
+                WriteText(wtr, config ?? string.Empty);
+                wtr.Write((byte)tile.Terrain);
+                wtr.Write((byte)tile.Region);
+                wtr.Write(tile.Elevation);
+            }
+
+            wtr.Write(Width);
+            wtr.Write(Height);
+            wtr.Write(MemoryMarshal.AsBytes(indices.AsSpan()));
         }
 
-        var buffer = stream.GetBuffer();
-        json.dict = tempDict.ToArray();
-        json.data = ZlibStream.CompressBuffer(buffer);
+        var compressed = ZlibStream.CompressBuffer(data.ToArray());
+        var file = new byte[compressed.Length + 1];
+        file[0] = 1;
+        compressed.CopyTo(file, 1);
+        return file;
+    }
 
-        return JsonConvert.SerializeObject(json);
+    private static void WriteText(BinaryWriter wtr, string text) {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        if (bytes.Length > sbyte.MaxValue) // Map editors read longer ones as if the length had more than one byte
+            throw new InvalidDataException($"Too long for a map: {text}");
+
+        wtr.Write((byte)bytes.Length);
+        wtr.Write(bytes);
     }
 
     public void InitRegions() {
@@ -356,13 +427,14 @@ public class MapData {
                 : (ushort)0;
 
             objectCfgs[i] = objectCfg;
-            tileDatas[i] = new MapTileData {
+            var tileData = new MapTileData {
                 GroundType = tileType,
                 ObjectType = objType,
                 Terrain = terrain,
                 Region = region,
                 Elevation = elevation
             };
+            tileDatas[i] = tileData with { GroundType = GetGround(tileData) };
         }
 
         // Read map dimensions
@@ -374,16 +446,12 @@ public class MapData {
 
         // Read tile indices
         var indexCount = Width * Height;
-        var indices = MemoryMarshal.Cast<byte, short>(
-            span.Slice(pos, indexCount * 2)
-        ).ToArray();
-        pos += indexCount * 2;
-
-        // Version 2 elevations
-        byte[] elevations = [];
-        if (ver == 2) {
-            elevations = span.Slice(pos, indexCount).ToArray();
-            pos += indexCount;
+        var indices = new short[indexCount];
+        var elevations = new byte[ver == 2 ? indexCount : 0]; // Version 2 has one after each index
+        for (var i = 0; i < indexCount; i++) {
+            indices[i] = BinaryPrimitives.ReadInt16LittleEndian(span[pos..]);
+            pos += 2;
+            if (ver == 2) elevations[i] = span[pos++];
         }
 
         // Validate full read
@@ -428,6 +496,17 @@ public class MapData {
             if (setting.StartsWith("size:") && int.TryParse(setting.AsSpan(5), out var size))
                 return Math.Clamp(size, 0, MAX_OBJECT_SIZE);
         return 0;
+    }
+
+    // Null when the object doesn't have its own name
+    public string GetObjectName(int x, int y) {
+        if (!ObjectConfigs.TryGetValue(new IntPoint(x, y), out var config))
+            return null;
+
+        foreach (var setting in config.Split(';'))
+            if (setting.StartsWith("name:") && setting.Length > 5)
+                return setting[5..];
+        return null;
     }
 
     private ushort GetCachedObjectType(string objId, Dictionary<string, ushort> cache) {

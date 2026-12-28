@@ -149,8 +149,11 @@ public static class ProgressExtensions {
 
         private void ReachLevel(ref EntityStats stats, int level) {
             var info = user.GameInfo;
-            var classStat = PlayerExtensions.GetClassStat(info.Account, info.Char.ObjectType);
-            classStat.BestLevel = Math.Max(classStat.BestLevel, level);
+            if (info.World.SavesProgress) {
+                var classStat = PlayerExtensions.GetClassStat(info.Account, info.Char.ObjectType);
+                classStat.BestLevel = Math.Max(classStat.BestLevel, level);
+            }
+
             stats.Set(StatType.Level, level);
             stats.Set(StatType.NextLevelXp, PlayerExtensions.GetNextLevelXPGoal(level), true);
             stats.Set(StatType.HP, stats.GetInt(StatType.MaxHP));
@@ -170,6 +173,8 @@ public static class ProgressExtensions {
             var info = user.GameInfo;
             var charFame = stats.GetInt(StatType.CharFame) + fame;
             stats.Set(StatType.CharFame, charFame, true);
+            if (!info.World.SavesProgress)
+                return;
 
             info.Account.Stats.BestCharFame = Math.Max(info.Account.Stats.BestCharFame, charFame);
             var classStat = PlayerExtensions.GetClassStat(info.Account, info.Char.ObjectType);

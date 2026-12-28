@@ -6,12 +6,16 @@ using System.Threading;
 namespace Common.Network;
 
 public class SocketReceiveState : IDisposable {
+    private const int MAX_PACKET_SIZE = 0x1000000; // Only test maps are this big, see Hello
+
+    private readonly int _bufferSize;
     private byte[] _buffer;
     private int _bytesAvailable;
     private int _bytesRead;
 
     public SocketReceiveState(int bufferSize) {
         // Rent memory from the shared pool
+        _bufferSize = bufferSize;
         _buffer = ArrayPool<byte>.Shared.Rent(bufferSize);
     }
 
@@ -25,6 +29,21 @@ public class SocketReceiveState : IDisposable {
     public void Reset() {
         _bytesAvailable = 0;
         _bytesRead = 0;
+        Shrink();
+    }
+
+    // Connections that sent something big don't keep the memory for it
+    private void Shrink() {
+        if (_buffer != null && _buffer.Length > _bufferSize * 2) // The pool can give a bigger one than what was asked for
+            ReplaceBuffer(_bufferSize);
+    }
+
+    private void ReplaceBuffer(int size) {
+        var buffer = ArrayPool<byte>.Shared.Rent(size);
+        Buffer.BlockCopy(_buffer, _bytesRead, buffer, 0, _bytesAvailable);
+        ArrayPool<byte>.Shared.Return(_buffer);
+        _buffer = buffer;
+        _bytesRead = 0;
     }
 
     public void PrepareSAEA(SocketAsyncEventArgs args) {
@@ -33,6 +52,12 @@ public class SocketReceiveState : IDisposable {
                 Buffer.BlockCopy(_buffer, _bytesRead, _buffer, 0, _bytesAvailable);
             _bytesRead = 0;
         }
+
+        // Follows what was actually received and not the length of the packet, anyone can send a big number
+        if (_bytesAvailable == _buffer.Length)
+            ReplaceBuffer(_buffer.Length * 2);
+        else if (_bytesAvailable == 0)
+            Shrink();
 
         args.SetBuffer(_buffer, _bytesAvailable, _buffer.Length - _bytesAvailable);
     }
@@ -54,7 +79,7 @@ public class SocketReceiveState : IDisposable {
 
         var length = rdr.ReadInt32();
 
-        if (length < 5 || length > _buffer.Length) {
+        if (length < 5 || length > MAX_PACKET_SIZE) {
             malformed = true;
             return false;
         }

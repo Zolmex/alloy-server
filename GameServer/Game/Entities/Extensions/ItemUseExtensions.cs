@@ -145,6 +145,9 @@ public static class ItemUseExtensions {
             var info = user.GameInfo;
             error = null;
             switch (ae.AEIndex) {
+                case ActivateEffectIndex.UnlockSkin or ActivateEffectIndex.Unlock or ActivateEffectIndex.Fame when !info.World.SavesProgress:
+                    error = "This can't be used in test maps."; // It's for the whole account
+                    break;
                 case ActivateEffectIndex.UnlockSkin:
                     if (info.Account.OwnedSkins.Contains(ae.SkinType))
                         error = "You already own this skin.";

@@ -111,6 +111,9 @@ public static class MerchantExtensions {
         }
 
         private bool TryPay(CurrencyType currency, int price) {
+            if (!user.GameInfo.World.SavesProgress) // What they buy isn't kept
+                return true;
+
             var accStats = user.GameInfo.Account.Stats;
             ref var stats = ref user.GameInfo.World.EntityStats.Get(user.GameInfo.PlayerId);
             switch (currency) {

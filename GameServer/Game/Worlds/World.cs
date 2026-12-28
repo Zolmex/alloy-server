@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
+using Common;
 using Common.Database.Models;
 using Common.Game;
 using Common.Resources.World;
@@ -134,6 +135,10 @@ public class World {
             var size = Map.Data.GetObjectSize((int)orig.Pos.X, (int)orig.Pos.Y);
             if (size != 0)
                 EntityStats.Get(newEn.Id).SetMapSize(newEn.ObjectType, size);
+
+            var name = Map.Data.GetObjectName((int)orig.Pos.X, (int)orig.Pos.Y);
+            if (name != null)
+                EntityStats.Get(newEn.Id).Set(StatType.Name, name);
         }
 
         this.SpawnMerchants();
@@ -316,6 +321,9 @@ public class World {
     public virtual bool CanEnter(Account acc) {
         return true;
     }
+
+    // Whether characters keep what they do in this world. Otherwise nothing can change the account of a player either
+    public virtual bool SavesProgress => true;
 
     // The player is in the world and its client has finished loading
     public virtual void OnPlayerEntered(User user) {

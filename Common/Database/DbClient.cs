@@ -110,6 +110,10 @@ public static class DbClient {
         return copy;
     }
 
+    public static Character CopyCharacter(Character chr) {
+        return DbCon.Mapper.ToObject<Character>(DbCon.Mapper.ToDocument(chr));
+    }
+
     // To be called by the GameServer before it accepts any player
     public static void ReleaseAccountLocks() {
         foreach (var acc in Accounts.Find(i => i.LockOwner != Guid.Empty).ToArray()) {
