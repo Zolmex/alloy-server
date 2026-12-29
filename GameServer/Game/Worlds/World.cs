@@ -307,7 +307,7 @@ public class World {
             EntityStats.SceneryMoved(entityId);
 
         var tile = Map[(int)pos.X, (int)pos.Y];
-        if (!changesTile || !tile.Exists || tile.ObjectId != EntityId.Null || tile.ObjectType != 0)
+        if (!changesTile || !tile.Exists || tile.ObjectId != EntityId.Null)
             return;
 
         tile.ObjectId = entityId;

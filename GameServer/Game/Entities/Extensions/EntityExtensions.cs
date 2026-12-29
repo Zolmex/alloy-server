@@ -20,8 +20,7 @@ public static class EntityExtensions {
                 var tile = world.Map[(int)spawnPos.X, (int)spawnPos.Y];
                 if (tile.Exists && tile.ObjectId == EntityId.Null) {
                     tile.ObjectId = en.Id;
-                    if (tile.ObjectType == 0) // Didn't come with the map
-                        tile.SetObject(en.Desc);
+                    tile.SetObject(en.Desc); // The type can't tell if it was empty, some maps have 255 there or an enemy
                 }
             }
         }
