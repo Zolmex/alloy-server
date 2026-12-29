@@ -113,7 +113,7 @@ public static class AbilityHelpers {
             var damage = combat.GetProjectileDamage(desc.MinDamage, desc.MaxDamage);
             var path = desc.Root.HasElement("Path") ? desc.Path : ProjectilePathSegment.ParsePath(desc).ToPath();
             var localId = world.SpawnProjectiles(pos, ownerId, angleDeg, 0, damage, 1, path, desc.LifetimeMS,
-                desc.MultiHit, desc.ArmorPiercing, desc.Effects.ToEffects(), ref GameLogic.WorldTime, true);
+                desc.MultiHit, desc.PassesCover, desc.ArmorPiercing, desc.Effects.ToEffects(), ref GameLogic.WorldTime, true);
 
             var shot = new ServerPlayerShoot((byte)(localId - EntityProjectiles.MAX_PROJECTILES), ownerId, itemType, pos,
                 angleDeg, (short)damage);

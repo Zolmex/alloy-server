@@ -15,7 +15,8 @@ namespace GameServer.Game.Entities.Components;
 
 // Works out what a player has seen on its screen, to know which enemy projectiles hit it without having to trust its
 // client. The client only says when it handled each thing and where its player was, everything else is calculated the same
-// way on both sides. See Agents/plans/hit-validation.md
+// way on both sides. Also checks the hits on enemies, those do depend on the client reporting them.
+// See Agents/plans/hit-validation.md
 public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
     private const ushort EMPTY_GROUND = 0xFF;
 
@@ -32,6 +33,8 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
     private const double MAX_CLOCK_DRIFT = 0.001; // No two clocks run at the exact same speed
     private const float MAX_SAVED_MOVE_SECONDS = 0.5f;
     private const int CONDITIONS_DELAY_TICKS = 2; // Between a condition effect ending and clients being told about it
+    private const int MAX_PENDING_HITS = 2000;
+    private const int MAX_SHOT_POSITIONS = 256; // More than what clients send at once
     private const int SUSPICIOUS_COUNT = 10; // Honest clients shouldn't get anywhere near this
 
     private static readonly Logger _log = new(typeof(PlayerTimeline));
@@ -52,10 +55,13 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
     private readonly List<Ally> _allies = []; // Includes the ones that left recently
     private readonly List<TimedPos> _path = []; // From the last Move that was handled
     private readonly List<EnemyVolley> _hits = []; // Same
+    private readonly List<PendingHit> _enemyHits = []; // Since the last Move
+    private ShotOrigin _shotOrigin; // Same, null if the player hasn't shot
 
     private bool _isStarted; // By the first Move
     private long _lastMoveAt;
     private int _time; // Last one that the client has sent, from its clock
+    private int _lastFrameAt; // What the client showed when it sent the last Move is from here or later
     private WorldPosData _pos; // On the client's screen, unless it was rejected
     private bool _isRejected; // The client is somewhere that it can't be, until it handles a Goto
     private float _savedMove; // Tiles that it could have moved, but didn't
@@ -69,6 +75,8 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
     private int _unreportedHits;
     private int _ignoredVolleys;
     private int _wrongStarts;
+    private int _checkedHits; // On enemies
+    private int _rejectedHits;
     private bool _isSuspicious;
 
     public PlayerTimeline(World world, ref Entity en) {
@@ -85,6 +93,7 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
     // To be called when sending a NewTick, returns its id
     public int AddTick() {
         var tickId = _ticks.AddSent(GameLogic.WorldTime.TotalElapsedMs);
+        _ticks.Get(tickId).IsInspired = _world.EntityConditions.Get(Id).Has(ConditionEffectIndex.Inspired);
         if (IsUntouchable())
             _vulnerableAt = tickId + CONDITIONS_DELAY_TICKS;
         return tickId;
@@ -98,6 +107,35 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
     // To be called when sending a Goto that moves this player
     public void AddGoto(WorldPosData pos) {
         _gotos.Enqueue(new PendingGoto(pos, _ticks.LastSent));
+    }
+
+    // The client finds out late about this effect, so for a moment its shots have another speed
+    public readonly bool KnowsInspired(bool isInspired) {
+        for (var id = Math.Max(_ticks.LastHandled - CONDITIONS_DELAY_TICKS, _ticks.FirstKept); id <= _ticks.LastSent; id++)
+            if (_ticks.Get(id).IsInspired != isInspired)
+                return false;
+        return true;
+    }
+
+    // For the player's own projectiles, before adding them to the world
+    public void AddShot(ref Projectile proj, bool isSentToClient) {
+        if (isSentToClient)
+            proj.SentAfterTick = _ticks.LastSent;
+        else
+            proj.Origin = _shotOrigin ??= new ShotOrigin { LastFrameAt = _lastFrameAt };
+    }
+
+    // Can only be checked after the next Move, which tells when it could have happened
+    public void AddEnemyHit(EntityId projId, EntityId targetId) {
+        if (Id == EntityId.Null || _enemyHits.Count >= MAX_PENDING_HITS)
+            return;
+
+        ref var proj = ref _world.Projectiles.Get(projId);
+        if (proj.Id == EntityId.Null || !proj.CanHit(targetId))
+            return;
+
+        proj.KeepForCheck();
+        _enemyHits.Add(new PendingHit(projId, targetId, _ticks.LastHandled, _lastFrameAt, _time));
     }
 
     // Other players can block shots. To be called when they're added to an Update, before the tick
@@ -170,6 +208,7 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
         if (!IsTeleporting)
             stats.Move(_pos);
 
+        CheckEnemyHits();
         foreach (var volley in _hits) // Last, because these can change the player's stats and conditions
             TakeHit(volley);
         _hits.Clear();
@@ -197,6 +236,38 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
             TakeHit(shot.Volley);
             return;
         }
+    }
+
+    private void CheckEnemyHits() {
+        if (_shotOrigin != null) {
+            _shotOrigin.Path = _path.GetRange(Math.Max(0, _path.Count - MAX_SHOT_POSITIONS),
+                Math.Min(_path.Count, MAX_SHOT_POSITIONS)).ToArray();
+            _shotOrigin = null;
+        }
+
+        foreach (var hit in _enemyHits) {
+            ref var proj = ref _world.Projectiles.Get(hit.ProjectileId);
+            if (proj.Id == EntityId.Null)
+                continue;
+
+            proj.StopKeeping();
+            if (!proj.CanHit(hit.TargetId) ||
+                _world.EntityStats.Get(hit.TargetId).Id == EntityId.Null) // Something else killed it
+                continue;
+
+            _checkedHits++;
+            if (EnemyHitChecker.CouldHit(_world, _ticks, ref proj, hit, _time))
+                proj.HitEntity(hit.TargetId);
+            else {
+                proj.RejectedHits++;
+                if (!_isRejected) // Otherwise, its shots come from somewhere else until it goes back
+                    _rejectedHits++;
+            }
+        }
+
+        _enemyHits.Clear();
+        if (_path.Count > 1) // There weren't any new frames otherwise
+            _lastFrameAt = _path[^2].Time;
     }
 
     private readonly bool IsValid(int tickId, TimedPos[] volleys, TimedPos[] samples) {
@@ -343,7 +414,7 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
     }
 
     // Shortest distance from the origin to anywhere between both positions, so fast shots don't skip over the player
-    private static float GetClosestDistSqr(Vector2 from, Vector2 to) {
+    public static float GetClosestDistSqr(Vector2 from, Vector2 to) {
         var path = to - from;
         var lengthSqr = path.LengthSquared();
         var progress = lengthSqr == 0 ? 0 : Math.Clamp(-Vector2.Dot(from, path) / lengthSqr, 0f, 1f);
@@ -432,15 +503,17 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
         _world.EntityCombat.Get(Id).NameAttacker(volley.OwnerId, volley.OwnerName);
     }
 
-    // None of this lets a client avoid damage, but it's a sign that it was modified. Or that something here is wrong
+    // None of this lets a client cheat, but it's a sign that it was modified. Or that something here is wrong
     private void WarnIfSuspicious(User user) {
         var hidesHits = _unreportedHits >= SUSPICIOUS_COUNT && _unreportedHits > _forcedHits / 2;
-        if (_isSuspicious || (!hidesHits && _ignoredVolleys < SUSPICIOUS_COUNT && _wrongStarts < SUSPICIOUS_COUNT))
+        var makesUpHits = _rejectedHits >= SUSPICIOUS_COUNT && _rejectedHits > _checkedHits / 10;
+        if (_isSuspicious || (!hidesHits && !makesUpHits && _ignoredVolleys < SUSPICIOUS_COUNT && _wrongStarts < SUSPICIOUS_COUNT))
             return;
 
         _isSuspicious = true;
         _log.Warn($"{user.GameInfo.Account.Name} doesn't see the same as the server: {_unreportedHits} of {_forcedHits} " +
-                  $"hits weren't reported, {_ignoredVolleys} shots were ignored and {_wrongStarts} started somewhere else");
+                  $"hits weren't reported, {_ignoredVolleys} shots were ignored, {_wrongStarts} started somewhere else and {_rejectedHits} of " +
+                  $"{_checkedHits} hits on enemies weren't possible");
     }
 
     public void Dispose() {

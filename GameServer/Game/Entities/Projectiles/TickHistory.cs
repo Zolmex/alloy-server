@@ -4,6 +4,7 @@ public struct TickRecord {
     public long WorldTime;
     public long SentAt; // From GameLogic.Now, it's more precise than the world's time
     public int HandledAt; // From the client's clock
+    public bool IsInspired; // The player's shots are faster
 }
 
 // When each tick was sent to a client, and when the client handled it. Ids start at 1

@@ -25,13 +25,8 @@ public record EnemyHit : IIncomingPacket {
         ref var enProjs = ref world.EntityProjectiles.Get(user.GameInfo.PlayerId);
         if (enProjs.Id == EntityId.Null)
             return;
-            
-        ref var proj = ref world.Projectiles.Get(enProjs.GetGlobalId(ProjectileId));
-        if (proj.Id == EntityId.Null)
-            return;
 
-        // TODO: Validate hit position
-        proj.TryHitEntity(TargetId);
+        world.PlayerTimelines.Get(user.GameInfo.PlayerId).AddEnemyHit(enProjs.GetGlobalId(ProjectileId), TargetId);
     }
 
     public void Read(ref SpanReader rdr) {

@@ -46,13 +46,19 @@ public record PlayerShoot : IIncomingPacket {
         var damage = player.Combat.ApplyAttack(ClientRandom.ToRange(damageRoll, projDesc.MinDamage, projDesc.MaxDamage));
         var pos = player.Stats.Pos;
         var world = player.World;
-        var speedMult = player.Conditions.Has(ConditionEffectIndex.Inspired) ? INSPIRED_SPEED_MULT : 1f;
+        var isInspired = player.Conditions.Has(ConditionEffectIndex.Inspired);
+        var otherPath = world.PlayerTimelines.Get(player.Id).KnowsInspired(isInspired) ? null : GetPath(projDesc, !isInspired);
 
         // The client sends one of these for each of the weapon's projectiles, with the arc already added to the angle
         world.SpawnProjectiles(pos, user.GameInfo.PlayerId, Angle.Rad2Deg(), 0, damage, 1,
-            ProjectilePathSegment.ParsePath(projDesc, speedMult).ToPath(), projDesc.LifetimeMS, projDesc.MultiHit, projDesc.ArmorPiercing,
-            projDesc.Effects.ToEffects(), ref GameLogic.WorldTime);
+            GetPath(projDesc, isInspired), projDesc.LifetimeMS, projDesc.MultiHit, projDesc.PassesCover,
+            projDesc.ArmorPiercing, projDesc.Effects.ToEffects(), ref GameLogic.WorldTime,
+            otherPath: otherPath);
         ItemProcs.ActivateShootProcs(ref player, Angle);
+    }
+
+    private static ProjectilePath GetPath(ProjectileDesc projDesc, bool isInspired) {
+        return ProjectilePathSegment.ParsePath(projDesc, isInspired ? INSPIRED_SPEED_MULT : 1f).ToPath();
     }
 
     public void Read(ref SpanReader rdr) {

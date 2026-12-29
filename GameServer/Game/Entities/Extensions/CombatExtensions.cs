@@ -121,10 +121,12 @@ public static class CombatExtensions {
             ProjectilePath path,
             int lifetimeMs,
             bool multiHit,
+            bool passesCover,
             bool armorPiercing,
             (ConditionEffectIndex, int)[] effects,
             ref RealmTime time,
-            bool serverShot = false) {
+            bool serverShot = false,
+            ProjectilePath otherPath = null) {
             ref var ownerProjectiles = ref world.EntityProjectiles.Get(ownerId);
             if (ownerProjectiles.Id == EntityId.Null) // Already left the world
                 return 0;
@@ -132,7 +134,9 @@ public static class CombatExtensions {
             ushort? firstId = null;
             for (var i = 0; i < numShots; i++) {
                 var newProj = new Projectile(world, startPos, ownerId, ref time);
-                newProj.SetProps(path, angleDeg + (i * angleIncDeg), damage, lifetimeMs, multiHit, armorPiercing, effects);
+                newProj.SetProps(path, angleDeg + (i * angleIncDeg), damage, lifetimeMs, multiHit, passesCover, armorPiercing, effects);
+                newProj.OtherPath = otherPath;
+                world.PlayerTimelines.Get(ownerId).AddShot(ref newProj, serverShot);
 
                 ref var proj = ref world.Projectiles.Add(ref newProj);
                 var localProjId = serverShot ? ownerProjectiles.AddServerShot(proj.Id) : ownerProjectiles.Add(proj.Id);
