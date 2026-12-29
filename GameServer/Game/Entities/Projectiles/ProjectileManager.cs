@@ -42,7 +42,7 @@ public class ProjectileManager : ManagerBase<Projectile> {
             if (proj.Tick(ref time)) {
                 ref var ownerProjs = ref _world.EntityProjectiles.Get(proj.OwnerId);
                 if (ownerProjs.Id != EntityId.Null)
-                    ownerProjs.Remove(proj.LocalId);
+                    ownerProjs.Remove(proj.LocalId, proj.Id);
                 _pendingRemove.Enqueue(proj.Id);
             }
         }

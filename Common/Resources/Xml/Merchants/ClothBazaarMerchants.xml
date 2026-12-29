@@ -1,0 +1,2166 @@
+<Merchants>
+    <!-- Large cloths -->
+    <Merchant region="Store_9">
+        <Entry id="Large Purple Pinstripe Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Brown Lined Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Blue Striped Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Black Striped Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Rainbow Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Starry Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Brown Stitch Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Tan Diamond Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Green Weave Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Blue Wave Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Yellow Wire Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Futuristic Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Stony Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Heart Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Skull Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Red Diamond Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Jester Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Crossbox Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large White Diamond Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Grey Scaly Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Red Spotted Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Smiley Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Bold Diamond Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Blue Lace Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Loud Spotted Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Red Weft Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Pink Sparkly Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Red Lace Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Pink Maze Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Yellow Dot Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Cloud Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Glowthread Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Sweater Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Bee Stripe Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Western Stripe Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Blue Point Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Robber Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Chainmail Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Dark Blue Stripe Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Vine Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Party Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Viva Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Nautical Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Cactus Zag Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Big-Stripe Blue Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Big-Stripe Red Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Starry Night Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Lemon-Lime Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Floral Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Pink Dot Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Dark Eyes Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Wind Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Shamrock Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Bright Stripes Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large USA Flag Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Flannel Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Cow Print Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Lush Camo Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Dark Camo Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Teal Crystal Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Blue Fireworks Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Crisscross Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Diamond Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Egyptian Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Purple Bones Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Plaid Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Red USA Star Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Blue USA Star Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large USA Star Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Purple Stripes Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Bright Floral Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Clanranald Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large American Flag Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Relief Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Intense Clovers Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Celtic Knot Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Flame Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Heavy Chainmail Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Leopard Print Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Zebra Print Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Colored Egg Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Spring Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Hibiscus Beach Wrap Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Blue Camo Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Sunburst Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Ivory Dragon Scale Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Green Dragon Scale Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Midnight Dragon Scale Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Blue Dragon Scale Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Red Dragon Scale Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Jester Argyle Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Alchemist Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Spooky Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Mosaic Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Blue Bee Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Yellow Bee Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Red Bee Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Stormy Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Musical Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Digital Navy Camo Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Digital Fall Camo Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Digital Woods Camo Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Digital Arctic Camo Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large UFO Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Foraxian Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Katalonian Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Untarian Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Malogian Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Magma Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Mixed Lights Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Peppermint Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Holiday Lights Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Snowy Night Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Snowflake Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Candy Cane Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Gemsbok Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Dammah Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Leucoryx Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Exalted Oryx Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Beisa Symbol Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Dammah Symbol Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Leucoryx Symbol Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Gemsbok Symbol Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Exalted Oryx Symbol Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Beisa Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Sanctuary Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Steel Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Large Plate Cloth" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+    </Merchant>
+    <!-- Small cloths -->
+    <Merchant region="Store_10">
+        <Entry id="Small Purple Pinstripe Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Brown Lined Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Blue Striped Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Black Striped Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Rainbow Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Starry Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Brown Stitch Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Tan Diamond Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Green Weave Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Blue Wave Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Yellow Wire Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Futuristic Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Stony Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Heart Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Skull Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Red Diamond Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Jester Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Crossbox Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small White Diamond Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Grey Scaly Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Red Spotted Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Smiley Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Bold Diamond Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Blue Lace Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Loud Spotted Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Red Weft Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Pink Sparkly Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Red Lace Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Pink Maze Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Yellow Dot Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Cloud Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Glowthread Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Sweater Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Bee Stripe Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Western Stripe Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Blue Point Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Robber Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Chainmail Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Dark Blue Stripe Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Vine Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Party Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Viva Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Nautical Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Cactus Zag Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Big-Stripe Blue Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Big-Stripe Red Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Starry Night Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Lemon-Lime Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Floral Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Pink Dot Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Dark Eyes Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Wind Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Shamrock Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Bright Stripes Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small USA Flag Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Flannel Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Cow Print Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Lush Camo Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Dark Camo Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Teal Crystal Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Blue Fireworks Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Crisscross Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Diamond Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Egyptian Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Purple Bones Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Plaid Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Red USA Star Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Blue USA Star Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small USA Star Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Purple Stripes Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Bright Floral Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Clanranald Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small American Flag Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Relief Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Intense Clovers Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Celtic Knot Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Flame Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Heavy Chainmail Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Leopard Print Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Zebra Print Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Colored Egg Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Spring Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Hibiscus Beach Wrap Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Blue Camo Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Sunburst Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Ivory Dragon Scale Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Green Dragon Scale Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Midnight Dragon Scale Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Blue Dragon Scale Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Red Dragon Scale Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Jester Argyle Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Alchemist Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Spooky Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Mosaic Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Blue Bee Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Yellow Bee Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Red Bee Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Stormy Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Musical Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Digital Navy Camo Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Digital Fall Camo Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Digital Woods Camo Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Digital Arctic Camo Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small UFO Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Foraxian Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Katalonian Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Untarian Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Malogian Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Magma Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Mixed Lights Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Peppermint Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Holiday Lights Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Snowy Night Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Snowflake Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Candy Cane Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Gemsbok Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Dammah Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Leucoryx Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Exalted Oryx Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Beisa Symbol Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Dammah Symbol Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Leucoryx Symbol Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Gemsbok Symbol Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Exalted Oryx Symbol Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Beisa Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Sanctuary Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Steel Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Small Plate Cloth" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+    </Merchant>
+    <!-- Clothing dyes -->
+    <Merchant region="Store_11">
+        <Entry id="Alice Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Antique White Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Aqua Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Aquamarine Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Azure Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Beige Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Bisque Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Black Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Blanched Almond Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Blue Violet Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Brown Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Burly Wood Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Cadet Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Chartreuse Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Chocolate Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Coral Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Cornflower Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Cornsilk Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Crimson Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Cyan Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Cyan Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Golden Rod Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Gray Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Khaki Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Magenta Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Olive Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Orange Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Orchid Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Red Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Salmon Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Sea Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Slate Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Slate Gray Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Turquoise Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Violet Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Deep Pink Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Deep Sky Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dim Gray Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dodger Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Fire Brick Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Floral White Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Forest Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Fuchsia Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Gainsboro Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Ghost White Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Gold Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Golden Rod Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Gray Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Green Yellow Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Honey Dew Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Hot Pink Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Indian Red Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Indigo Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Ivory Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Khaki Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lavender Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lavender Blush Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lawn Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lemon Chiffon Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Coral Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Cyan Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Golden Rod Yellow Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Grey Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Pink Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Salmon Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Sea Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Sky Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Slate Gray Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Steel Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Yellow Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lime Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lime Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Linen Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Magenta Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Maroon Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Aqua Marine Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Orchid Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Purple Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Sea Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Slate Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Spring Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Turquoise Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Violet Red Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Midnight Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Mint Cream Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Misty Rose Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Moccasin Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Navajo White Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Navy Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Old Lace Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Olive Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Olive Drab Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Orange Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Orange Red Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Orchid Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Pale Golden Rod Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Pale Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Pale Turquoise Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Pale Violet Red Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Papaya Whip Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Peach Puff Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Peru Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Pink Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Plum Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Powder Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Purple Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Red Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Rosy Brown Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Royal Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Saddle Brown Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Salmon Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Sandy Brown Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Sea Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Sea Shell Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Sienna Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Silver Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Sky Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Slate Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Slate Gray Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Snow Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Spring Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Steel Blue Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Tan Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Teal Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Thistle Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Tomato Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Turquoise Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Violet Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Wheat Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="White Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="White Smoke Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Yellow Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Yellow Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="St Patrick's Green Clothing Dye" price="25" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+    </Merchant>
+    <!-- Accessory dyes -->
+    <Merchant region="Store_12">
+        <Entry id="Alice Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Antique White Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Aqua Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Aquamarine Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Azure Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Beige Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Bisque Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Black Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Blanched Almond Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Blue Violet Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Brown Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Burly Wood Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Cadet Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Chartreuse Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Chocolate Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Coral Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Cornflower Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Cornsilk Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Crimson Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Cyan Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Cyan Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Golden Rod Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Gray Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Khaki Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Magenta Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Olive Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Orange Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Orchid Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Red Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Salmon Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Sea Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Slate Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Slate Gray Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Turquoise Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dark Violet Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Deep Pink Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Deep Sky Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dim Gray Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Dodger Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Fire Brick Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Floral White Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Forest Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Fuchsia Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Gainsboro Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Ghost White Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Gold Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Golden Rod Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Gray Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Green Yellow Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Honey Dew Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Hot Pink Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Indian Red Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Indigo Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Ivory Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Khaki Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lavender Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lavender Blush Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lawn Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lemon Chiffon Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Coral Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Cyan Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Golden Rod Yellow Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Grey Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Pink Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Salmon Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Sea Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Sky Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Slate Gray Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Steel Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Light Yellow Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lime Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Lime Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Linen Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Magenta Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Maroon Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Aqua Marine Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Orchid Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Purple Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Sea Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Slate Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Spring Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Turquoise Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Medium Violet Red Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Midnight Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Mint Cream Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Misty Rose Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Moccasin Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Navajo White Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Navy Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Old Lace Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Olive Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Olive Drab Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Orange Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Orange Red Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Orchid Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Pale Golden Rod Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Pale Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Pale Turquoise Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Pale Violet Red Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Papaya Whip Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Peach Puff Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Peru Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Pink Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Plum Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Powder Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Purple Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Red Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Rosy Brown Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Royal Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Saddle Brown Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Salmon Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Sandy Brown Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Sea Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Sea Shell Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Sienna Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Silver Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Sky Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Slate Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Slate Gray Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Snow Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Spring Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Steel Blue Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Tan Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Teal Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Thistle Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Tomato Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Turquoise Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Violet Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Wheat Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="White Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="White Smoke Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Yellow Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="Yellow Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+        <Entry id="St Patrick's Green Accessory Dye" price="10" currency="Fame">
+            <Stock min="5" max="10"/>
+            <Duration min="2" max="4"/>
+        </Entry>
+    </Merchant>
+</Merchants>

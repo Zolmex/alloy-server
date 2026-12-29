@@ -29,6 +29,17 @@ public enum BuyStatus {
     [Description("Internal server error.")] InternalError
 }
 
+public enum RenameStatus {
+    [Description("Success.")] Success,
+    [Description("Not enough gold.")] NotEnoughCredits,
+
+    [Description("Invalid name. It can only have letters, 10 at most.")]
+    InvalidName,
+    [Description("Name already in use.")] NameInUse,
+    [Description("That's your name already.")] SameName,
+    [Description("Internal server error.")] InternalError
+}
+
 public enum DeleteCharStatus {
     [Description("Success.")] Success,
     [Description("Character not found.")] NotFound,
@@ -204,7 +215,7 @@ public enum StatType {
     Condition2 = 118,
     AccRank = 119,
     QuestId = 120,
-    Unused25 = 121,
+    PartyId = 121,
     Unused26 = 122,
     Unused27 = 123,
     Unused28 = 124,

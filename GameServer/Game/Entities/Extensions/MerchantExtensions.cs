@@ -110,7 +110,7 @@ public static class MerchantExtensions {
             return null;
         }
 
-        private bool TryPay(CurrencyType currency, int price) {
+        public bool TryPay(CurrencyType currency, int price) {
             if (!user.GameInfo.World.SavesProgress) // What they buy isn't kept
                 return true;
 

@@ -251,6 +251,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
 
     private void DropEntities(User user, ref EntityStats playerStats, ref PlayerSight sight) {
         _removedEntities.Reset();
+        var questId = _world.PlayerProgress.Get(sight.Id).QuestId;
         foreach (var enId in sight.VisibleEntities.Keys) {
             ref var en = ref _world.Entities.Get(enId);
             if (en.Id != EntityId.Null) {
@@ -259,6 +260,9 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
                         _removedEntities.Add(enId);
                     continue; // Always visible otherwise
                 }
+
+                if (enId == questId)
+                    continue;
 
                 ref var stats = ref _world.EntityStats.Get(enId);
                 if (playerStats.DistSqr(ref stats) <= SIGHT_RADIUS_SQR && IsVisible(user, ref sight, enId, en.Type, stats.Pos.X, stats.Pos.Y))
@@ -313,16 +317,26 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
 
     private void AddEntities(User user, ref EntityStats playerStats, ref PlayerSight sight) {
         var tickId = _world.PlayerTimelines.Get(sight.Id).NextTick;
+        var questId = _world.PlayerProgress.Get(sight.Id).QuestId;
         foreach (var en in _world.Map.GetEntitiesWithin(playerStats.Pos, SIGHT_RADIUS_SQR)) {
-            if (en.Type == EntityType.Player || !IsVisible(user, ref sight, en.Id, en.Type, en.X, en.Y))
+            if (en.Type == EntityType.Player || en.Id == questId || !IsVisible(user, ref sight, en.Id, en.Type, en.X, en.Y))
                 continue;
 
-            ref var stats = ref _world.EntityStats.Get(en.Id);
-            if (HasUpdates(ref stats))
-                sight.Statuses.Add(GetStatusData(ref stats));
-            if (sight.VisibleEntities.TryAdd(en.Id, tickId))
-                _newEntities.Add(GetObjectData(en.ObjectType, ref stats));
+            AddEntity(en.Id, en.ObjectType, tickId, ref sight);
         }
+
+        // The client always shows where the quest is, no matter how far away
+        ref var quest = ref _world.Entities.Get(questId);
+        if (quest.Id != EntityId.Null)
+            AddEntity(questId, quest.ObjectType, tickId, ref sight);
+    }
+
+    private void AddEntity(EntityId id, ushort objectType, int tickId, ref PlayerSight sight) {
+        ref var stats = ref _world.EntityStats.Get(id);
+        if (HasUpdates(ref stats))
+            sight.Statuses.Add(GetStatusData(ref stats));
+        if (sight.VisibleEntities.TryAdd(id, tickId))
+            _newEntities.Add(GetObjectData(objectType, ref stats));
     }
 
     // Scenery never moves, so the client can keep it after leaving its range or line of sight, otherwise walls pop in and

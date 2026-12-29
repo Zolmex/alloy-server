@@ -1,6 +1,7 @@
 using Common.Utilities;
 using GameServer.Game.Entities.Extensions;
 using GameServer.Game.Network;
+using GameServer.Game.Network.Messaging.Outgoing;
 using GameServer.Game.Worlds;
 using GameServer.Game.Worlds.Logic;
 
@@ -83,6 +84,7 @@ public class PartyInviteCommand : Command {
             return;
 
         target.GameInfo.PartyInviteId = party.Id;
+        target.SendPacket(new PartyInvite(user.GameInfo.Account.Name, party.Id));
         target.SendInfo($"{user.GameInfo.Account.Name} has invited you to their party. Type /paccept to join it.");
     }
 }

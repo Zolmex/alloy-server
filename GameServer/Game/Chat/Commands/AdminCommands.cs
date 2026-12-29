@@ -4,6 +4,7 @@ using Common.Database;
 using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
 using Common.Structs;
+using Common.Utilities;
 using Common.Utilities.Collections;
 using GameServer.Game.Entities;
 using GameServer.Game.Entities.Components;
@@ -216,9 +217,9 @@ public class RenameCommand : Command {
         if (acc == null)
             return;
 
-        var error = DbClient.RenameAccount(acc, words[1]);
-        if (error != null) {
-            user.SendError(error);
+        var status = DbClient.RenameAccount(acc, words[1]);
+        if (status != RenameStatus.Success) {
+            user.SendError(status.GetDescription());
             return;
         }
 

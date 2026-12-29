@@ -14,6 +14,7 @@ namespace GameServer.Game.Entities.Extensions;
 public static class GuildExtensions {
     private const int MAX_NAME_LENGTH = 20;
     private const int MAX_MEMBERS = 50;
+    private const int CREATION_PRICE = 1000; // Fame, the client shows the same
 
     extension(User user) {
         public void SendGuildResult(string error) {
@@ -31,6 +32,10 @@ public static class GuildExtensions {
                 return "Invalid guild name.";
             if (DbClient.Guilds.Exists(i => i.Name == name))
                 return "Guild name already in use.";
+            if (!user.GameInfo.World.SavesProgress) // Nothing can be bought there
+                return "Can't create a guild here.";
+            if (!user.TryPay(CurrencyType.Fame, CREATION_PRICE))
+                return "Not enough fame.";
 
             var guild = new Guild { Name = name, CreatedAt = DateTime.UtcNow };
             DbClient.Guilds.Insert(guild); // Sets the guild id

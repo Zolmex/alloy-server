@@ -6,4 +6,5 @@
     <CharSlotCost>1000</CharSlotCost>
     <VaultSlotCost>1000</VaultSlotCost>
     <SkinCost>1000</SkinCost>
+    <NameCost>1000</NameCost>
 </NewAccountsConfig>

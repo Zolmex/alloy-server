@@ -377,24 +377,45 @@ public static class DbClient {
         return Logins.FindOne(i => i.Name == lowerName)?.IpAddress;
     }
 
-    // It's also the name used to log in. Returns the reason why it couldn't be changed, null if it was
-    public static string RenameAccount(Account acc, string newName) {
+    public static RenameStatus RenameAccount(Account acc, string newName) {
+        var status = ChangeName(acc, newName);
+        if (status == RenameStatus.Success)
+            _ = SaveAccountAsync(acc);
+        return status;
+    }
+
+    public static async Task<RenameStatus> BuyNameAsync(Account acc, string newName) {
+        var cost = NewAccountsConfig.Config.NameCost;
+        if (acc.Stats.CurrentCredits < cost)
+            return RenameStatus.NotEnoughCredits;
+        if (acc.Name == newName)
+            return RenameStatus.SameName;
+
+        var status = ChangeName(acc, newName);
+        if (status != RenameStatus.Success)
+            return status;
+
+        acc.Stats.CurrentCredits -= cost;
+        return await SaveAccountAndWaitAsync(acc) ? RenameStatus.Success : RenameStatus.InternalError;
+    }
+
+    // It's also the name used to log in. The account still has to be saved
+    private static RenameStatus ChangeName(Account acc, string newName) {
         if (!IsValidUsername(newName))
-            return "Invalid name. It can only have letters, 10 at most.";
+            return RenameStatus.InvalidName;
 
         var lowerName = acc.Name.ToLower();
         var newLowerName = newName.ToLower();
         var login = Logins.FindOne(i => i.Name == lowerName);
         if (login == null)
-            return "The account has no login.";
+            return RenameStatus.InternalError;
         if (newLowerName != lowerName && Logins.Exists(i => i.Name == newLowerName))
-            return "Name already in use.";
+            return RenameStatus.NameInUse;
 
         login.Name = newLowerName;
         acc.Name = newName;
         Logins.Update(login); // Right away, so nobody else can take it
-        _ = SaveAccountAsync(acc);
-        return null;
+        return RenameStatus.Success;
     }
 
     public static async Task MuteAccountAsync(Account acc, int moderatorAccId, string reason, TimeSpan? duration = null) {

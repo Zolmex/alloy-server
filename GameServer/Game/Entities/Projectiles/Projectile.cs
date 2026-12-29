@@ -15,7 +15,8 @@ namespace GameServer.Game.Entities.Projectiles;
 
 // Shot by a player or its abilities. The ones from enemies are EnemyShots
 public struct Projectile : IEntityIdentifiable, IDisposable {
-    public const float HIT_DIST_SQR = 0.5f * 0.5f;
+    // Clients see their shots later than the server, so the hits can also arrive after the shot is over here
+    private const int LATE_HITS_MS = 2000;
 
     public EntityId Id { get; set; }
 
@@ -32,7 +33,6 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
     public long EndTime;
     public bool MultiHit;
     public bool ArmorPiercing;
-    public bool ServerHits; // Player projectile that has to look for its own targets
     public (ConditionEffectIndex, int)[] Effects;
     
     public ushort LocalId;
@@ -65,26 +65,7 @@ public struct Projectile : IEntityIdentifiable, IDisposable {
     }
 
     public bool Tick(ref RealmTime time) {
-        if (time.TotalElapsedMs >= EndTime)
-            return true;
-
-        if (!ServerHits || (!MultiHit && Hit.Count != 0))
-            return false;
-
-        var pos = StartPos + Path.PositionAt((int)(time.TotalElapsedMs - StartTime), LocalId, Angle);
-        HitEnemies(pos.ToWorldPos());
-        return false;
-    }
-
-    private void HitEnemies(WorldPosData pos) {
-        foreach (var en in _world.Map.GetEntitiesWithin(pos, HIT_DIST_SQR))
-            if (en.Type == EntityType.Enemy)
-                TryHitEntity(en.Id);
-
-        var tile = _world.Map[(int)pos.X, (int)pos.Y];
-        if (tile.Exists && tile.ObjectId != EntityId.Null &&
-            _world.EntityCombat.Get(tile.ObjectId).Id != EntityId.Null) // Destructible wall
-            TryHitEntity(tile.ObjectId);
+        return time.TotalElapsedMs >= EndTime + LATE_HITS_MS;
     }
 
     public void TryHitEntity(EntityId enId) {

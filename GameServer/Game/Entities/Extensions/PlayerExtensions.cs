@@ -40,6 +40,7 @@ public static class PlayerExtensions {
             stats.Set(StatType.Credits, acc.Stats.CurrentCredits);
             stats.Set(StatType.GuildName, acc.GuildName);
             stats.Set(StatType.GuildRank, acc.GuildRank);
+            stats.Set(StatType.PartyId, PartyManager.GetPartyId(acc.Id));
             stats.Set(StatType.NumStars, GetStars(acc.Stats.ClassStats));
             stats.Set(StatType.AccRank, acc.Rank);
             if (acc.GlowColor != 0)

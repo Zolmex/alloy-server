@@ -43,6 +43,15 @@ public class GameServerRpcHandler : IGameServerRpc {
         return ChangeAccount(accountId, info => DbClient.BuyCharSlotAsync(info.Account));
     }
 
+    public Task<RenameStatus?> ChangeName(int accountId, string newName) {
+        return ChangeAccount(accountId, info => {
+            var status = DbClient.BuyNameAsync(info.Account, newName);
+            if (info.State == GameState.Playing)
+                info.World.EntityStats.Get(info.PlayerId).Set(StatType.Name, info.Account.Name);
+            return status;
+        });
+    }
+
     public Task<DeleteCharStatus?> DeleteCharacter(int accountId, int charId) {
         return ChangeAccount(accountId, info => info.Char?.CharId == charId
             ? Task.FromResult(DeleteCharStatus.InUse)

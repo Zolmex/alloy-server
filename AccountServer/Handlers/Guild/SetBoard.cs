@@ -11,11 +11,13 @@ using Common.Database;
 namespace AccountServer.Handlers.Guild;
 
 public class SetBoard : RequestHandler {
+    private const int MaxLength = 4000; // Same as the client
+
     public override string Path => "/guild/setBoard";
 
     public override async Task<string> Handle(string ip, NameValueCollection query) {
         var board = query["board"];
-        if (string.IsNullOrWhiteSpace(board))
+        if (board == null || board.Length > MaxLength)
             return WriteError("Invalid board text.");
 
         var acc = DbClient.VerifyAccount(query["username"], query["password"], Guid.Empty).Acc;

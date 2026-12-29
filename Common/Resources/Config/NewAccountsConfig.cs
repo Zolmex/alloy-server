@@ -24,6 +24,7 @@ public class NewAccountsConfig {
         CharSlotCost = e.GetValue<int>("CharSlotCost");
         VaultSlotCost = e.GetValue<int>("VaultSlotCost");
         SkinCost = e.GetValue("SkinCost", 1000);
+        NameCost = e.GetValue("NameCost", 1000);
     }
 
     public static NewAccountsConfig Config
@@ -36,6 +37,7 @@ public class NewAccountsConfig {
     public int CharSlotCost { get; private set; }
     public int VaultSlotCost { get; private set; }
     public int SkinCost { get; private set; } // The client shows its own price, they have to match
+    public int NameCost { get; private set; } // Same here
 
     private static NewAccountsConfig Load() {
         return new NewAccountsConfig(XElement.Parse(File.ReadAllText(ConfigFile)));

@@ -104,7 +104,7 @@ public static class AbilityHelpers {
                 new ShowEffect((byte)ShowEffectIndex.Ring, targetId, color, 0, pos, default));
         }
 
-        // Fires one of the item's projectiles. The client doesn't report hits made by these, so they're checked on the server
+        // Fires one of the item's projectiles. The client reports what they hit, like with the ones it shoots by itself
         public void ShootItem(EntityId ownerId, ushort itemType, ProjectileDesc desc, WorldPosData pos, float angleDeg) {
             ref var combat = ref world.EntityCombat.Get(ownerId);
             if (combat.Id == EntityId.Null) // Already left the world
@@ -118,9 +118,13 @@ public static class AbilityHelpers {
             var shot = new ServerPlayerShoot((byte)(localId - EntityProjectiles.MAX_PROJECTILES), ownerId, itemType, pos,
                 angleDeg, (short)damage);
             world.Map.BroadcastNearby(pos, PlayerSightManager.SIGHT_RADIUS_SQR, user => {
-                if (user.GameInfo.Options.AllyShots || user.GameInfo.PlayerId == ownerId)
+                if (user.GameInfo.Options.AllyShots && user.GameInfo.PlayerId != ownerId)
                     user.SendPacket(shot);
             });
+
+            // Even when it starts too far away to see, otherwise it wouldn't hit anything
+            if (world.Users.TryGetValue(ownerId, out var owner))
+                owner.SendPacket(shot);
         }
 
         // Shoots in every direction

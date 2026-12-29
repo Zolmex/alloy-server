@@ -68,8 +68,8 @@ public struct EntityProjectiles : IEntityIdentifiable, IDisposable {
         _localToGlobalIds[localId] = globalId;
     }
 
-    public void Remove(int localId) {
-        if (_localToGlobalIds != null)
+    public void Remove(int localId, EntityId globalId) {
+        if (GetGlobalId(localId) == globalId) // A newer projectile could be using the same local id
             _localToGlobalIds[localId] = EntityId.Null;
     }
 

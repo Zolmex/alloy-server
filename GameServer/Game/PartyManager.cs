@@ -1,3 +1,4 @@
+using Common;
 using GameServer.Game.Chat.Commands;
 using GameServer.Game.Entities.Extensions;
 using GameServer.Game.Network;
@@ -42,6 +43,11 @@ public static class PartyManager {
         return _partiesByAccount.GetValueOrDefault(user.GameInfo.Account.Id);
     }
 
+    // 0 when they aren't in any
+    public static int GetPartyId(int accId) {
+        return _partiesByAccount.TryGetValue(accId, out var party) ? party.Id : 0;
+    }
+
     public static Party Create(User leader) {
         var acc = leader.GameInfo.Account;
         var party = new Party(++_nextId, acc.Id, GetMaxSize(leader));
@@ -54,17 +60,28 @@ public static class PartyManager {
         var acc = user.GameInfo.Account;
         party.Members[acc.Id] = acc.Name;
         _partiesByAccount[acc.Id] = party;
+        UpdateStat(acc.Id);
     }
 
     public static void RemoveMember(Party party, int accId) {
         party.Members.Remove(accId);
         _partiesByAccount.Remove(accId);
+        UpdateStat(accId);
     }
 
     public static void Close(Party party) {
-        foreach (var accId in party.Members.Keys)
+        foreach (var accId in party.Members.Keys) {
             _partiesByAccount.Remove(accId);
+            UpdateStat(accId);
+        }
+
         _parties.Remove(party.Id);
+    }
+
+    // The names of party members have another color
+    private static void UpdateStat(int accId) {
+        if (RealmManager.FindUser(accId)?.GameInfo is { State: GameState.Playing } info)
+            info.World.EntityStats.Get(info.PlayerId).Set(StatType.PartyId, GetPartyId(accId));
     }
 
     private static int GetMaxSize(User leader) {

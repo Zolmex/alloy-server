@@ -1,0 +1,13 @@
+{
+  "Name": "Cloth Bazaar",
+  "DisplayName": "Cloth Bazaar",
+  "Music": "Nexus",
+  "Difficulty": -1,
+  "MaxPlayers": -1,
+  "Blocksight": 0,
+  "LongLasting": false,
+  "ShowDisplays": true,
+  "Maps": [
+    "ClothBazaar.jm"
+  ]
+}

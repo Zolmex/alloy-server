@@ -18,6 +18,7 @@ public partial interface IGameServerRpc {
     // These return null if the account isn't in use there
     Task<BuyStatus?> BuySkin(int accountId, int skinType);
     Task<BuyStatus?> BuyCharSlot(int accountId);
+    Task<RenameStatus?> ChangeName(int accountId, string newName);
     Task<DeleteCharStatus?> DeleteCharacter(int accountId, int charId);
 }
 
