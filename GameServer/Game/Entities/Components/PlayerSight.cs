@@ -27,6 +27,11 @@ public struct PlayerSight : IEntityIdentifiable, IDisposable {
     public int PlayersVersion = -1;
     public int SceneryVersion = -1;
 
+    // What everyone else already knows, or still has to be told, about this player. See PlayerSightManager.FindPlayers
+    public WorldPosData SharedPos;
+    public BitMask256 PendingStats;
+    public StatData[] SharedStats; // Null until it's needed
+
     public PlayerSight(World world, ref Entity en) {
         Id = en.Id;
         DiscoveredTiles = new BitArray2D(world.Map.Data.Width, world.Map.Data.Height);
@@ -38,5 +43,8 @@ public struct PlayerSight : IEntityIdentifiable, IDisposable {
         OutdatedTiles.Clear();
         Statuses.Dispose();
         DiscoveredTiles.Dispose();
+        if (SharedStats != null)
+            ArrayPool<StatData>.Shared.Return(SharedStats);
+        SharedStats = null;
     }
 }

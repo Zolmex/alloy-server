@@ -1,9 +1,10 @@
 using System;
-using System.Buffers;
 
 namespace Common.Utilities.Collections;
 
-public sealed class SparseSet<T> : IDisposable where T : struct, IEntityIdentifiable {
+// Realms make these grow to hundreds of thousands of elements. The arrays aren't pooled, because the pool would hold on to
+// every size they went through
+public sealed class SparseSet<T> where T : struct, IEntityIdentifiable {
     private const int MAX_GENERATION = 0x7FF; // Keeps EntityId values positive
 
     public int Count;
@@ -13,12 +14,9 @@ public sealed class SparseSet<T> : IDisposable where T : struct, IEntityIdentifi
     private T[] _dense;
 
     public SparseSet(int sparseCapacity = 10, int denseCapacity = 10) {
-        _sparse = ArrayPool<int>.Shared.Rent(sparseCapacity);
-        _generations = ArrayPool<int>.Shared.Rent(sparseCapacity);
-        Array.Fill(_sparse, 0);
-        Array.Fill(_generations, 0);
-        _dense = ArrayPool<T>.Shared.Rent(denseCapacity);
-        _dense[0] = default;
+        _sparse = new int[sparseCapacity];
+        _generations = new int[sparseCapacity];
+        _dense = new T[denseCapacity];
         Count = 1;
     }
 
@@ -96,32 +94,16 @@ public sealed class SparseSet<T> : IDisposable where T : struct, IEntityIdentifi
     }
 
     private void ResizeSparse(int capacity) {
-        var newSparse = ArrayPool<int>.Shared.Rent(capacity);
-        var newGenerations = ArrayPool<int>.Shared.Rent(capacity);
-        _sparse.AsSpan().CopyTo(newSparse);
-        _generations.AsSpan().CopyTo(newGenerations);
-        newSparse.AsSpan(_sparse.Length).Fill(0);
-        newGenerations.AsSpan(_generations.Length).Fill(0);
-        ArrayPool<int>.Shared.Return(_sparse);
-        ArrayPool<int>.Shared.Return(_generations);
-        _sparse = newSparse;
-        _generations = newGenerations;
+        capacity = Math.Max(capacity, _sparse.Length * 2);
+        Array.Resize(ref _sparse, capacity);
+        Array.Resize(ref _generations, capacity);
     }
 
     private void ResizeDense(int capacity) {
         if (capacity < _dense.Length)
             throw new ArgumentException($"New capacity cannot be lower than the current: {capacity} < {_dense.Length}");
 
-        var newDense = ArrayPool<T>.Shared.Rent(capacity);
-        _dense.AsSpan().CopyTo(newDense);
-        ArrayPool<T>.Shared.Return(_dense);
-        _dense = newDense;
-    }
-
-    public void Dispose() {
-        ArrayPool<int>.Shared.Return(_sparse);
-        ArrayPool<int>.Shared.Return(_generations);
-        ArrayPool<T>.Shared.Return(_dense);
+        Array.Resize(ref _dense, capacity);
     }
 
     public SparseEnumerator<T> GetEnumerator() => new(this);

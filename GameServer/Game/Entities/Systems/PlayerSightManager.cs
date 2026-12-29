@@ -24,8 +24,20 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         public float End;
     }
 
+    // What changed about a player, for the others
+    private struct PlayerUpdate {
+        public ObjectStatusData Status;
+        public bool IsForEveryone; // Only for the ones that are near otherwise
+    }
+
     public const int SIGHT_RADIUS = 20;
     public const int SIGHT_RADIUS_SQR = SIGHT_RADIUS * SIGHT_RADIUS;
+
+    // Players that are further than this only show up in the minimap, so they're updated less often. It's more than the
+    // sight radius because where they're shown has to be right by the time that they can block shots, see PlayerTimeline
+    private const int NEAR_RADIUS = 30;
+    private const int NEAR_RADIUS_SQR = NEAR_RADIUS * NEAR_RADIUS;
+    private const int FAR_UPDATE_TICKS = 5;
 
     private PooledList<TileData> _newTiles = new(50);
     private PooledList<ObjectData> _newEntities = new(50);
@@ -34,9 +46,10 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
     private PooledList<EntityId> _removedEntities = new(50);
     private PooledList<EntityId> _removedScenery = new(50); // Since the last tick
     private PooledList<EntityId> _players = new(50); // Everyone in the world
-    private PooledList<ObjectStatusData> _playerStatuses = new(50); // Only the ones that changed
+    private PooledList<PlayerUpdate> _playerUpdates = new(50); // Only the ones that changed
     private readonly HashSet<EntityId> _hiddenPlayers = []; // Only seen by themselves
     private int _playersVersion; // Changes when a player enters
+    private int _ticks;
 
     public override ref PlayerSight Add(ref PlayerSight elem) {
         _playersVersion++;
@@ -61,8 +74,9 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
 
     // Everyone sees the same players, so this only has to be done once
     private void FindPlayers() {
+        _ticks++;
         _players.Reset();
-        _playerStatuses.Reset();
+        _playerUpdates.Reset();
         _hiddenPlayers.Clear();
         foreach (ref var sight in this) {
             ref var stats = ref _world.EntityStats.Get(sight.Id);
@@ -72,9 +86,43 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
             _players.Add(sight.Id);
             if (_world.IsHidden(sight.Id))
                 _hiddenPlayers.Add(sight.Id);
-            if (HasUpdates(ref stats))
-                _playerStatuses.Add(GetStatusData(ref stats));
+            AddPlayerUpdate(ref sight, ref stats);
         }
+    }
+
+    // Everyone gets what changed since the last time that they all did, every few ticks. The ones that are near also get
+    // what's new on the ticks in-between
+    private void AddPlayerUpdate(ref PlayerSight sight, ref EntityStats stats) {
+        var hasPublicStats = false;
+        for (var i = 0; i < stats.StatUpdateCount; i++) {
+            var stat = (int)stats.StatUpdates[i].Type;
+            if (!stats.PublicMask.IsSet(stat))
+                continue;
+
+            hasPublicStats = true;
+            sight.PendingStats.Set(stat);
+        }
+
+        var isTurn = (_ticks + sight.Id.Index) % FAR_UPDATE_TICKS == 0; // So they don't all go on the same tick
+        if (isTurn && (stats.Pos != sight.SharedPos || !sight.PendingStats.IsEmpty))
+            _playerUpdates.Add(new PlayerUpdate { Status = GetSharedStatus(ref sight, ref stats), IsForEveryone = true });
+        else if (hasPublicStats || stats.PositionUpdate)
+            _playerUpdates.Add(new PlayerUpdate { Status = GetStatusData(ref stats) });
+    }
+
+    private static ObjectStatusData GetSharedStatus(ref PlayerSight sight, ref EntityStats stats) {
+        var ret = GetStatusData(ref stats);
+        ret.StatCount = 0;
+        sight.SharedPos = stats.Pos;
+        if (sight.PendingStats.IsEmpty)
+            return ret;
+
+        sight.SharedStats ??= ArrayPool<StatData>.Shared.Rent(EntityStats.STAT_COUNT);
+        ret.StatUpdates = sight.SharedStats;
+        for (var i = sight.PendingStats.NextSetBit(0); i != -1; i = sight.PendingStats.NextSetBit(i + 1))
+            ret.StatUpdates[ret.StatCount++] = new StatData((StatType)i, stats.Stats[i]);
+        sight.PendingStats.Clear();
+        return ret;
     }
 
     // To be called when a player stops being hidden
@@ -282,16 +330,19 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
 
     // Players see each other no matter where they are
     private void AddPlayers(ref EntityStats playerStats, ref PlayerSight sight) {
-        foreach (ref var status in _playerStatuses.AsSpan()) {
-            if (status.ObjectId != sight.Id) {
-                if (CanSeePlayer(ref sight, status.ObjectId))
-                    sight.Statuses.Add(status);
-                continue;
-            }
-
-            var ownStatus = status;
+        if (HasUpdates(ref playerStats)) {
+            var ownStatus = GetStatusData(ref playerStats);
             ownStatus.PrivacyMask = playerStats.PrivateMask;
             sight.Statuses.Add(ownStatus);
+        }
+
+        foreach (ref var update in _playerUpdates.AsSpan()) {
+            ref var status = ref update.Status;
+            if (!update.IsForEveryone && playerStats.Pos.DistSqr(status.Pos) > NEAR_RADIUS_SQR)
+                continue;
+
+            if (status.ObjectId != sight.Id && CanSeePlayer(ref sight, status.ObjectId))
+                sight.Statuses.Add(status);
         }
 
         if (sight.PlayersVersion == _playersVersion)

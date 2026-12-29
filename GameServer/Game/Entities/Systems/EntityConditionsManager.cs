@@ -4,11 +4,11 @@ using GameServer.Game.Worlds;
 
 namespace GameServer.Game.Entities.Systems;
 
-public class EntityConditionsManager(World world, int capacity) : ManagerBase<EntityConditions>(world, capacity) {
+public class EntityConditionsManager(World world, int capacity) : ChangeTrackingManager<EntityConditions>(world, capacity) {
 
-    public override void Tick(ref RealmTime time) {
-        foreach (ref var conditions in this) {
-            conditions.Tick();
-        }
+    protected override void TickComponent(ref EntityConditions conditions, ref RealmTime time) {
+        conditions.Tick();
+        if (conditions.HasEffects) // Has to be checked again on the next tick
+            MarkChanged(conditions.Id);
     }
 }

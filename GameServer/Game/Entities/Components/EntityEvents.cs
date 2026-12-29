@@ -12,8 +12,9 @@ using GameServer.Game.Worlds;
 
 namespace GameServer.Game.Entities.Components;
 
-public struct EntityEvents : IEntityIdentifiable, IDisposable {
+public struct EntityEvents : IEntityIdentifiable, IChangeTracked, IDisposable {
     public EntityId Id { get; set; }
+    public bool Changed { get; set; } // Damaged
 
     private readonly World _world;
     

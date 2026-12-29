@@ -402,6 +402,7 @@ public class World {
         return time.TotalElapsedMs - _lastActiveTime > EMPTY_LIFETIME_MS;
     }
 
+    // Everything that can reach other worlds: portals, kills, Oryx, timed actions... One world after another
     public virtual void Tick(ref RealmTime time) {
         if (Map == null || Deleted) // Failed to load
             return;
@@ -432,7 +433,16 @@ public class World {
         PlayerProgress.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.PlayerProgress, start);
         PlayerTrades.Tick(ref time);
-        start = TickProfiler.End(ProfiledSystem.PlayerTrades, start);
+        TickProfiler.End(ProfiledSystem.PlayerTrades, start);
+    }
+
+    // The slow part, after every world has done the rest. Many worlds do this at the same time, so nothing in here can touch
+    // another world, its players or anything that's shared between them. GameLogic.Enqueue is there for the exceptions
+    public void TickEntities(ref RealmTime time) {
+        if (Map == null || Deleted)
+            return;
+
+        var start = TickProfiler.Begin();
         EntityBehaviors.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.EntityBehaviors, start);
         AllyEntities.Tick(ref time);

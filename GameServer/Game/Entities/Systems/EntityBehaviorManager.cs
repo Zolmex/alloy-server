@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Common.Game;
 using Common.Resources.Xml;
 using Common.Structs;
@@ -13,7 +14,7 @@ public class EntityBehaviorManager(World world, int capacity) : ManagerBase<Enti
     private const int ACTIVE_RADIUS = 2; // In chunks
 
     private static readonly Logger _log = new(typeof(EntityBehaviorManager));
-    private static readonly HashSet<string> _loggedErrors = []; // A broken behavior fails on every tick
+    private static readonly ConcurrentDictionary<string, bool> _loggedErrors = []; // A broken behavior fails on every tick
 
     private readonly PooledList<EntityId> _active = new();
     private bool[] _activeChunks = []; // Indexed by GetChunkIndex
@@ -41,7 +42,7 @@ public class EntityBehaviorManager(World world, int capacity) : ManagerBase<Enti
     private void LogError(EntityId id, Exception ex) {
         var type = _world.Entities.Get(id).ObjectType;
         var name = XmlLibrary.ObjectDescs.TryGetValue(type, out var desc) ? desc.ObjectId : $"0x{type:x4}"; // Can't fail here
-        if (_loggedErrors.Add($"{name}{ex.GetType()}{ex.StackTrace}"))
+        if (_loggedErrors.TryAdd($"{name}{ex.GetType()}{ex.StackTrace}", true))
             _log.Error($"Error in the behavior of '{name}': {ex}");
     }
 

@@ -85,6 +85,7 @@ public class Program {
         await DbClient.Dispose();
         
         Console.WriteLine("Database closed cleanly.");
+        Logger.Flush(); // Anything that failed above
     }
     
     private static void UnhandledException(object sender, UnhandledExceptionEventArgs args) {

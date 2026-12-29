@@ -8,6 +8,8 @@ namespace GameServer.Game.Entities.Behaviors;
 
 public class BehaviorTransition(TransitionType transitionType = TransitionType.Random) : IStateChild {
     private readonly List<string> targetStates = new();
+    // Shared by every enemy with this behavior, including the ones in other worlds. Those can tick at the same time, so
+    // this has to change before using any type of transition other than Random
     private readonly List<string> usedStates = new();
 
     private TransitionType TransitionType => transitionType;

@@ -7,11 +7,14 @@ using GameServer.Game.Worlds;
 namespace GameServer.Game.Entities.Components;
 
 // Condition effects currently applied to an entity
-public struct EntityConditions : IEntityIdentifiable, IDisposable {
+public struct EntityConditions : IEntityIdentifiable, IChangeTracked, IDisposable {
     public const int PERMANENT = -1;
     private const int EFFECT_COUNT = (int)ConditionEffectIndex.ConditionCount; // Has to fit in _active
 
     public EntityId Id { get; set; }
+    public bool Changed { get; set; } // Has effects that could expire
+
+    public readonly bool HasEffects => _active != 0;
 
     public readonly bool CanBeDamaged => !Has(ConditionEffectIndex.Invincible) &&
                                          !Has(ConditionEffectIndex.Invulnerable) &&
@@ -49,6 +52,7 @@ public struct EntityConditions : IEntityIdentifiable, IDisposable {
         _endTimes ??= ArrayPool<long>.Shared.Rent(EFFECT_COUNT);
         _endTimes[(int)effect] = endTime;
         _active |= Mask(effect);
+        _world.EntityConditions.MarkChanged(Id);
         UpdateStats();
     }
 

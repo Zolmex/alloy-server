@@ -86,7 +86,7 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
             return;
 
         TotalDamageReceived += damage;
-        _world.EntityCombat.MarkChanged(Id);
+        MarkDamaged();
         AddRecord(fromId, damage, fromAccId);
 
         if (_world.Entities.Get(Id).Type != EntityType.Enemy || !_world.Users.TryGetValue(fromId, out var user))
@@ -103,7 +103,13 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
             return;
 
         TotalDamageReceived += _world.EntityStats.Get(Id).GetInt(StatType.HP);
+        MarkDamaged();
+    }
+
+    // To be called every time that TotalDamageReceived goes up
+    private readonly void MarkDamaged() {
         _world.EntityCombat.MarkChanged(Id);
+        _world.EntityEvents.MarkChanged(Id);
     }
 
     // Counts for loot and XP, without taking any HP. Players can only have one record, or they'd get the loot more than once.

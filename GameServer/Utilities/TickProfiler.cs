@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -22,7 +23,7 @@ public enum ProfiledSystem {
     PlayerSights,
     EntityStats,
     Oryx,
-    AllWorlds, // Includes everything above
+    AllWorlds, // Includes everything above. Takes less than the sum of them, because worlds tick at the same time
 
     // These run between ticks, many times
     PendingActions,
@@ -32,7 +33,7 @@ public enum ProfiledSystem {
 }
 
 // Measures everything the game thread does, adding up all worlds. A frame goes from the start of a tick to the start of the
-// next one. Only used by the game thread
+// next one. Everything is for the game thread, except for what's used while ticking the entities of a world
 public static class TickProfiler {
     private const int REPORT_INTERVAL_TICKS = 600;
     private const int MAX_REPORTED_BEHAVIORS = 15;
@@ -46,6 +47,9 @@ public static class TickProfiler {
     private static readonly long[] _slowest = new long[_names.Length]; // Same, but only the slowest frame of each system
 
     private static readonly Dictionary<Type, BehaviorStats> _behaviors = []; // Scripts and transitions, since the last report
+
+    private static readonly ConcurrentDictionary<Thread, ThreadStats> _threads = [];
+    [ThreadStatic] private static ThreadStats _threadStats;
 
     private static bool _enabled;
     private static long _activeEnemies;
@@ -63,14 +67,22 @@ public static class TickProfiler {
         public long Calls;
     }
 
+    // Each thread only changes its own, and the game thread adds them up once they're done
+    private class ThreadStats {
+        public readonly long[] Frame = new long[_names.Length];
+        public readonly Dictionary<Type, BehaviorStats> Behaviors = [];
+        public long ActiveEnemies;
+        public long TotalEnemies;
+    }
+
     private readonly record struct GCStats(long Allocated, TimeSpan Paused, int Gen0, int Gen1, int Gen2) {
         public static GCStats Get() {
-            return new GCStats(GC.GetAllocatedBytesForCurrentThread(), GC.GetTotalPauseDuration(),
+            return new GCStats(GC.GetTotalAllocatedBytes(), GC.GetTotalPauseDuration(),
                 GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2));
         }
 
         public string Since(GCStats start, int ticks) {
-            return $"\n    Allocated by the game thread: {(Allocated - start.Allocated) / 1024 / ticks} KB per tick" +
+            return $"\n    Allocated by the process: {(Allocated - start.Allocated) / 1024 / ticks} KB per tick" +
                    $"\n    GC: paused {(Paused - start.Paused).TotalMilliseconds:0.0} ms in total, collections: " +
                    $"Gen0 {Gen0 - start.Gen0}, Gen1 {Gen1 - start.Gen1}, Gen2 {Gen2 - start.Gen2}";
         }
@@ -116,8 +128,12 @@ public static class TickProfiler {
             return 0;
 
         var now = Stopwatch.GetTimestamp();
-        _frame[(int)system] += now - start;
+        GetThreadStats().Frame[(int)system] += now - start;
         return now;
+    }
+
+    private static ThreadStats GetThreadStats() {
+        return _threadStats ??= _threads[Thread.CurrentThread] = new ThreadStats();
     }
 
     // Already included in EntityBehaviors. Scripts that run other scripts include their time. Returns the start of the next one
@@ -125,7 +141,7 @@ public static class TickProfiler {
         if (!_enabled)
             return 0;
 
-        ref var stats = ref CollectionsMarshal.GetValueRefOrAddDefault(_behaviors, behavior.GetType(), out _);
+        ref var stats = ref CollectionsMarshal.GetValueRefOrAddDefault(GetThreadStats().Behaviors, behavior.GetType(), out _);
         stats.Calls++;
         var now = Stopwatch.GetTimestamp();
         stats.Elapsed += now - start;
@@ -134,8 +150,12 @@ public static class TickProfiler {
 
     // To be called once per tick for each world
     public static void AddEnemies(int active, int total) {
-        _activeEnemies += active;
-        _totalEnemies += total;
+        if (!_enabled)
+            return;
+
+        var stats = GetThreadStats();
+        stats.ActiveEnemies += active;
+        stats.TotalEnemies += total;
     }
 
     // Already included in IncomingPackets
@@ -155,6 +175,12 @@ public static class TickProfiler {
     public static void EndFrame(int elapsedMs, bool lagged) {
         if (!_enabled)
             return;
+
+        foreach (var (_, stats) in _threads) {
+            for (var i = 0; i < _names.Length; i++)
+                _frame[i] += stats.Frame[i];
+            Array.Clear(stats.Frame);
+        }
 
         var busy = 0L;
         for (var i = 0; i < _names.Length; i++) {
@@ -193,6 +219,7 @@ public static class TickProfiler {
     }
 
     private static void Report() {
+        CollectThreads();
         var sb = new StringBuilder($"{_ticks} ticks, in ms per tick");
         sb.Append($"\n    {"",-20}{"Average",10}{"Slowest",10}");
         for (var i = 0; i < _names.Length; i++)
@@ -215,6 +242,24 @@ public static class TickProfiler {
         _busy = 0;
         _maxBusy = 0;
         _reportStart = GCStats.Get();
+    }
+
+    private static void CollectThreads() {
+        foreach (var (thread, stats) in _threads) {
+            foreach (var (type, threadBehavior) in stats.Behaviors) {
+                ref var behavior = ref CollectionsMarshal.GetValueRefOrAddDefault(_behaviors, type, out _);
+                behavior.Elapsed += threadBehavior.Elapsed;
+                behavior.Calls += threadBehavior.Calls;
+            }
+
+            _activeEnemies += stats.ActiveEnemies;
+            _totalEnemies += stats.TotalEnemies;
+            stats.Behaviors.Clear();
+            stats.ActiveEnemies = 0;
+            stats.TotalEnemies = 0;
+            if (!thread.IsAlive) // .NET replaces the ones that it doesn't need for a while
+                _threads.TryRemove(thread, out _);
+        }
     }
 
     private static void AppendBehaviors(StringBuilder sb) {

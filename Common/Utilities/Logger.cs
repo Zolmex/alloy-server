@@ -1,6 +1,7 @@
 ﻿#region
 
 using System;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -22,7 +23,8 @@ public enum LogLevel {
 public class Logger : ILogger {
     private const int PADDING = 18;
     private const int LEVEL_PADDING = 7;
-    private const int FLUSH_INTERVAL_MS = 1000;
+    private const int MAX_QUEUED_LINES = 100_000; // Only gets there if the console or the disk are stuck
+    private const int FLUSH_TIMEOUT_MS = 2000;
 
     private static readonly string LogDir =
         $"{Directory.GetCurrentDirectory()}/logs/{Process.GetCurrentProcess().ProcessName}/";
@@ -30,10 +32,14 @@ public class Logger : ILogger {
     private static readonly string[] _levelNames =
         Array.ConvertAll(_levels, level => level.ToString().ToUpper().PadRight(LEVEL_PADDING));
 
-    private static readonly object _consoleLock = new();
-    private static readonly object _fileLock = new();
+    // Writing can take a long time when the console or the disk are busy, so a separate thread does it. The other ones only
+    // add lines to the queue
+    private static readonly BlockingCollection<LogLine> _queue = new(MAX_QUEUED_LINES);
+    private static long _queuedLines;
+    private static long _writtenLines;
+    private static int _skippedLines; // The queue was full
+
     private static readonly StreamWriter[] _files = new StreamWriter[_levels.Length]; // Opened on first use
-    private static readonly Timer _flushTimer;
 
     // Anything below this level is discarded
 #if DEBUG
@@ -42,6 +48,8 @@ public class Logger : ILogger {
     public static volatile LogLevel MinLevel = LogLevel.Info;
 #endif
 
+    private readonly record struct LogLine(string Text, LogLevel Level, bool SaveToFile);
+
     private readonly string _loggerName;
 
     static Logger() {
@@ -49,8 +57,8 @@ public class Logger : ILogger {
         foreach (var level in _levels)
             Directory.CreateDirectory(GetLevelDir(level));
 
-        _flushTimer = new Timer(_ => FlushFiles(), null, FLUSH_INTERVAL_MS, FLUSH_INTERVAL_MS);
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => FlushFiles();
+        new Thread(WriteLines) { Name = "Logger", IsBackground = true }.Start();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Flush();
     }
 
     public Logger(Type type)
@@ -124,14 +132,50 @@ public class Logger : ILogger {
 
         var text = $"{DateTime.Now.TimeOfDay}  {_levelNames[(int)level]}{loggerName.PadRight(PADDING)}{obj}";
 
-        using (TimedLock.Lock(_consoleLock)) {
-            Console.BackgroundColor = GetBackColor(level);
-            Console.ForegroundColor = GetForeColor(level);
-            Console.WriteLine(text);
+        Interlocked.Increment(ref _queuedLines); // Before adding it, see Flush
+        if (!_queue.TryAdd(new LogLine(text, level, saveToFile))) {
+            Interlocked.Decrement(ref _queuedLines);
+            Interlocked.Increment(ref _skippedLines);
         }
 
-        if (saveToFile)
-            WriteToFile(text, level);
+        if (level == LogLevel.Fatal) // The process is about to crash
+            Flush();
+    }
+
+    // Waits until everything that was logged before this is written. Gives up after some time, so it can't get stuck
+    public static void Flush() {
+        var target = Interlocked.Read(ref _queuedLines);
+        SpinWait.SpinUntil(() => Interlocked.Read(ref _writtenLines) >= target, FLUSH_TIMEOUT_MS);
+    }
+
+    private static void WriteLines() {
+        while (true) {
+            var count = 0;
+            var line = _queue.Take();
+            do {
+                WriteLine(line);
+                count++;
+            } while (count < MAX_QUEUED_LINES && _queue.TryTake(out line));
+
+            var skipped = Interlocked.Exchange(ref _skippedLines, 0);
+            if (skipped != 0)
+                WriteLine(new LogLine($"{DateTime.Now.TimeOfDay}  Skipped {skipped} lines, there were too many to write", LogLevel.Warn, true));
+
+            FlushFiles();
+            Interlocked.Add(ref _writtenLines, count);
+        }
+    }
+
+    private static void WriteLine(LogLine line) {
+        try {
+            Console.BackgroundColor = GetBackColor(line.Level);
+            Console.ForegroundColor = GetForeColor(line.Level);
+            Console.WriteLine(line.Text);
+        }
+        catch (IOException) { } // Logging can't take the server down
+
+        if (line.SaveToFile)
+            WriteToFile(line.Text, line.Level);
     }
 
     private static string GetLevelDir(LogLevel level) {
@@ -139,15 +183,11 @@ public class Logger : ILogger {
     }
 
     private static void WriteToFile(string text, LogLevel level) {
-        lock (_fileLock) {
-            try {
-                var file = _files[(int)level] ??= OpenFile(level);
-                file.WriteLine(text);
-                if (level >= LogLevel.Warn) // The process may be about to crash, don't leave these in the buffer
-                    file.Flush();
-            }
-            catch (IOException) { } // Logging can't take the server down
+        try {
+            var file = _files[(int)level] ??= OpenFile(level);
+            file.WriteLine(text);
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     private static StreamWriter OpenFile(LogLevel level) {
@@ -165,13 +205,11 @@ public class Logger : ILogger {
     }
 
     private static void FlushFiles() {
-        lock (_fileLock) {
-            foreach (var file in _files) {
-                try {
-                    file?.Flush();
-                }
-                catch (IOException) { }
+        foreach (var file in _files) {
+            try {
+                file?.Flush();
             }
+            catch (IOException) { }
         }
     }
 
