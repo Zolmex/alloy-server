@@ -396,6 +396,9 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
 
     // Doesn't check the distance
     private bool IsVisible(User user, ref PlayerSight sight, EntityId id, EntityType type, float x, float y) {
+        if (_world.Focuses.GetControlledMob(user.GameInfo.PlayerId) == id)
+            return true;
+
         if (type == EntityType.Container && !_world.EntityInventories.Get(id).OwnedBy(user.GameInfo.Account.Id))
             return false;
 

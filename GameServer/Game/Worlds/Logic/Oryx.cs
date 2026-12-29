@@ -253,7 +253,7 @@ public class Oryx {
             return;
 
         _realm.Closed = true;
-        ((Nexus)RealmManager.Worlds[World.NEXUS_ID]).RemoveRealmPortal(_realm);
+        ((Nexus)RealmManager.Worlds[World.NEXUS_ID]).RemovePortal(_realm);
 
         ChatManager.Oryx(_realm, "I HAVE CLOSED THIS REALM!");
         ChatManager.Oryx(_realm, "YOU WILL NOT LIVE TO SEE THE LIGHT OF DAY!");
@@ -266,8 +266,7 @@ public class Oryx {
         ChatManager.Oryx(_realm, "BUT NOW YOU SHALL FEEL MY WRATH!");
         ChatManager.Oryx(_realm, "COME MEET YOUR DOOM AT THE WALLS OF MY CASTLE!");
 
-        foreach (var user in _realm.Users.Values) // Quake effect
-            user.SendPacket(new ShowEffect((byte)ShowEffectIndex.Jitter, EntityId.Null, 0, 0, default, default));
+        _realm.Shake();
 
         _realm.AddTimedAction(5000, _ => {
             if (_realm.Users.IsEmpty)

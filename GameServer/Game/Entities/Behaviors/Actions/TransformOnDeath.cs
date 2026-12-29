@@ -1,6 +1,7 @@
 using System;
 using Common.Game;
 using Common.Resources.Xml;
+using GameServer.Game.Entities.Extensions;
 using GameServer.Game.Entities.Events;
 
 namespace GameServer.Game.Entities.Behaviors.Actions;
@@ -47,7 +48,7 @@ public record TransformOnDeath : BehaviorScript {
             if (hostStats.Flags.IsSet((int)EntityFlags.Spawned))
                 enStats.Flags.Set((int)EntityFlags.Spawned);
 
-            enStats.Move(hostStats.Pos.X, hostStats.Pos.Y);
+            entity.Init(evt.World, hostStats.Pos);
         }
     }
 }

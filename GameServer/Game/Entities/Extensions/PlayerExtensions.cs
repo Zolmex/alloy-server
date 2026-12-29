@@ -135,6 +135,13 @@ public static class PlayerExtensions {
             if (!user.CanChat())
                 return;
 
+            var mobId = world.Focuses.GetControlledMob(player.Id);
+            if (mobId != EntityId.Null) { // The mob does the talking
+                foreach (var otherUser in world.Users.Values)
+                    otherUser.SendEnemy(ref world.Entities.Get(mobId), text);
+                return;
+            }
+
             world.PlayerText(text);
             foreach (var otherUser in world.Users.Values)
                 otherUser.SendChat(user, null, text);

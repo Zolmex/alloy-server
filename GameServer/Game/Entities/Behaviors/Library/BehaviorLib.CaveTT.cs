@@ -19,8 +19,8 @@ public partial class BehaviorLib {
                 new OnGroundTransition("Track W End", "Move Left"),
                 new OnGroundTransition("Track E End", "Move Right")
             ),
+            // These can't transition to themselves, they would restart every tick and never move off the end of the track
             new State("Move Down",
-                new OnGroundTransition("Track N End", "Move Down"),
                 new OnGroundTransition("Track S End", "Move Up"),
                 new OnGroundTransition("Track W End", "Move Left"),
                 new OnGroundTransition("Track E End", "Move Right"),
@@ -28,7 +28,6 @@ public partial class BehaviorLib {
             ),
             new State("Move Up",
                 new OnGroundTransition("Track N End", "Move Down"),
-                new OnGroundTransition("Track S End", "Move Up"),
                 new OnGroundTransition("Track W End", "Move Left"),
                 new OnGroundTransition("Track E End", "Move Right"),
                 new MoveLine(3.51f, -90)
@@ -36,7 +35,6 @@ public partial class BehaviorLib {
             new State("Move Left",
                 new OnGroundTransition("Track N End", "Move Down"),
                 new OnGroundTransition("Track S End", "Move Up"),
-                new OnGroundTransition("Track W End", "Move Left"),
                 new OnGroundTransition("Track E End", "Move Right"),
                 new MoveLine(3.51f, 0)
             ),
@@ -44,7 +42,6 @@ public partial class BehaviorLib {
                 new OnGroundTransition("Track N End", "Move Down"),
                 new OnGroundTransition("Track S End", "Move Up"),
                 new OnGroundTransition("Track W End", "Move Left"),
-                new OnGroundTransition("Track E End", "Move Right"),
                 new MoveLine(3.51f, 180)
             )
         );

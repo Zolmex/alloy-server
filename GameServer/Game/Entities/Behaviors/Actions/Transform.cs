@@ -1,4 +1,6 @@
 ﻿using Common.Resources.Xml;
+using Common.Structs;
+using GameServer.Game.Entities.Extensions;
 
 namespace GameServer.Game.Entities.Behaviors.Actions;
 
@@ -26,7 +28,8 @@ public record Transform : BehaviorScript {
             if (isSpawned)
                 enStats.Flags.Set((int)EntityFlags.Spawned);
 
-            enStats.Move(spawnX, spawnY);
+            world.FreeTile(hostId); // Otherwise the new one couldn't take it
+            newEn.Init(world, new WorldPosData(spawnX, spawnY));
 
             world.OnTransform(hostId, enStats.Id);
             world.LeaveWorld(hostId);

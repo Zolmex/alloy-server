@@ -303,10 +303,15 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
     }
 
     private void FollowSamples(User user, ref EntityStats stats, TimedPos[] samples) {
+        // The client leaves its player where it was, but here it's with the target
+        var isSpectating = _world.Focuses.IsSpectating(Id);
+        if (isSpectating)
+            _pos = stats.Pos;
+
         _path.Clear();
         _path.Add(new TimedPos(_time, _pos));
         foreach (var sample in samples) {
-            if (!_isRejected && !TryMove(sample)) {
+            if (!isSpectating && !_isRejected && !TryMove(sample)) {
                 _isRejected = true;
                 if (!IsTeleporting) { // Otherwise, it's going to be somewhere else soon
                     stats.Move(_pos);
@@ -325,7 +330,8 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
         var speed = MovementExtensions.GetMaxSpeed(_world, Id, _pos);
         var maxDistance = Math.Min(_savedMove, speed * MAX_SAVED_MOVE_SECONDS) + speed * (sample.Time - _time) / 1000f;
         var distance = MathF.Sqrt(_pos.DistSqr(sample.Pos));
-        if (!(distance <= maxDistance) || !MovementExtensions.CanEnterTile(_world, _pos, sample.Pos)) // Could be NaN
+        if (!(distance <= maxDistance) || // Could be NaN
+            !MovementExtensions.CanEnterTile(_world, _pos, sample.Pos) && !IsOwnTile(sample.Pos))
             return false;
 
         _savedMove = maxDistance - distance;
@@ -333,6 +339,13 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
             _world.PlayerProgress.Get(Id).MoveAngle = _pos.AngleRadians(sample.Pos);
         _pos = sample.Pos;
         return true;
+    }
+
+    // Whether the only thing in the way is the wall that the player is controlling
+    private readonly bool IsOwnTile(WorldPosData pos) {
+        var mobId = _world.Focuses.GetControlledMob(Id);
+        var tile = _world.Map[(int)pos.X, (int)pos.Y];
+        return mobId != EntityId.Null && tile.Exists && tile.ObjectId == mobId;
     }
 
     private void ShowVolleys(int tickId, TimedPos[] volleys) {
@@ -358,7 +371,8 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
 
         var startPos = ownerPos + volley.Offset.ToVec2();
         if (shownPos is { } pos) {
-            if (Vector2.DistanceSquared(startPos, pos) <= START_TOLERANCE_SQR)
+            var isOwn = volley.OwnerId == _world.Focuses.GetControlledMob(Id); // It's wherever the client says
+            if (isOwn || Vector2.DistanceSquared(startPos, pos) <= START_TOLERANCE_SQR)
                 startPos = pos;
             else
                 _wrongStarts++;

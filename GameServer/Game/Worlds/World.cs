@@ -19,6 +19,9 @@ using GameServer.Game.Entities.Systems;
 using GameServer.Game.Network;
 using GameServer.Utilities;
 using GlobalNotification = GameServer.Game.Network.Messaging.Outgoing.GlobalNotification;
+using ShowEffect = GameServer.Game.Network.Messaging.Outgoing.ShowEffect;
+using SwitchMusic = GameServer.Game.Network.Messaging.Outgoing.SwitchMusic;
+using WorldPosData = Common.Structs.WorldPosData;
 
 namespace GameServer.Game.Worlds;
 
@@ -49,6 +52,7 @@ public class World {
     public readonly MerchantDatasManager MerchantDatas;
     public readonly AllyEntityManager AllyEntities;
     public readonly AbilityObjectManager AbilityObjects;
+    public readonly FocusManager Focuses;
     
     public readonly PlayerSightManager PlayerSights;
     public readonly PlayerChatManager PlayerChat;
@@ -92,6 +96,7 @@ public class World {
         MerchantDatas = new MerchantDatasManager(this, 100);
         AllyEntities = new AllyEntityManager(this, 100);
         AbilityObjects = new AbilityObjectManager(this);
+        Focuses = new FocusManager(this);
         
         PlayerSights = new PlayerSightManager(this, 100);
         PlayerChat = new PlayerChatManager(this, 100);
@@ -135,7 +140,7 @@ public class World {
             newEn.Init(this, orig.Pos);
 
             var size = Map.Data.GetObjectSize((int)orig.Pos.X, (int)orig.Pos.Y);
-            if (size != 0)
+            if (size != 0 && newEn.Desc.Class != "Wall") // These always fill their tile
                 EntityStats.Get(newEn.Id).SetMapSize(newEn.ObjectType, size);
 
             var name = Map.Data.GetObjectName((int)orig.Pos.X, (int)orig.Pos.Y);
@@ -148,7 +153,8 @@ public class World {
 
     // Hidden players can't be seen or found by others
     public bool IsHidden(EntityId playerId) {
-        return Users.TryGetValue(playerId, out var user) && user.GameInfo.Account is { IsHidden: true };
+        return Focuses.IsActive(playerId) ||
+               Users.TryGetValue(playerId, out var user) && user.GameInfo.Account is { IsHidden: true };
     }
 
     public ref Entity EnterPlayer(ref Entity en, User user) {
@@ -274,11 +280,12 @@ public class World {
         PlayerProgress.Remove(entityId);
         PlayerTrades.Remove(entityId);
         PlayerTimelines.Remove(entityId);
+        Focuses.PlayerRemoved(entityId);
         Users = Users.Remove(entityId);
     }
 
     // Static entities block the tile they're on, unless another one took their place already
-    private void FreeTile(EntityId entityId) {
+    public void FreeTile(EntityId entityId) {
         ref var stats = ref EntityStats.Get(entityId);
         var tile = Map[(int)stats.Pos.X, (int)stats.Pos.Y];
         if (!tile.Exists || tile.ObjectId != entityId)
@@ -286,6 +293,25 @@ public class World {
 
         tile.ObjectId = EntityId.Null;
         tile.SetObject(null);
+    }
+
+    // Static entities take their tile with them, unless there's already something on the new one
+    public void MoveStatic(EntityId entityId, WorldPosData pos) {
+        ref var stats = ref EntityStats.Get(entityId);
+        var changesTile = (int)stats.Pos.X != (int)pos.X || (int)stats.Pos.Y != (int)pos.Y;
+        if (changesTile)
+            FreeTile(entityId);
+
+        stats.Move(pos.X, pos.Y);
+        if (stats.Type == EntityType.StaticObject)
+            EntityStats.SceneryMoved(entityId);
+
+        var tile = Map[(int)pos.X, (int)pos.Y];
+        if (!changesTile || !tile.Exists || tile.ObjectId != EntityId.Null || tile.ObjectType != 0)
+            return;
+
+        tile.ObjectId = entityId;
+        tile.SetObject(Entities.Get(entityId).Desc);
     }
 
     private void HandleTimers() {
@@ -336,6 +362,18 @@ public class World {
             user.SendPacket(new GlobalNotification(0, key));
     }
 
+    // Same effect as when Oryx closes a realm
+    public void Shake() {
+        foreach (var user in Users.Values)
+            user.SendPacket(new ShowEffect((byte)ShowEffectIndex.Jitter, EntityId.Null, 0, 0, default, default));
+    }
+
+    public void SetMusic(string music) {
+        Music = music ?? "";
+        foreach (var user in Users.Values)
+            user.SendPacket(new SwitchMusic(Music));
+    }
+
     public void ShowKey(string color) {
         _foundKeys ??= [];
         _foundKeys.Add(color);
@@ -352,6 +390,7 @@ public class World {
 
     // An enemy got replaced with another one, without being killed
     public virtual void OnTransform(EntityId from, EntityId to) {
+        Focuses.OnTransform(from, to);
     }
 
     public virtual void OnRemoved() {
@@ -398,6 +437,7 @@ public class World {
         start = TickProfiler.End(ProfiledSystem.EntityBehaviors, start);
         AllyEntities.Tick(ref time);
         AbilityObjects.Tick(ref time); // Before the sights, so players see where these moved to
+        Focuses.Tick(); // After everything that moves entities on its own
         start = TickProfiler.End(ProfiledSystem.AbilityObjects, start);
         PlayerSights.Tick(ref time);
         start = TickProfiler.End(ProfiledSystem.PlayerSights, start);

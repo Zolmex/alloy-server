@@ -3,6 +3,8 @@ using System.Linq;
 using System.Numerics;
 using Common.Game;
 using Common.Resources.Xml;
+using Common.Structs;
+using GameServer.Game.Entities.Extensions;
 
 namespace GameServer.Game.Entities.Behaviors.Actions;
 
@@ -57,7 +59,7 @@ public record Reproduce : BehaviorScript {
             if (childBehavior.Id != EntityId.Null) // Not every entity has behaviors
                 childBehavior.ParentId = hostId;
             ref var childStats = ref world.EntityStats.Get(child.Id);
-            childStats.Move(spawnX, spawnY);
+            child.Init(world, new WorldPosData(spawnX, spawnY));
             if (isSpawned)
                 childStats.Flags.Set((int)EntityFlags.Spawned);
         });

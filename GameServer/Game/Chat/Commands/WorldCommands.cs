@@ -83,13 +83,7 @@ public class ReconnectCommand : Command {
             return;
         }
 
-        World world;
-        if (int.TryParse(words[1], out var worldId))
-            RealmManager.Worlds.TryGetValue(worldId, out world);
-        else
-            world = RealmManager.Worlds.Values.FirstOrDefault(i => i.DisplayName.EqualsIgnoreCase(words[1])) ??
-                    CreateWorld(words[1], user);
-
+        var world = FindWorld(user, words[1]);
         if (world == null || world.Deleted) {
             user.SendError($"World {words[1]} not found.");
             return;
@@ -100,7 +94,16 @@ public class ReconnectCommand : Command {
                 target.ReconnectTo(world);
     }
 
-    private static void SendWorldList(User user) {
+    // By name or id. Creates it if there isn't any with that name
+    public static World FindWorld(User user, string name) {
+        if (int.TryParse(name, out var worldId))
+            return RealmManager.Worlds.GetValueOrDefault(worldId);
+
+        return RealmManager.Worlds.Values.FirstOrDefault(i => i.DisplayName.EqualsIgnoreCase(name)) ??
+               CreateWorld(name, user);
+    }
+
+    public static void SendWorldList(User user) {
         var names = WorldLibrary.WorldConfigs.Values
             .Where(i => CanCreate(i) && !i.Setpiece)
             .Select(i => i.DisplayName ?? i.Name)

@@ -70,5 +70,7 @@ public enum PacketId : byte {
     ALLYSHOOT = 66,
     GLOBALNOTIFICATION = 67,
     REQUESTCHARSTATS = 68,
-    CHARSTATS = 69
+    CHARSTATS = 69,
+    SETFOCUS = 70,
+    SWITCHMUSIC = 71
 }

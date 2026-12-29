@@ -56,6 +56,9 @@ public static class ProgressExtensions {
             var killerId = world.EntityCombat.Get(enemyId).LastHitterId;
             var levelUpAssists = 0;
             foreach (var user in world.Map.GetUsersWithin(stats.Pos, XP_RADIUS_SQR)) {
+                if (world.Focuses.IsSpectating(user.GameInfo.PlayerId)) // Not really there
+                    continue;
+
                 var isKiller = user.GameInfo.PlayerId == killerId;
                 user.CountKill(desc, enemyId, isKiller);
                 if (baseXp > 0 && user.GainXp(baseXp, enemyId) && !isKiller)

@@ -101,6 +101,9 @@ public class EntityInventoryManager(World world, int capacity) : ManagerBase<Ent
         if (container.Id == EntityId.Null || container.Type != EntityType.Container)
             return false;
 
+        if (_world.Focuses.IsSpectating(playerId)) // Not really there
+            return false;
+
         ref var playerInv = ref _world.EntityInventories.Get(playerId);
         ref var containerInv = ref _world.EntityInventories.Get(containerId);
         if (playerInv.Id == EntityId.Null || containerInv.Id == EntityId.Null)

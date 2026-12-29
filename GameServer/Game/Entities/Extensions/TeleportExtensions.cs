@@ -28,10 +28,13 @@ public static class TeleportExtensions {
                 user.GameInfo.Char.ExplorationStats.Teleports++;
             }
 
+            if (world.Focuses.IsSpectating(playerId))
+                world.Focuses.Stop(playerId, false);
+
             timeline.AddGoto(pos);
             world.EntityStats.Get(playerId).Move(pos.X, pos.Y);
             foreach (var other in world.Users.Values) {
-                if (other != user && user.GameInfo.Account.IsHidden)
+                if (other != user && world.IsHidden(playerId))
                     continue;
 
                 other.SendPacket(new Goto(playerId, pos));

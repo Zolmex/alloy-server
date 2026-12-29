@@ -2,6 +2,7 @@ using System.Text.Json;
 using Common;
 using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
+using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
 using GameServer.Game.Entities;
@@ -54,7 +55,7 @@ public class SpawnCommand : Command {
             for (var i = 0; i < count; i++) {
                 var entity = new Entity(desc.ObjectType);
                 ref var en = ref w.EnterWorld(ref entity);
-                en.Move(w, pos.X, pos.Y);
+                en.Init(w, pos); // Static ones also block their tile
                 w.EntityStats.Get(en.Id).Flags.Set((int)EntityFlags.Spawned); // No XP from these
             }
         });
@@ -108,7 +109,7 @@ public class SpawnCommand : Command {
 
                 var entity = new Entity(desc.ObjectType);
                 ref var en = ref world.EnterWorld(ref entity);
-                en.Move(world, x, y);
+                en.Init(world, new WorldPosData(x, y));
                 ref var stats = ref world.EntityStats.Get(en.Id);
                 stats.Flags.Set((int)EntityFlags.Spawned);
                 if (spawn.Hp > 0) {
@@ -168,7 +169,8 @@ public class EffCommand : Command {
     }
 
     public static void Toggle(User user, ConditionEffectIndex eff) {
-        ref var conditions = ref user.GameInfo.World.EntityConditions.Get(user.GameInfo.PlayerId);
+        var world = user.GameInfo.World;
+        ref var conditions = ref world.EntityConditions.Get(world.Focuses.GetBody(user.GameInfo.PlayerId));
         if (conditions.Id == EntityId.Null)
             return;
 
@@ -189,8 +191,9 @@ public class GodCommand : Command {
 [Command("heal", CommandPermissionLevel.Creative)]
 public class HealCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
+        var world = user.GameInfo.World;
         if (int.TryParse(args, out var amount))
-            user.GameInfo.World.Heal(user.GameInfo.PlayerId, amount);
+            world.Heal(world.Focuses.GetBody(user.GameInfo.PlayerId), amount);
         else
             user.SendError("Usage: /heal {amount}");
     }
@@ -200,8 +203,17 @@ public class HealCommand : Command {
 public class DieCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
         var playerId = user.GameInfo.PlayerId;
-        user.SendPacket(new Notification(playerId, "LOLOLOLOL DYING IN 1 SECOND LOLOLOLOL", 0xFF0000));
-        user.GameInfo.World.AddTimedAction(1000, w => w.KillPlayer(playerId, "themselves"));
+        var bodyId = user.GameInfo.World.Focuses.GetBody(playerId);
+        user.SendPacket(new Notification(bodyId, "LOLOLOLOL DYING IN 1 SECOND LOLOLOLOL", 0xFF0000));
+        user.GameInfo.World.AddTimedAction(1000, w => {
+            ref var combat = ref w.EntityCombat.Get(bodyId);
+            if (bodyId == playerId)
+                w.KillPlayer(playerId, "themselves");
+            else if (combat.Id != EntityId.Null)
+                combat.Kill();
+            else // Can't be killed
+                w.LeaveWorld(bodyId);
+        });
     }
 }
 
@@ -255,7 +267,8 @@ public class SetStatCommand : Command {
             return;
         }
 
-        ref var stats = ref user.GameInfo.World.EntityStats.Get(user.GameInfo.PlayerId);
+        var world = user.GameInfo.World;
+        ref var stats = ref world.EntityStats.Get(world.Focuses.GetBody(user.GameInfo.PlayerId));
         stats.Set(type, amount + stats.GetBonus(type)); // The base value is saved with the character
         user.SendInfo($"Set {type} to {amount}");
     }

@@ -6,6 +6,7 @@ using Common;
 using Common.Game;
 using Common.Resources.World;
 using Common.Resources.Xml;
+using GameServer.Game.Entities.Extensions;
 using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
@@ -157,7 +158,7 @@ public record TossObject : BehaviorScript {
                 var child = new Entity(objType);
                 world.EnterWorld(ref child);
                 ref var childStats = ref world.EntityStats.Get(child.Id);
-                childStats.Move(target.X, target.Y);
+                child.Init(world, new WorldPosData(target.X, target.Y));
                 if (isSpawned)
                     childStats.Flags.Set((int)EntityFlags.Spawned);
             });

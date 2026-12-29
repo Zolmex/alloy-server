@@ -85,7 +85,8 @@ public struct PortalData : IEntityIdentifiable, IDisposable {
         
         if (DisplayPlayerCount) {
             ref var stats = ref _world.EntityStats.Get(Id);
-            stats.Set(StatType.Name, $"{_worldLink.DisplayName} ({_worldLink.Users.Count}/{_worldLink.Config.MaxPlayers})");
+            var maxPlayers = _worldLink.Config.MaxPlayers > 0 ? $"/{_worldLink.Config.MaxPlayers}" : "";
+            stats.Set(StatType.Name, $"{_worldLink.DisplayName} ({_worldLink.Users.Count}{maxPlayers})");
         }
     }
     

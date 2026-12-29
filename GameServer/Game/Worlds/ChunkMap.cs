@@ -10,7 +10,7 @@ public class ChunkMap {
     public readonly int Height;
     public readonly Chunk[,] Chunks;
 
-    // Changes every time that scenery is added
+    // Changes every time that scenery is added or moved
     public int SceneryVersion { get; private set; }
 
     private Membership[] _memberships = new Membership[256];
@@ -40,6 +40,8 @@ public class ChunkMap {
             ref var entry = ref CollectionsMarshal.AsSpan(chunk.GetList(membership.Type))[membership.Slot];
             entry.X = x;
             entry.Y = y;
+            if (membership.Type == EntityType.StaticObject)
+                SceneryVersion++;
             return;
         }
 

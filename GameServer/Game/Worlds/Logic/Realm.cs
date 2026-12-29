@@ -30,6 +30,7 @@ public class Realm : World {
     }
 
     public override void OnTransform(EntityId from, EntityId to) {
+        base.OnTransform(from, to);
         Oryx.OnTransform(from, to);
     }
 

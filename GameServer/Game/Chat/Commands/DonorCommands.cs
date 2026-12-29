@@ -47,8 +47,10 @@ public class NameColorCommand : ColorCommand {
 public class GlowCommand : ColorCommand {
     protected override void SetColor(User user, int color) {
         var info = user.GameInfo;
-        info.Account.GlowColor = color;
-        info.World.EntityStats.Get(info.PlayerId).Set(StatType.Glow, color);
+        var bodyId = info.World.Focuses.GetBody(info.PlayerId);
+        if (bodyId == info.PlayerId)
+            info.Account.GlowColor = color;
+        info.World.EntityStats.Get(bodyId).Set(StatType.Glow, color);
     }
 }
 
@@ -62,6 +64,13 @@ public class SizeCommand : Command {
         var maxSize = GetMaxSize(user);
         if (!int.TryParse(args, out var size) || size != 0 && (size < MIN_SIZE || size > maxSize)) {
             user.SendHelp($"Usage: /size ({MIN_SIZE} - {maxSize}, 0 to go back to the default one)");
+            return;
+        }
+
+        var bodyId = info.World.Focuses.GetBody(info.PlayerId);
+        if (bodyId != info.PlayerId) { // Only for as long as it lives
+            var defaultSize = info.World.Entities.Get(bodyId).Desc.MinSize;
+            info.World.EntityStats.Get(bodyId).Set(StatType.Size, size == 0 ? defaultSize : size);
             return;
         }
 
