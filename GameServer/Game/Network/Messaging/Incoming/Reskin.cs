@@ -32,7 +32,6 @@ public record Reskin : IIncomingPacket {
         }
 
         info.Char.SkinType = (ushort)SkinId;
-        // The client ignores 0, the class itself is what brings the default skin back
-        info.World.EntityStats.Get(info.PlayerId).Set(StatType.Skin, SkinId != 0 ? SkinId : info.Char.ObjectType);
+        info.World.UpdateSkin(info.PlayerId);
     }
 }

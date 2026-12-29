@@ -11,6 +11,8 @@ using Common.Utilities.Collections;
 using GameServer.Game.Entities;
 using GameServer.Game.Entities.Abilities;
 using GameServer.Game.Entities.Extensions;
+using GameServer.Game.Entities.Systems;
+using GameServer.Game.Network.Messaging.Outgoing;
 
 namespace GameServer.Game.Network.Messaging.Incoming;
 
@@ -50,11 +52,22 @@ public record PlayerShoot : IIncomingPacket {
         var otherPath = world.PlayerTimelines.Get(player.Id).KnowsInspired(isInspired) ? null : GetPath(projDesc, !isInspired);
 
         // The client sends one of these for each of the weapon's projectiles, with the arc already added to the angle
-        world.SpawnProjectiles(pos, user.GameInfo.PlayerId, Angle.Rad2Deg(), 0, damage, 1,
+        var bulletId = world.SpawnProjectiles(pos, user.GameInfo.PlayerId, Angle.Rad2Deg(), 0, damage, 1,
             GetPath(projDesc, isInspired), projDesc.LifetimeMS, projDesc.MultiHit, projDesc.PassesCover,
             projDesc.ArmorPiercing, projDesc.Effects.ToEffects(), ref GameLogic.WorldTime,
             otherPath: otherPath);
+        ShowToOthers(user, new AllyShoot(bulletId, player.Id, weapon.ObjectType, Angle, (short)Math.Min(damage, short.MaxValue), isInspired), pos);
         ItemProcs.ActivateShootProcs(ref player, Angle);
+    }
+
+    private static void ShowToOthers(User owner, AllyShoot shot, WorldPosData pos) {
+        var world = owner.GameInfo.World;
+        if (world.Users.Count < 2 || world.IsHidden(shot.OwnerId))
+            return;
+
+        foreach (var id in world.Map.GetPlayersWithin(pos, PlayerSightManager.SIGHT_RADIUS_SQR))
+            if (id != shot.OwnerId && world.Users.TryGetValue(id, out var user) && user.GameInfo.Options.AllyShots)
+                user.SendPacket(shot);
     }
 
     private static ProjectilePath GetPath(ProjectileDesc projDesc, bool isInspired) {

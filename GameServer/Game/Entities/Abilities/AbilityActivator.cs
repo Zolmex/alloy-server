@@ -364,8 +364,8 @@ public static class AbilityActivator {
         world.EntityStats.Get(playerId).Set(StatType.Skin, skin);
         world.AddTimedAction(durationMs, w => {
             // Another one could have started in the meantime
-            if (w.Users.TryGetValue(playerId, out var user) && w.PlayerProgress.Get(playerId).Transforms == transform)
-                w.EntityStats.Get(playerId).Set(StatType.Skin, user.GameInfo.Char.SkinType);
+            if (w.PlayerProgress.Get(playerId).Transforms == transform)
+                w.UpdateSkin(playerId);
         });
     }
 

@@ -224,6 +224,9 @@ public enum StatType {
     Glow = 127,
     AltTextureIndex = 128,
     Skin = 129,
+    LootDropBoostTime = 130, // Seconds left
+    LootTierBoostTime = 131,
+    XpBoostTime = 132, // -1 when it's permanent
 
     StatTypeCount, // Don't remove this
     None = int.MaxValue

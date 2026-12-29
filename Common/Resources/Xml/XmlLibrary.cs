@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using Common.Resources.Xml.Descriptors;
@@ -31,6 +32,7 @@ public static class XmlLibrary {
     private static readonly ConcurrentDictionary<string, TileDesc> _id2Tile = new();
     public static readonly ConcurrentDictionary<TerrainType, List<ObjectDesc>> TerrainEnemies = new();
     public static readonly ConcurrentDictionary<ushort, SkinDesc> SkinDescs = new();
+    public static readonly ConcurrentDictionary<ushort, EquipmentSetDesc[]> ItemSets = new(); // By item, some are in many of them
 
     /// <summary>
     ///     Loads every .xml file in the directory <paramref name="dir" />.
@@ -90,6 +92,12 @@ public static class XmlLibrary {
                             list.Add(objDesc);
                     }
                 }
+            }
+
+            if (name == "EquipmentSet") {
+                var set = new EquipmentSetDesc(xml, id, type);
+                foreach (var itemType in set.Pieces.Select(p => p.ItemType).Distinct())
+                    ItemSets.AddOrUpdate(itemType, _ => [set], (_, sets) => [..sets, set]);
             }
 
             if (name == "Ground") {

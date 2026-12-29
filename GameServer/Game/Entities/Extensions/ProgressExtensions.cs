@@ -1,4 +1,5 @@
 using Common;
+using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
 using Common.Utilities.Collections;
 using GameServer.Game.Chat;
@@ -154,6 +155,7 @@ public static class ProgressExtensions {
                 classStat.BestLevel = Math.Max(classStat.BestLevel, level);
             }
 
+            user.IncreaseStats(ref stats, level - stats.GetInt(StatType.Level));
             stats.Set(StatType.Level, level);
             stats.Set(StatType.NextLevelXp, PlayerExtensions.GetNextLevelXPGoal(level), true);
             stats.Set(StatType.HP, stats.GetInt(StatType.MaxHP));
@@ -167,6 +169,23 @@ public static class ProgressExtensions {
 
             if (level == LEVEL_CAP)
                 ChatManager.WorldInfo(info.World, $"{info.Account.Name} has reached the maximum level!");
+        }
+
+        // A random amount for each level, up to what the class can have
+        private void IncreaseStats(ref EntityStats stats, int levels) {
+            var info = user.GameInfo;
+            var classDesc = XmlLibrary.PlayerDescs[info.World.Entities.Get(info.PlayerId).ObjectType];
+            foreach (var (stat, desc) in classDesc.Stats) {
+                var increase = 0;
+                for (var i = 0; i < levels; i++)
+                    increase += Random.Shared.Next(desc.MinIncrease, desc.MaxIncrease + 1);
+
+                increase = Math.Min(increase, desc.MaxValue - stats.GetBase(stat));
+                if (increase > 0)
+                    stats.Set(stat, stats.GetInt(stat) + increase);
+            }
+
+            info.World.UpdateStatBonuses(info.PlayerId); // Items that lower a stat can take more from it now
         }
 
         private void GainFame(ref EntityStats stats, int fame) {

@@ -18,6 +18,7 @@ using GameServer.Game.Entities.Projectiles;
 using GameServer.Game.Entities.Systems;
 using GameServer.Game.Network;
 using GameServer.Utilities;
+using GlobalNotification = GameServer.Game.Network.Messaging.Outgoing.GlobalNotification;
 
 namespace GameServer.Game.Worlds;
 
@@ -61,6 +62,7 @@ public class World {
     public WorldMap Map;
     public string DisplayName;
     public string Music;
+    private List<string> _foundKeys; // Only for the dungeons that have them
 
     public bool Deleted;
 
@@ -327,6 +329,18 @@ public class World {
 
     // The player is in the world and its client has finished loading
     public virtual void OnPlayerEntered(User user) {
+        if (_foundKeys == null)
+            return;
+
+        foreach (var key in _foundKeys)
+            user.SendPacket(new GlobalNotification(0, key));
+    }
+
+    public void ShowKey(string color) {
+        _foundKeys ??= [];
+        _foundKeys.Add(color);
+        foreach (var user in Users.Values)
+            user.SendPacket(new GlobalNotification(0, color));
     }
 
     // Called right before the player's account gets saved

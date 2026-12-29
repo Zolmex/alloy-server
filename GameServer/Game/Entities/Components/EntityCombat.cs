@@ -28,8 +28,8 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
 
     public int TotalDamageReceived;
     public EntityId LastHitterId; // Only players
-    public bool Killed; // False when the entity was removed in any other way, those don't give out any rewards
-    public readonly PooledList<DamageRecord> DamageRecords; // One for each attacker, there are never many
+    public bool Killed; // False when the entity was removed in any other way, those don't give out any rewards. Nothing can damage it anymore
+    public readonly PooledList<DamageRecord> DamageRecords; // One for each player or enemy that attacked it, there are never many
     
     private readonly World _world;
     
@@ -82,7 +82,7 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
     }
 
     public void Damage(EntityId fromId, int damage, int fromAccId) { // Applies damage directly, perform any modifications to the amount before calling this
-        if (Id == EntityId.Null) // The entity doesn't exist anymore
+        if (Id == EntityId.Null || Killed) // The entity doesn't exist anymore, or is about to be removed
             return;
 
         TotalDamageReceived += damage;
@@ -99,18 +99,21 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
 
     // Dies in the next tick, no matter how much HP is left
     public void Kill() {
-        if (Id == EntityId.Null)
+        if (Id == EntityId.Null || Killed)
             return;
 
         TotalDamageReceived += _world.EntityStats.Get(Id).GetInt(StatType.HP);
         _world.EntityCombat.MarkChanged(Id);
     }
 
-    // Counts for loot and XP, without taking any HP
+    // Counts for loot and XP, without taking any HP. Players can only have one record, or they'd get the loot more than once.
+    // They have another id after coming back to the world
     public void AddRecord(EntityId fromId, int damage, int fromAccId) {
         foreach (ref var record in DamageRecords.AsSpan())
-            if (record.Id == fromId) {
+            if (record.Id == fromId || (fromAccId > 0 && record.FromAccId == fromAccId)) {
                 record.DamageDealt += damage;
+                if (record.Id != fromId && _world.Users.ContainsKey(fromId)) // Damage over time can still have the old one
+                    record.Id = fromId;
                 return;
             }
 
@@ -126,7 +129,7 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
 
     // Damage that ignores defense has another color
     public void DamageWithText(EntityId fromId, int damage, int fromAccId, bool pierced = false) {
-        if (Id == EntityId.Null)
+        if (Id == EntityId.Null || Killed)
             return;
 
         Damage(fromId, damage, fromAccId);
@@ -142,7 +145,7 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
 
     public void Tick(ref RealmTime time) {
         ref var stats = ref _world.EntityStats.Get(Id);
-        if (stats.Id == EntityId.Null)
+        if (stats.Id == EntityId.Null || Killed) // Only dies once
             return;
         
         var hp = stats.GetInt(StatType.HP);

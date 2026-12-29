@@ -43,6 +43,7 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     public WorldPosData Mark; // Where an ability can teleport back to
     public long MarkExpiresAt;
     public int Transforms; // How many times it was changed into something else, only the last one can undo it
+    public ushort SetSkin; // From having all the items of a set, 0 without it
 
     // Time left of the potions that the player used
     public int XpBoostMs;
@@ -80,6 +81,7 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
         CountActiveTime(time.ElapsedMsDelta);
         if (_world is not (Nexus or Vault or GuildHall)) // Nothing to use them on
             TickBoosts(time.ElapsedMsDelta);
+        UpdateBoostStats(ref stats);
     }
 
     private void CountActiveTime(int elapsedMs) {
@@ -97,6 +99,15 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
         TickBoost(ref LootDropBoostMs, elapsedMs, "loot drop");
         TickBoost(ref LootTierBoostMs, elapsedMs, "loot tier");
     }
+
+    // Only the player itself knows how much is left. They're in seconds, so they aren't sent on every tick
+    private void UpdateBoostStats(ref EntityStats stats) {
+        stats.Set(StatType.LootDropBoostTime, GetSeconds(LootDropBoostMs), true);
+        stats.Set(StatType.LootTierBoostTime, GetSeconds(LootTierBoostMs), true);
+        stats.Set(StatType.XpBoostTime, XpBoostMs == Item.PERMANENT_BOOST ? Item.PERMANENT_BOOST : GetSeconds(XpBoostMs), true);
+    }
+
+    private static int GetSeconds(int ms) => (int)Math.Ceiling(Math.Max(0, ms) / 1000f);
 
     private void TickBoost(ref int timeLeft, int elapsedMs, string name) {
         if (timeLeft <= 0) // Also when it's permanent

@@ -2,7 +2,9 @@ using Common;
 using Common.Game;
 using Common.Resources.Xml.Descriptors;
 using Common.Utilities;
+using Common.Utilities.Collections;
 using GameServer.Game.Entities.Behaviors.Loot;
+using GameServer.Game.Entities.Components.Data;
 using GameServer.Game.Entities.Events;
 using GameServer.Game.Entities.Extensions;
 using GameServer.Utilities;
@@ -16,7 +18,7 @@ public record LootDrop : BehaviorScript {
     private readonly ILoot[] _loots;
     private readonly bool _public;
 
-    // Every player that qualifies gets their own bag
+    // Every player that qualifies gets their own bag, that others can't see. Public loot is only one for all of them
     public LootDrop(params ILoot[] loots) : this(false, loots) {
     }
 
@@ -38,37 +40,64 @@ public record LootDrop : BehaviorScript {
         if (!host.Combat.Killed) // Despawned
             return;
 
-        var playerDrops = new Dictionary<int, Queue<Item>>();
-        var boostedAccIds = new HashSet<int>(); // Their bags look different
+        if (_public) {
+            DropPublicLoot(ref host);
+            return;
+        }
+
         foreach (ref var record in host.Combat.DamageRecords.AsSpan()) {
             if (record.FromAccId <= 0) // Only players can get loot
                 continue;
 
-            var key = _public ? -1 : record.FromAccId;
-            if (!playerDrops.TryGetValue(key, out var drops))
-                drops = playerDrops[key] = new Queue<Item>();
-            
             var boosts = new LootBoosts(ref host.World.PlayerProgress.Get(record.Id));
-            if (!_public && boosts.HasDropBoost)
-                boostedAccIds.Add(key);
+            SpawnBags(ref host, RollLoot(ref host, ref record, boosts), boosts.HasDropBoost, record.FromAccId);
+        }
+    }
 
-            foreach (var loot in _loots)
-                loot.Populate(ref host, ref drops, ref record, boosts);
+    // As if a single player had done all of the damage, with the boosts of whoever did the most
+    private void DropPublicLoot(ref EntityView host) {
+        var topId = EntityId.Null;
+        var topDamage = 0;
+        var totalDamage = 0;
+        foreach (ref var record in host.Combat.DamageRecords.AsSpan()) {
+            if (record.FromAccId <= 0)
+                continue;
+
+            totalDamage += record.DamageDealt;
+            if (record.DamageDealt > topDamage) {
+                topDamage = record.DamageDealt;
+                topId = record.Id;
+            }
         }
 
-        foreach (var (accId, drops) in playerDrops)
-            while (drops.Count > 0) {
-                var bagType = 0;
-                var items = new List<Item>(BAG_SIZE);
-                while (items.Count < BAG_SIZE && drops.TryDequeue(out var item)) {
-                    bagType = InventoryUtils.GetBestBagType(bagType, item.BagType);
-                    items.Add(item);
-                }
+        if (topDamage == 0) // No player has hit it
+            return;
 
-                var pos = host.Stats.Pos;
-                pos.X += (Random.Shared.NextSingle() * 2 - 1) * MAX_BAG_OFFSET;
-                pos.Y += (Random.Shared.NextSingle() * 2 - 1) * MAX_BAG_OFFSET;
-                host.World.SpawnLootBag(bagType, boostedAccIds.Contains(accId), pos, items, accId);
+        var total = new DamageRecord(topId, totalDamage, -1);
+        var boosts = new LootBoosts(ref host.World.PlayerProgress.Get(topId));
+        SpawnBags(ref host, RollLoot(ref host, ref total, boosts), false, -1);
+    }
+
+    private Queue<Item> RollLoot(ref EntityView host, ref DamageRecord record, LootBoosts boosts) {
+        var drops = new Queue<Item>();
+        foreach (var loot in _loots)
+            loot.Populate(ref host, ref drops, ref record, boosts);
+        return drops;
+    }
+
+    private static void SpawnBags(ref EntityView host, Queue<Item> drops, bool boosted, int accId) {
+        while (drops.Count > 0) {
+            var bagType = 0;
+            var items = new List<Item>(BAG_SIZE);
+            while (items.Count < BAG_SIZE && drops.TryDequeue(out var item)) {
+                bagType = InventoryUtils.GetBestBagType(bagType, item.BagType);
+                items.Add(item);
             }
+
+            var pos = host.Stats.Pos;
+            pos.X += (Random.Shared.NextSingle() * 2 - 1) * MAX_BAG_OFFSET;
+            pos.Y += (Random.Shared.NextSingle() * 2 - 1) * MAX_BAG_OFFSET;
+            host.World.SpawnLootBag(bagType, boosted, pos, items, accId);
+        }
     }
 }

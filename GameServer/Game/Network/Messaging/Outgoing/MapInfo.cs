@@ -11,7 +11,8 @@ public readonly record struct MapInfo(
     uint Seed,
     int Background,
     bool AllowPlayerTeleport,
-    bool ShowDisplays) : IOutgoingPacket {
+    bool ShowDisplays,
+    string Music) : IOutgoingPacket {
     public PacketId ID => PacketId.MAPINFO;
 
     public void Write(ref SpanWriter wtr) {
@@ -24,5 +25,6 @@ public readonly record struct MapInfo(
         wtr.Write(Background);
         wtr.Write(AllowPlayerTeleport);
         wtr.Write(ShowDisplays);
+        wtr.WriteUTF(Music);
     }
 }

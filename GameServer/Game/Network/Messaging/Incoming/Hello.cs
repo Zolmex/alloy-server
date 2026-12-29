@@ -197,6 +197,7 @@ public record Hello : IIncomingPacket {
             seed,
             world.Config.Background,
             world.Config.AllowTeleport,
-            world.Config.ShowDisplays));
+            world.Config.ShowDisplays,
+            world.Music ?? ""));
     }
 }

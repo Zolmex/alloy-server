@@ -144,6 +144,7 @@ public partial class BehaviorLib {
                 new RemoveEntity(200, "GhostShip PurpleDoor Lf"),
                 new RemoveEntity(200, "GhostShip PurpleDoor Rt"),
                 new Taunt("Purple Key has been found!"),
+                new ShowKey("purple"),
                 new Suicide()
             )
         );
@@ -159,6 +160,7 @@ public partial class BehaviorLib {
                 new RemoveEntity(200, "GhostShip RedDoor Lf"),
                 new RemoveEntity(200, "GhostShip RedDoor Rt"),
                 new Taunt("Red Key has been found!"),
+                new ShowKey("red"),
                 new Suicide()
             )
         );
@@ -174,6 +176,7 @@ public partial class BehaviorLib {
                 new RemoveEntity(200, "GhostShip GreenDoor Lf"),
                 new RemoveEntity(200, "GhostShip GreenDoor Rt"),
                 new Taunt("Green Key has been found!"),
+                new ShowKey("green"),
                 new Suicide()
             )
         );
@@ -187,6 +190,7 @@ public partial class BehaviorLib {
             ),
             new State("Cycle",
                 new Taunt("Yellow Key has been found!"),
+                new ShowKey("yellow"),
                 new RemoveObjectOnDeath("GhostShip YellowDoor Lf", 200),
                 new RemoveObjectOnDeath("GhostShip YellowDoor Rt", 200),
                 new Suicide()

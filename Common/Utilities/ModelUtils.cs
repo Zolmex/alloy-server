@@ -4,6 +4,7 @@ using System.Xml.Linq;
 using Common.Database;
 using Common.Database.Models;
 using Common.Resources.Config;
+using Common.Resources.World;
 using Common.Resources.Xml;
 
 namespace Common.Utilities;
@@ -96,25 +97,25 @@ public static class ModelUtils {
             };
             return new XElement("Char", new XAttribute("id", chr.CharId), elements);
         }
-    }
 
-    extension(DeathRecord death) {
-        // For the death screen
-        public XElement ToFameXml(Account acc, Character chr) {
-            var charXml = chr.ToXml(acc);
-            charXml.Add(new XElement("Account", new XElement("Name", acc.Name)));
+        // For the stats that players can see in the game. The dungeons are only in this one
+        public XElement ToStatsXml() {
+            var dungeons = chr.DungeonStats ?? new DungeonStats();
+            return new XElement("Stats",
+                chr.GetStatElements(),
+                dungeons.Completions.Select(d => new XElement("Dungeon",
+                    new XAttribute("name", WorldLibrary.WorldConfigs.TryGetValue(d.Key, out var config) && !string.IsNullOrEmpty(config.DisplayName) ? config.DisplayName : d.Key),
+                    d.Value))
+            );
+        }
 
+        private XElement[] GetStatElements() {
             // Old characters may not have all of them
             var combat = chr.CombatStats ?? new CombatStats();
             var exploration = chr.ExplorationStats ?? new ExplorationStats();
             var kills = chr.KillStats ?? new KillStats();
             var dungeons = chr.DungeonStats ?? new DungeonStats();
-            return new XElement("Fame",
-                charXml,
-                new XElement("KilledBy", death.Killer),
-                new XElement("KilledOn", death.GetUnixTime()),
-                new XElement("BaseFame", chr.CurrentFame),
-                new XElement("TotalFame", death.TotalFame),
+            return [
                 new XElement("MinutesActive", exploration.MinutesActive),
                 new XElement("Shots", combat.Shots),
                 new XElement("ShotsThatDamage", combat.ShotsHit),
@@ -135,7 +136,24 @@ public static class ModelUtils {
                 new XElement("DungeonsCompleted", dungeons.Completions.Values.Sum()),
                 new XElement("Escapes", exploration.Escapes),
                 new XElement("NearDeathEscapes", exploration.NearDeathEscapes),
-                new XElement("LevelUpAssists", combat.LevelUpAssists),
+                new XElement("LevelUpAssists", combat.LevelUpAssists)
+            ];
+        }
+    }
+
+    extension(DeathRecord death) {
+        // For the death screen
+        public XElement ToFameXml(Account acc, Character chr) {
+            var charXml = chr.ToXml(acc);
+            charXml.Add(new XElement("Account", new XElement("Name", acc.Name)));
+
+            return new XElement("Fame",
+                charXml,
+                new XElement("KilledBy", death.Killer),
+                new XElement("KilledOn", death.GetUnixTime()),
+                new XElement("BaseFame", chr.CurrentFame),
+                new XElement("TotalFame", death.TotalFame),
+                chr.GetStatElements(),
                 death.Bonuses.Select(b => new XElement("Bonus",
                     new XAttribute("id", b.Name),
                     new XAttribute("desc", b.Description),

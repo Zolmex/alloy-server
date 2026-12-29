@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Xml.Linq;
 using Common.Utilities;
 
@@ -15,14 +17,14 @@ public class PlayerDesc : ObjectDesc {
         Equipment = e.GetValue<string>("Equipment")?.CommaToArray<int>();
 
         Stats = new Dictionary<StatType, StatDesc> {
-            { StatType.MaxHP, new StatDesc(e.Element("MaxHitPoints")) },
-            { StatType.MaxMP, new StatDesc(e.Element("MaxMagicPoints")) },
-            { StatType.Attack, new StatDesc(e.Element("Attack")) },
-            { StatType.Defense, new StatDesc(e.Element("Defense")) },
-            { StatType.Speed, new StatDesc(e.Element("Speed")) },
-            { StatType.Dexterity, new StatDesc(e.Element("Dexterity")) },
-            { StatType.Vitality, new StatDesc(e.Element("HpRegen")) },
-            { StatType.Wisdom, new StatDesc(e.Element("MpRegen")) }
+            { StatType.MaxHP, new StatDesc(e, "MaxHitPoints") },
+            { StatType.MaxMP, new StatDesc(e, "MaxMagicPoints") },
+            { StatType.Attack, new StatDesc(e, "Attack") },
+            { StatType.Defense, new StatDesc(e, "Defense") },
+            { StatType.Speed, new StatDesc(e, "Speed") },
+            { StatType.Dexterity, new StatDesc(e, "Dexterity") },
+            { StatType.Vitality, new StatDesc(e, "HpRegen") },
+            { StatType.Wisdom, new StatDesc(e, "MpRegen") }
         };
     }
 }
@@ -30,9 +32,19 @@ public class PlayerDesc : ObjectDesc {
 public class StatDesc {
     public readonly int MaxValue;
     public readonly int StartValue;
+    public readonly int MinIncrease; // For each level, both are included
+    public readonly int MaxIncrease;
 
-    public StatDesc(XElement e) {
+    public StatDesc(XElement player, string name) {
+        var e = player.Element(name);
         StartValue = int.Parse(e.Value);
         MaxValue = e.GetAttribute<int>("max");
+
+        var increase = player.Elements("LevelIncrease").FirstOrDefault(i => i.Value.Trim() == name);
+        if (increase == null)
+            return;
+
+        MinIncrease = increase.GetAttribute<int>("min");
+        MaxIncrease = Math.Max(MinIncrease, increase.GetAttribute<int>("max"));
     }
 }

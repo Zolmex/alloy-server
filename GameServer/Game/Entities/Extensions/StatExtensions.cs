@@ -1,4 +1,6 @@
 using Common;
+using Common.Resources.Xml;
+using Common.Resources.Xml.Descriptors;
 using Common.Utilities.Collections;
 using GameServer.Game.Entities.Components;
 using GameServer.Game.Worlds;
@@ -30,6 +32,49 @@ public static class StatExtensions {
 
         stat = StatType.None;
         return false;
+    }
+
+    // Returns the skin of the set, 0 if there isn't any
+    private static ushort AddSetBonuses(ref EntityInventory inv, Span<int> bonuses) {
+        ushort skin = 0;
+        for (var slot = 0; slot < EntityInventory.FIRST_BAG_SLOT; slot++) {
+            var item = inv[slot];
+            if (item == null || !XmlLibrary.ItemSets.TryGetValue(item.ObjectType, out var sets))
+                continue;
+
+            foreach (var set in sets) {
+                var pieces = CountPieces(ref inv, set, out var firstSlot);
+                if (firstSlot != slot) // The set was already added by another piece
+                    continue;
+
+                foreach (var bonus in set.Bonuses) {
+                    var index = pieces < bonus.Pieces ? -1 : Array.FindIndex(_boostedStats, i => i.XmlId == bonus.Stat);
+                    if (index != -1)
+                        bonuses[index] += bonus.Amount;
+                }
+
+                if (set.IsFull(pieces) && XmlLibrary.SkinDescs.ContainsKey(set.SkinType))
+                    skin = set.SkinType;
+            }
+        }
+
+        return skin;
+    }
+
+    private static int CountPieces(ref EntityInventory inv, EquipmentSetDesc set, out int firstSlot) {
+        var count = 0;
+        firstSlot = -1;
+        for (var slot = 0; slot < EntityInventory.FIRST_BAG_SLOT; slot++) {
+            var item = inv[slot];
+            if (item == null || !set.HasPiece(slot, item.ObjectType))
+                continue;
+
+            count++;
+            if (firstSlot == -1)
+                firstSlot = slot;
+        }
+
+        return count;
     }
 
     extension(ref EntityStats stats) {
@@ -80,10 +125,14 @@ public static class StatExtensions {
             if (stats.Id == EntityId.Null || inv.Id == EntityId.Null)
                 return;
 
+            Span<int> setBonuses = stackalloc int[_boostedStats.Length];
+            setBonuses.Clear();
+            var setSkin = AddSetBonuses(ref inv, setBonuses);
+
             var boosts = world.PlayerProgress.Get(playerId).StatBoosts;
             for (var i = 0; i < _boostedStats.Length; i++) {
                 var (xmlId, stat, bonusStat) = _boostedStats[i];
-                var bonus = boosts?[i] ?? 0;
+                var bonus = (boosts?[i] ?? 0) + setBonuses[i];
                 for (var slot = 0; slot < EntityInventory.FIRST_BAG_SLOT; slot++) {
                     var item = inv[slot];
                     if (item?.ActivateOnEquips == null)
@@ -103,6 +152,23 @@ public static class StatExtensions {
 
             stats.Set(StatType.HP, Math.Min(stats.GetInt(StatType.HP), stats.GetInt(StatType.MaxHP)));
             stats.Set(StatType.MP, Math.Min(stats.GetInt(StatType.MP), stats.GetInt(StatType.MaxMP)));
+
+            ref var progress = ref world.PlayerProgress.Get(playerId);
+            if (progress.Id != EntityId.Null && progress.SetSkin != setSkin) {
+                progress.SetSkin = setSkin;
+                world.UpdateSkin(playerId);
+            }
+        }
+
+        // The one from a full set goes over what the player has chosen. It isn't saved with the character
+        public void UpdateSkin(EntityId playerId) {
+            if (!world.Users.TryGetValue(playerId, out var user))
+                return;
+
+            var chr = user.GameInfo.Char;
+            var setSkin = world.PlayerProgress.Get(playerId).SetSkin;
+            // The client ignores 0, the class itself is what brings the default skin back
+            world.EntityStats.Get(playerId).Set(StatType.Skin, setSkin != 0 ? setSkin : chr.SkinType != 0 ? chr.SkinType : chr.ObjectType);
         }
     }
 }

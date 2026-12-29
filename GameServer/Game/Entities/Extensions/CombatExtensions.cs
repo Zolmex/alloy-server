@@ -35,6 +35,9 @@ public static class CombatExtensions {
                 return 0;
 
             ref var combat = ref world.EntityCombat.Get(targetId);
+            if (combat.Killed)
+                return 0;
+
             damage = combat.ApplyCurse(combat.ApplyDefense(damage, armorPiercing));
             var pierced = armorPiercing || conditions.Has(ConditionEffectIndex.ArmorBroken);
             if (showText)
