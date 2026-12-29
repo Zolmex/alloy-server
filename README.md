@@ -76,6 +76,15 @@ Small contributions are always welcome. I'm not gonna read +50 changed files PRs
   snippets referenced inside the source.
 - [NR-Core](https://github.com/cp-nilly/NR-CORE/) — `TimedLock` and other utilities.
 
+### Original game content
+Assets, maps, and other content from the original game were taken from:
+- [RotMG-Flash-Client](https://github.com/Zolmex/RotMG-Flash-Client)
+- [betterSkillys](https://github.com/kaos00723/betterSkillys)
+- [Valor-Server](https://github.com/Omniraptyr/Valor-Server)
+- [vanilla-7.0](https://github.com/UniverseRealms/vanilla-7.0)
+- [TKR-Source](https://github.com/Slendergo/TKR-Source)
+- [TidanRealms](https://github.com/ppmaks/TidanRealms-)
+
 ### Thanks to
 Programmers and content developers of **Astrum**. Without Astrum, this project
 wouldn't exist.

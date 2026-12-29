@@ -7,9 +7,6 @@
   "Blocksight": 0,
   "LongLasting": false,
   "Maps": [
-    "HauntedCemetery.jm",
-    "HauntedCemeteryGates.jm",
-    "HauntedCemeteryGraves.jm",
-    "HauntedCemeteryFinalBattle.jm"
+    "HauntedCemetery.jm"
   ]
 }

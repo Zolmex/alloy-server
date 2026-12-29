@@ -45,6 +45,7 @@ public static class CombatExtensions {
             if (effects != null)
                 foreach (var (effect, durationMs) in effects)
                     world.ApplyWithText(ref conditions, fromId, effect, durationMs);
+            world.QueueHitProcs(targetId, fromId, damage);
             return damage;
         }
 

@@ -1,0 +1,12 @@
+﻿{
+  "Name": "LairOfDraconis",
+  "DisplayName": "Lair of Draconis",
+  "Music": "Abyss",
+  "Difficulty": 5,
+  "MaxPlayers": -1,
+  "Blocksight": 1,
+  "LongLasting": false,
+  "Maps": [
+    "LairOfDraconis.jm"
+  ]
+}

@@ -23,7 +23,6 @@ public readonly record struct ShowEffect(
             case ShowEffectIndex.Poison:
             case ShowEffectIndex.Ring:
             case ShowEffectIndex.Flash:
-            case ShowEffectIndex.Inspired:
                 wtr.Write(TargetId.Value);
                 wtr.WriteColor(Color);
                 break;
@@ -37,6 +36,7 @@ public readonly record struct ShowEffect(
                 wtr.WriteColor(Color);
                 break;
             case ShowEffectIndex.Nova:
+            case ShowEffectIndex.Inspired:
                 wtr.Write(TargetId.Value);
                 wtr.WriteColor(Color);
                 wtr.Write(new WorldPosData(EffectParam, 0)); // The client reads the radius from a position

@@ -1,0 +1,12 @@
+﻿{
+  "Name": "HauntedCemeteryGraves",
+  "DisplayName": "Haunted Cemetery Graves",
+  "Music": "Abyss",
+  "Difficulty": 3,
+  "MaxPlayers": -1,
+  "Blocksight": 0,
+  "LongLasting": false,
+  "Maps": [
+    "HauntedCemeteryGraves.jm"
+  ]
+}

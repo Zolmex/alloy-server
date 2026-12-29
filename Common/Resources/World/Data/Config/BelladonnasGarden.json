@@ -1,0 +1,12 @@
+﻿{
+  "Name": "BelladonnasGarden",
+  "DisplayName": "Belladonna's Garden",
+  "Music": "Abyss",
+  "Difficulty": 3,
+  "MaxPlayers": -1,
+  "Blocksight": 0,
+  "LongLasting": false,
+  "Maps": [
+    "BelladonnasGarden.jm"
+  ]
+}

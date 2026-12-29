@@ -79,7 +79,8 @@ public struct Entity : IEntityIdentifiable, IEquatable<Entity>, IDisposable {
         if (desc.Player)
             return EntityType.Player;
 
-        return EntityType.GameObject;
+        // Spawners and controllers are plain objects in the XMLs, but they need the components that run a behavior
+        return desc.HasBehavior ? EntityType.Character : EntityType.GameObject;
     }
 
     public void Dispose() {

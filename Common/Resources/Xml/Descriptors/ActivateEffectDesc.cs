@@ -69,8 +69,17 @@ public class ActivateEffectDesc : ItemData {
         DungeonName = e.GetAttribute<string>("dungeonName");
         LockedName = e.GetAttribute<string>("lockedName");
 
-        // What the effects that activate by themselves need to do it. Nothing checks these yet
-        Proc = e.GetAttribute<float>("proc");
+        Skin = e.GetAttribute<ushort>("skin");
+        Damage = e.GetAttribute<int>("damage");
+        TargetId = e.GetAttribute<string>("targetId");
+        NewId = e.GetAttribute<string>("newId");
+        OnlyInArea = e.GetAttribute<string>("onlyInArea");
+        CustomString = e.GetAttribute<string>("customString");
+        RetainItem = e.GetAttribute<bool>("retainItem");
+        MaxWaitMS = (int)(e.GetAttribute<float>("maxWait") * 1000);
+
+        // What the effects that activate by themselves need to do it, see ItemProcs
+        Proc = e.GetAttribute("proc", 1f);
         HealthThreshold = (int)e.GetAttribute<float>("hpMinThreshold");
         HealthRequired = (int)e.GetAttribute<float>("hpRequired");
         HealthRequiredRelative = e.GetAttribute<float>("hpRequiredRelative");
@@ -78,6 +87,9 @@ public class ActivateEffectDesc : ItemData {
         ManaRequired = (int)e.GetAttribute<float>("manaRequired");
         DamageThreshold = (int)e.GetAttribute<float>("damageThreshold");
         RequiredConditions = e.GetAttribute<string>("requiredConditions");
+        MustWear = e.GetAttribute<ushort>("mustWear");
+        TargetMouse = e.GetAttribute<bool>("targetMouse");
+        HealthThresholdRelative = e.GetAttribute<float>("hpMinThresholdRelative");
 
         _initialized = true;
     }
@@ -301,7 +313,7 @@ public class ActivateEffectDesc : ItemData {
         set => SetValue(36, value);
     }
 
-    public float CooldownS { // Not used
+    public float CooldownS {
         get => GetValue<float>(37);
         set => SetValue(37, value);
     }
@@ -326,7 +338,7 @@ public class ActivateEffectDesc : ItemData {
         set => SetValue(41, value);
     }
 
-    public float TargetMouseRange { // Not used
+    public float TargetMouseRange {
         get => GetValue<float>(42);
         set => SetValue(42, value);
     }
@@ -384,5 +396,60 @@ public class ActivateEffectDesc : ItemData {
     public string RequiredConditions {
         get => GetValue<string>(53);
         set => SetValue(53, value);
+    }
+
+    public ushort Skin {
+        get => GetValue<ushort>(54);
+        set => SetValue(54, value);
+    }
+
+    public ushort MustWear {
+        get => GetValue<ushort>(55);
+        set => SetValue(55, value);
+    }
+
+    public float HealthThresholdRelative {
+        get => GetValue<float>(56);
+        set => SetValue(56, value);
+    }
+
+    public string TargetId {
+        get => GetValue<string>(57);
+        set => SetValue(57, value);
+    }
+
+    public string NewId {
+        get => GetValue<string>(58);
+        set => SetValue(58, value);
+    }
+
+    public string OnlyInArea {
+        get => GetValue<string>(59);
+        set => SetValue(59, value);
+    }
+
+    public string CustomString {
+        get => GetValue<string>(60);
+        set => SetValue(60, value);
+    }
+
+    public bool RetainItem {
+        get => GetValue<bool>(61);
+        set => SetValue(61, value);
+    }
+
+    public int MaxWaitMS {
+        get => GetValue<int>(62);
+        set => SetValue(62, value);
+    }
+
+    public int Damage {
+        get => GetValue<int>(63);
+        set => SetValue(63, value);
+    }
+
+    public bool TargetMouse {
+        get => GetValue<bool>(64);
+        set => SetValue(64, value);
     }
 }

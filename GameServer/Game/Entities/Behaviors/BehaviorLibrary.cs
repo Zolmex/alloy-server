@@ -79,6 +79,7 @@ public static class BehaviorLibrary {
             state.Setup(desc);
 
             ClassicBehaviors[attribute.ObjectId] = state;
+            desc.HasBehavior = true;
             _log.Debug($"Loading classic behavior '{attribute.ObjectId}'");
         }
 

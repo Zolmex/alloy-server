@@ -48,7 +48,8 @@ public class Oryx {
         _minutesToClose = GetCloseCondition(RealmClose.MinutesElapsed);
 
         foreach (var (terrain, enemies) in XmlLibrary.TerrainEnemies) {
-            var descs = enemies.Where(i => i.SpawnProb > 0 && Entity.ResolveType(i.ObjectType) == EntityType.Enemy).ToArray();
+            // The XMLs also have event and testing enemies, they'd just stand there without a behavior
+            var descs = enemies.Where(i => i.SpawnProb > 0 && i.HasBehavior && Entity.ResolveType(i.ObjectType) == EntityType.Enemy).ToArray();
             if (descs.Length > 0 && realm.Map.Data.Terrains.ContainsKey(terrain))
                 _terrainEnemies[terrain] = descs;
         }

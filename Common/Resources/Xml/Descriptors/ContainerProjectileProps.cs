@@ -66,10 +66,10 @@ public record ProjectileProps {
         Magnitude = e.GetValue<float>("Magnitude", 3);
 
         if (e.Element("Path") == null) {
-            if (e.HasElement("Amplitude") || e.HasElement("Frequency"))
+            if (Parametric)
+                PathType = PathType.ParametricPath;
+            else if (e.HasElement("Amplitude") || e.HasElement("Frequency"))
                 PathType = PathType.AmplitudePath;
-            // else if (Parametric)
-            //     PathType = PathType.ParametricPath;
             else if (Wavy)
                 PathType = PathType.WavyPath;
             else if (Boomerang)
@@ -107,10 +107,10 @@ public record ProjectileProps {
         Frequency = frequency;
         Magnitude = magnitude;
         Size = size;
-        if (Amplitude != 0 || Frequency != 1)
+        if (Parametric)
+            PathType = PathType.ParametricPath;
+        else if (Amplitude != 0 || Frequency != 1)
             PathType = PathType.AmplitudePath;
-        // else if (Parametric)
-        //     PathType = PathType.ParametricPath;
         else if (Wavy)
             PathType = PathType.WavyPath;
         else if (Boomerang)

@@ -9,12 +9,15 @@ using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
 using GameServer.Game.Entities;
+using GameServer.Game.Entities.Abilities;
 using GameServer.Game.Entities.Extensions;
 
 namespace GameServer.Game.Network.Messaging.Incoming;
 
 [Packet(PacketId.PLAYERSHOOT)]
 public record PlayerShoot : IIncomingPacket {
+    private const float INSPIRED_SPEED_MULT = 1.25f; // Same as the client
+
     public float Angle;
 
     public async Task Handle(User user) {
@@ -43,11 +46,13 @@ public record PlayerShoot : IIncomingPacket {
         var damage = player.Combat.ApplyAttack(ClientRandom.ToRange(damageRoll, projDesc.MinDamage, projDesc.MaxDamage));
         var pos = player.Stats.Pos;
         var world = player.World;
+        var speedMult = player.Conditions.Has(ConditionEffectIndex.Inspired) ? INSPIRED_SPEED_MULT : 1f;
 
         // The client sends one of these for each of the weapon's projectiles, with the arc already added to the angle
         world.SpawnProjectiles(pos, user.GameInfo.PlayerId, Angle.Rad2Deg(), 0, damage, 1,
-            ProjectilePathSegment.ParsePath(projDesc).ToPath(), projDesc.LifetimeMS, projDesc.MultiHit, projDesc.ArmorPiercing,
+            ProjectilePathSegment.ParsePath(projDesc, speedMult).ToPath(), projDesc.LifetimeMS, projDesc.MultiHit, projDesc.ArmorPiercing,
             projDesc.Effects.ToEffects(), ref GameLogic.WorldTime);
+        ItemProcs.ActivateShootProcs(ref player, Angle);
     }
 
     public void Read(ref SpanReader rdr) {

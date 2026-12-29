@@ -1,0 +1,12 @@
+﻿{
+  "Name": "TheHive",
+  "DisplayName": "The Hive",
+  "Music": "Abyss",
+  "Difficulty": 2,
+  "MaxPlayers": -1,
+  "Blocksight": 1,
+  "LongLasting": false,
+  "Maps": [
+    "TheHive.jm"
+  ]
+}

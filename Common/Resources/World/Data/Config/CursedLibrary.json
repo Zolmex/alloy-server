@@ -1,0 +1,12 @@
+﻿{
+  "Name": "CursedLibrary",
+  "DisplayName": "Cursed Library",
+  "Music": "Abyss",
+  "Difficulty": 4,
+  "MaxPlayers": -1,
+  "Blocksight": 1,
+  "LongLasting": false,
+  "Maps": [
+    "CursedLibrary.jm"
+  ]
+}

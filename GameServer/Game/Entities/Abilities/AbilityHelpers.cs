@@ -37,6 +37,24 @@ public static class AbilityHelpers {
                    conditions.Has(ConditionEffectIndex.Stasis);
         }
 
+        public EntityId GetNearestEnemy(WorldPosData pos, float range) {
+            var ret = EntityId.Null;
+            var min = float.MaxValue;
+            foreach (var en in world.Map.GetEntitiesWithin(pos, range * range)) {
+                if (en.Type != EntityType.Enemy)
+                    continue;
+
+                var dist = pos.DistSqr(new WorldPosData(en.X, en.Y));
+                if (dist >= min || world.IsUntouchable(en.Id))
+                    continue;
+
+                min = dist;
+                ret = en.Id;
+            }
+
+            return ret;
+        }
+
         public void ShowEffectNearby(WorldPosData pos, EntityId ownerId, ShowEffect effect) {
             world.Map.BroadcastNearby(pos, PlayerSightManager.SIGHT_RADIUS_SQR, user => {
                 if (user.GameInfo.Options.AllyParticles || user.GameInfo.PlayerId == ownerId)

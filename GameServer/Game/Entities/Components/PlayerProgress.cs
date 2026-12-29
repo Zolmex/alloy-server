@@ -2,6 +2,7 @@ using Common;
 using Common.Game;
 using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
+using Common.Structs;
 using Common.Utilities;
 using Common.Utilities.Collections;
 using GameServer.Game.Entities.Abilities;
@@ -32,6 +33,9 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     public long LastShot;
     public float MoveAngle; // Direction of the last movement, in radians
     public Item ChannelItem; // Ability that's being held down
+    public WorldPosData Mark; // Where an ability can teleport back to
+    public long MarkExpiresAt;
+    public int Transforms; // How many times it was changed into something else, only the last one can undo it
 
     // Time left of the potions that the player used
     public int XpBoostMs;

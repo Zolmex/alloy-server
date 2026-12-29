@@ -245,6 +245,8 @@ public enum ItemType {
     Scepter,
     Katana,
     Shuriken,
+    Wakizashi = 27, // 26 are pet eggs
+    Lute = 28,
 
     // Groups of slot types, only used by loot
     Weapon = 100,
@@ -375,7 +377,8 @@ public enum ActivateEffectIndex {
     TeleportToObject,
     MysteryPortal,
     KillRealmHeroes,
-    BulletCreate
+    BulletCreate,
+    BoostRange
 }
 
 public enum ShowEffectIndex : byte {

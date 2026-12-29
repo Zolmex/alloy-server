@@ -1,7 +1,7 @@
 {
-  "Name": "Avatar",
+  "Name": "Sphinx",
   "Setpiece": true,
   "Maps": [
-    "SP_Avatar.jm"
+    "SP_Sphinx.jm"
   ]
 }

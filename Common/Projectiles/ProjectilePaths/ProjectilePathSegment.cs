@@ -66,20 +66,20 @@ public class ProjectilePathSegment {
         return (ProjectilePathSegment)MemberwiseClone();
     }
 
-    public static ProjectilePathSegment ParsePath(ProjectileDesc projDesc) {
+    public static ProjectilePathSegment ParsePath(ProjectileDesc projDesc, float speedMult = 1) {
+        var speed = projDesc.Speed * speedMult;
         // No path defined, import path from old system
         ProjectilePathSegment path;
-        if (projDesc.Root.HasElement("Amplitude") || projDesc.Root.HasElement("Frequency"))
-            path = new AmplitudePath(projDesc.Speed, projDesc.Amplitude, projDesc.Frequency, null, projDesc.LifetimeMS);
-        // else if (projDesc.Parametric) {
-        //     path = new ParametricPath(projDesc.Speed);
-        // }
+        if (projDesc.Parametric) // Ignores the speed
+            path = new ParametricPath(projDesc.Magnitude, null, projDesc.LifetimeMS);
+        else if (projDesc.Root.HasElement("Amplitude") || projDesc.Root.HasElement("Frequency"))
+            path = new AmplitudePath(speed, projDesc.Amplitude, projDesc.Frequency, null, projDesc.LifetimeMS);
         else if (projDesc.Wavy)
-            path = new WavyPath(projDesc.Speed, null, projDesc.LifetimeMS);
+            path = new WavyPath(speed, null, projDesc.LifetimeMS);
         else if (projDesc.Boomerang)
-            path = new BoomerangPath(projDesc.Speed, null, projDesc.LifetimeMS);
+            path = new BoomerangPath(speed, null, projDesc.LifetimeMS);
         else
-            path = new LinePath(projDesc.Speed, null, projDesc.LifetimeMS);
+            path = new LinePath(speed, null, projDesc.LifetimeMS);
 
         return path;
     }
@@ -134,6 +134,7 @@ public class ProjectilePathSegment {
             PathType.AmplitudePath => new AmplitudePath(props.Speed, props.Amplitude, props.Frequency, null,
                 props.LifetimeMS),
             PathType.BoomerangPath => new BoomerangPath(props.Speed, null, props.LifetimeMS),
+            PathType.ParametricPath => new ParametricPath(props.Magnitude, null, props.LifetimeMS),
             _ => null
         };
     }

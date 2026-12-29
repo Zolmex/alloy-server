@@ -49,6 +49,9 @@
         <None Update="Resources\Config\Data\newsConfig.xml">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
+        <None Update="Resources\Config\Data\mysteryItemsConfig.xml">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
         <None Update="Resources\World\Data\Abyss1.jm">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
@@ -496,6 +499,174 @@
         <None Update="Resources\World\Data\SP_GhostShipDeath.jm">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
+        <None Update="Resources\World\Data\UndeadLair4.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair5.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair6.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair7.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair8.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair9.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair10.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair11.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair12.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair13.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair14.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair15.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair16.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair17.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair18.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair19.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair20.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair21.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair22.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair23.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair24.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair25.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair26.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair27.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair28.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair29.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\UndeadLair30.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\OceanTrench2.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\IceCave2.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\SP_KillerBeeNest.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\SP_KillerBeeNest.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Candyland.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\Candyland.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\TheHive.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\TheHive.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\MagicWoods.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\MagicWoods.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\BelladonnasGarden.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\BelladonnasGarden.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\IvoryWyvern.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\IvoryWyvern.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\CnidarianReef.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\CnidarianReef.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\LairOfDraconis.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\LairOfDraconis.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\ParasiteChambers.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\ParasiteChambers.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\FungalCavern.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\FungalCavern.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\CursedLibrary.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\CursedLibrary.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\AncientRuins.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\AncientRuins.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\HauntedCemeteryGates.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\HauntedCemeteryGraves.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\HauntedCemeteryFinalBattle.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
         <None Update="Resources\Config\Data\gameConfig.xml">
           <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
@@ -506,6 +677,10 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Content Include="..\..\AlloyClient\AlloyClient\Content\Xmls\AbyssOfDemons.xml">
+        <Link>Resources\Xml\Data\Xmls\AbyssOfDemons.xml</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
       <Content Include="..\..\AlloyClient\AlloyClient\Content\Xmls\alienInvasionGround.xml">
         <Link>Resources\Xml\Data\Xmls\alienInvasionGround.xml</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -516,6 +691,10 @@
       </Content>
       <Content Include="..\..\AlloyClient\AlloyClient\Content\Xmls\Allies.xml">
         <Link>Resources\Xml\Data\Xmls\Allies.xml</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\AlloyClient\AlloyClient\Content\Xmls\AlloyObjects.xml">
+        <Link>Resources\Xml\Data\Xmls\AlloyObjects.xml</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </Content>
       <Content Include="..\..\AlloyClient\AlloyClient\Content\Xmls\ancientRuinsGround.xml">
@@ -610,10 +789,6 @@
         <Link>Resources\Xml\Data\Xmls\Dyes.xml</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </Content>
-      <Content Include="..\..\AlloyClient\AlloyClient\Content\Xmls\EmbeddedData_xmasNexusObjects.xml">
-        <Link>Resources\Xml\Data\Xmls\EmbeddedData_xmasNexusObjects.xml</Link>
-        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      </Content>
       <Content Include="..\..\AlloyClient\AlloyClient\Content\Xmls\Encounters.xml">
         <Link>Resources\Xml\Data\Xmls\Encounters.xml</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -640,6 +815,10 @@
       </Content>
       <Content Include="..\..\AlloyClient\AlloyClient\Content\Xmls\Equip.xml">
         <Link>Resources\Xml\Data\Xmls\Equip.xml</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </Content>
+      <Content Include="..\..\AlloyClient\AlloyClient\Content\Xmls\EquipEggs.xml">
+        <Link>Resources\Xml\Data\Xmls\EquipEggs.xml</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </Content>
       <Content Include="..\..\AlloyClient\AlloyClient\Content\Xmls\EquipKeys.xml">

@@ -17,6 +17,7 @@ public struct PlayerSight : IEntityIdentifiable, IDisposable {
     public PooledList<ObjectStatusData> Statuses = new(50);
     public TileWindow VisibleTiles = new(PlayerSightManager.SIGHT_RADIUS);
     public BitArray2D DiscoveredTiles;
+    public HashSet<IntPoint> OutdatedTiles = []; // Changed while they were out of sight, the client still has the old ones
 
     // Where and when VisibleTiles was calculated, it stays the same until one of these changes
     public IntPoint SightPos;
@@ -34,6 +35,7 @@ public struct PlayerSight : IEntityIdentifiable, IDisposable {
     public void Dispose() {
         VisibleEntities.Clear();
         VisibleScenery.Clear();
+        OutdatedTiles.Clear();
         Statuses.Dispose();
         DiscoveredTiles.Dispose();
     }

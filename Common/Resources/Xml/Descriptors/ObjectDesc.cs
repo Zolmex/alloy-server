@@ -61,6 +61,8 @@ public class ObjectDesc {
     public readonly XElement XML;
     public readonly float XpMult;
 
+    public bool HasBehavior; // Set once the behaviors are loaded
+
     public ObjectDesc(XElement e, string id, ushort type) {
         XML = e;
         ObjectId = id;

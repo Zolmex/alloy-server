@@ -1,0 +1,12 @@
+﻿{
+  "Name": "HauntedCemeteryFinalBattle",
+  "DisplayName": "Haunted Cemetery Final Battle",
+  "Music": "Abyss",
+  "Difficulty": 3,
+  "MaxPlayers": -1,
+  "Blocksight": 0,
+  "LongLasting": false,
+  "Maps": [
+    "HauntedCemeteryFinalBattle.jm"
+  ]
+}

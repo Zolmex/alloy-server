@@ -96,6 +96,7 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         sight.Statuses.Reset();
 
         var sightChanged = GetNewTiles(ref playerStats, ref sight);
+        FindOutdatedTiles(ref sight, sightChanged);
         if (user.GameInfo.Char is { } chr) // Not there anymore if the player is leaving
             chr.ExplorationStats.TilesUncovered += _newTiles.Count;
         DropEntities(user, ref playerStats, ref sight);
@@ -150,6 +151,15 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
         }
 
         return true;
+    }
+
+    // Tiles that changed where the player can't see them are sent once they're visible again
+    private void FindOutdatedTiles(ref PlayerSight sight, bool sightChanged) {
+        foreach (var pos in _forcedTileUpdates) {
+            var wasSent = sightChanged && sight.VisibleTiles.Contains(pos.X, pos.Y);
+            if (!wasSent && sight.DiscoveredTiles.Contains(pos))
+                sight.OutdatedTiles.Add(pos);
+        }
     }
 
     private bool HasForcedUpdates(IntPoint center) {
@@ -232,9 +242,10 @@ public class PlayerSightManager(World world, int capacity) : ManagerBase<PlayerS
 
         var groundType = _world.Map.GetGroundType(x, y);
         var isNew = sight.DiscoveredTiles.Add(pos);
+        var isOutdated = sight.OutdatedTiles.Count != 0 && sight.OutdatedTiles.Remove(pos);
 
         // Clients already have nothing there, they only need to know if there was something before
-        if (isNew ? groundType != WorldMap.EMPTY_GROUND : _forcedTileUpdates.Contains(pos))
+        if (isNew ? groundType != WorldMap.EMPTY_GROUND : isOutdated || _forcedTileUpdates.Contains(pos))
             _newTiles.Add(new TileData(x, y, groundType));
     }
 

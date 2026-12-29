@@ -1,0 +1,12 @@
+﻿{
+  "Name": "ParasiteChambers",
+  "DisplayName": "Parasite Chambers",
+  "Music": "Abyss",
+  "Difficulty": 5,
+  "MaxPlayers": -1,
+  "Blocksight": 1,
+  "LongLasting": false,
+  "Maps": [
+    "ParasiteChambers.jm"
+  ]
+}

@@ -1,0 +1,1521 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MysteryItems>
+    <!-- What can come out of the items that give a random one. Every reward has the same chance, because the real ones were
+         never published. Adding weight="2" to a reward makes it twice as likely, weight="0.5" half as likely -->
+
+    <Table name="Clothing Dyes">
+        <Reward>Alice Blue Clothing Dye</Reward>
+        <Reward>Antique White Clothing Dye</Reward>
+        <Reward>Aqua Clothing Dye</Reward>
+        <Reward>Aquamarine Clothing Dye</Reward>
+        <Reward>Azure Clothing Dye</Reward>
+        <Reward>Beige Clothing Dye</Reward>
+        <Reward>Bisque Clothing Dye</Reward>
+        <Reward>Black Clothing Dye</Reward>
+        <Reward>Blanched Almond Clothing Dye</Reward>
+        <Reward>Blue Clothing Dye</Reward>
+        <Reward>Blue Violet Clothing Dye</Reward>
+        <Reward>Brown Clothing Dye</Reward>
+        <Reward>Burly Wood Clothing Dye</Reward>
+        <Reward>Cadet Blue Clothing Dye</Reward>
+        <Reward>Chartreuse Clothing Dye</Reward>
+        <Reward>Chocolate Clothing Dye</Reward>
+        <Reward>Coral Clothing Dye</Reward>
+        <Reward>Cornflower Blue Clothing Dye</Reward>
+        <Reward>Cornsilk Clothing Dye</Reward>
+        <Reward>Crimson Clothing Dye</Reward>
+        <Reward>Cyan Clothing Dye</Reward>
+        <Reward>Dark Blue Clothing Dye</Reward>
+        <Reward>Dark Cyan Clothing Dye</Reward>
+        <Reward>Dark Golden Rod Clothing Dye</Reward>
+        <Reward>Dark Gray Clothing Dye</Reward>
+        <Reward>Dark Green Clothing Dye</Reward>
+        <Reward>Dark Khaki Clothing Dye</Reward>
+        <Reward>Dark Magenta Clothing Dye</Reward>
+        <Reward>Dark Olive Green Clothing Dye</Reward>
+        <Reward>Dark Orange Clothing Dye</Reward>
+        <Reward>Dark Orchid Clothing Dye</Reward>
+        <Reward>Dark Red Clothing Dye</Reward>
+        <Reward>Dark Salmon Clothing Dye</Reward>
+        <Reward>Dark Sea Green Clothing Dye</Reward>
+        <Reward>Dark Slate Blue Clothing Dye</Reward>
+        <Reward>Dark Slate Gray Clothing Dye</Reward>
+        <Reward>Dark Turquoise Clothing Dye</Reward>
+        <Reward>Dark Violet Clothing Dye</Reward>
+        <Reward>Deep Pink Clothing Dye</Reward>
+        <Reward>Deep Sky Blue Clothing Dye</Reward>
+        <Reward>Dim Gray Clothing Dye</Reward>
+        <Reward>Dodger Blue Clothing Dye</Reward>
+        <Reward>Fire Brick Clothing Dye</Reward>
+        <Reward>Floral White Clothing Dye</Reward>
+        <Reward>Forest Green Clothing Dye</Reward>
+        <Reward>Fuchsia Clothing Dye</Reward>
+        <Reward>Gainsboro Clothing Dye</Reward>
+        <Reward>Ghost White Clothing Dye</Reward>
+        <Reward>Gold Clothing Dye</Reward>
+        <Reward>Golden Rod Clothing Dye</Reward>
+        <Reward>Gray Clothing Dye</Reward>
+        <Reward>Green Clothing Dye</Reward>
+        <Reward>Green Yellow Clothing Dye</Reward>
+        <Reward>Honey Dew Clothing Dye</Reward>
+        <Reward>Hot Pink Clothing Dye</Reward>
+        <Reward>Indian Red Clothing Dye</Reward>
+        <Reward>Indigo Clothing Dye</Reward>
+        <Reward>Ivory Clothing Dye</Reward>
+        <Reward>Khaki Clothing Dye</Reward>
+        <Reward>Lavender Clothing Dye</Reward>
+        <Reward>Lavender Blush Clothing Dye</Reward>
+        <Reward>Lawn Green Clothing Dye</Reward>
+        <Reward>Lemon Chiffon Clothing Dye</Reward>
+        <Reward>Light Blue Clothing Dye</Reward>
+        <Reward>Light Coral Clothing Dye</Reward>
+        <Reward>Light Cyan Clothing Dye</Reward>
+        <Reward>Light Golden Rod Yellow Clothing Dye</Reward>
+        <Reward>Light Grey Clothing Dye</Reward>
+        <Reward>Light Green Clothing Dye</Reward>
+        <Reward>Light Pink Clothing Dye</Reward>
+        <Reward>Light Salmon Clothing Dye</Reward>
+        <Reward>Light Sea Green Clothing Dye</Reward>
+        <Reward>Light Sky Blue Clothing Dye</Reward>
+        <Reward>Light Slate Gray Clothing Dye</Reward>
+        <Reward>Light Steel Blue Clothing Dye</Reward>
+        <Reward>Light Yellow Clothing Dye</Reward>
+        <Reward>Lime Clothing Dye</Reward>
+        <Reward>Lime Green Clothing Dye</Reward>
+        <Reward>Linen Clothing Dye</Reward>
+        <Reward>Magenta Clothing Dye</Reward>
+        <Reward>Maroon Clothing Dye</Reward>
+        <Reward>Medium Aqua Marine Clothing Dye</Reward>
+        <Reward>Medium Blue Clothing Dye</Reward>
+        <Reward>Medium Orchid Clothing Dye</Reward>
+        <Reward>Medium Purple Clothing Dye</Reward>
+        <Reward>Medium Sea Green Clothing Dye</Reward>
+        <Reward>Medium Slate Blue Clothing Dye</Reward>
+        <Reward>Medium Spring Green Clothing Dye</Reward>
+        <Reward>Medium Turquoise Clothing Dye</Reward>
+        <Reward>Medium Violet Red Clothing Dye</Reward>
+        <Reward>Midnight Blue Clothing Dye</Reward>
+        <Reward>Mint Cream Clothing Dye</Reward>
+        <Reward>Misty Rose Clothing Dye</Reward>
+        <Reward>Moccasin Clothing Dye</Reward>
+        <Reward>Navajo White Clothing Dye</Reward>
+        <Reward>Navy Clothing Dye</Reward>
+        <Reward>Old Lace Clothing Dye</Reward>
+        <Reward>Olive Clothing Dye</Reward>
+        <Reward>Olive Drab Clothing Dye</Reward>
+        <Reward>Orange Clothing Dye</Reward>
+        <Reward>Orange Red Clothing Dye</Reward>
+        <Reward>Orchid Clothing Dye</Reward>
+        <Reward>Pale Golden Rod Clothing Dye</Reward>
+        <Reward>Pale Green Clothing Dye</Reward>
+        <Reward>Pale Turquoise Clothing Dye</Reward>
+        <Reward>Pale Violet Red Clothing Dye</Reward>
+        <Reward>Papaya Whip Clothing Dye</Reward>
+        <Reward>Peach Puff Clothing Dye</Reward>
+        <Reward>Peru Clothing Dye</Reward>
+        <Reward>Pink Clothing Dye</Reward>
+        <Reward>Plum Clothing Dye</Reward>
+        <Reward>Powder Blue Clothing Dye</Reward>
+        <Reward>Purple Clothing Dye</Reward>
+        <Reward>Red Clothing Dye</Reward>
+        <Reward>Rosy Brown Clothing Dye</Reward>
+        <Reward>Royal Blue Clothing Dye</Reward>
+        <Reward>Saddle Brown Clothing Dye</Reward>
+        <Reward>Salmon Clothing Dye</Reward>
+        <Reward>Sandy Brown Clothing Dye</Reward>
+        <Reward>Sea Green Clothing Dye</Reward>
+        <Reward>Sea Shell Clothing Dye</Reward>
+        <Reward>Sienna Clothing Dye</Reward>
+        <Reward>Silver Clothing Dye</Reward>
+        <Reward>Sky Blue Clothing Dye</Reward>
+        <Reward>Slate Blue Clothing Dye</Reward>
+        <Reward>Slate Gray Clothing Dye</Reward>
+        <Reward>Snow Clothing Dye</Reward>
+        <Reward>Spring Green Clothing Dye</Reward>
+        <Reward>Steel Blue Clothing Dye</Reward>
+        <Reward>Tan Clothing Dye</Reward>
+        <Reward>Teal Clothing Dye</Reward>
+        <Reward>Thistle Clothing Dye</Reward>
+        <Reward>Tomato Clothing Dye</Reward>
+        <Reward>Turquoise Clothing Dye</Reward>
+        <Reward>Violet Clothing Dye</Reward>
+        <Reward>Wheat Clothing Dye</Reward>
+        <Reward>White Clothing Dye</Reward>
+        <Reward>White Smoke Clothing Dye</Reward>
+        <Reward>Yellow Clothing Dye</Reward>
+        <Reward>Yellow Green Clothing Dye</Reward>
+        <Reward>St Patrick's Green Clothing Dye</Reward>
+        <Reward>Clothing Dye Remover</Reward>
+        <Reward>Magical Clothing Dye Remover</Reward>
+    </Table>
+
+    <Table name="Accessory Dyes">
+        <Reward>Alice Blue Accessory Dye</Reward>
+        <Reward>Antique White Accessory Dye</Reward>
+        <Reward>Aqua Accessory Dye</Reward>
+        <Reward>Aquamarine Accessory Dye</Reward>
+        <Reward>Azure Accessory Dye</Reward>
+        <Reward>Beige Accessory Dye</Reward>
+        <Reward>Bisque Accessory Dye</Reward>
+        <Reward>Black Accessory Dye</Reward>
+        <Reward>Blanched Almond Accessory Dye</Reward>
+        <Reward>Blue Accessory Dye</Reward>
+        <Reward>Blue Violet Accessory Dye</Reward>
+        <Reward>Brown Accessory Dye</Reward>
+        <Reward>Burly Wood Accessory Dye</Reward>
+        <Reward>Cadet Blue Accessory Dye</Reward>
+        <Reward>Chartreuse Accessory Dye</Reward>
+        <Reward>Chocolate Accessory Dye</Reward>
+        <Reward>Coral Accessory Dye</Reward>
+        <Reward>Cornflower Blue Accessory Dye</Reward>
+        <Reward>Cornsilk Accessory Dye</Reward>
+        <Reward>Crimson Accessory Dye</Reward>
+        <Reward>Cyan Accessory Dye</Reward>
+        <Reward>Dark Blue Accessory Dye</Reward>
+        <Reward>Dark Cyan Accessory Dye</Reward>
+        <Reward>Dark Golden Rod Accessory Dye</Reward>
+        <Reward>Dark Gray Accessory Dye</Reward>
+        <Reward>Dark Green Accessory Dye</Reward>
+        <Reward>Dark Khaki Accessory Dye</Reward>
+        <Reward>Dark Magenta Accessory Dye</Reward>
+        <Reward>Dark Olive Green Accessory Dye</Reward>
+        <Reward>Dark Orange Accessory Dye</Reward>
+        <Reward>Dark Orchid Accessory Dye</Reward>
+        <Reward>Dark Red Accessory Dye</Reward>
+        <Reward>Dark Salmon Accessory Dye</Reward>
+        <Reward>Dark Sea Green Accessory Dye</Reward>
+        <Reward>Dark Slate Blue Accessory Dye</Reward>
+        <Reward>Dark Slate Gray Accessory Dye</Reward>
+        <Reward>Dark Turquoise Accessory Dye</Reward>
+        <Reward>Dark Violet Accessory Dye</Reward>
+        <Reward>Deep Pink Accessory Dye</Reward>
+        <Reward>Deep Sky Blue Accessory Dye</Reward>
+        <Reward>Dim Gray Accessory Dye</Reward>
+        <Reward>Dodger Blue Accessory Dye</Reward>
+        <Reward>Fire Brick Accessory Dye</Reward>
+        <Reward>Floral White Accessory Dye</Reward>
+        <Reward>Forest Green Accessory Dye</Reward>
+        <Reward>Fuchsia Accessory Dye</Reward>
+        <Reward>Gainsboro Accessory Dye</Reward>
+        <Reward>Ghost White Accessory Dye</Reward>
+        <Reward>Gold Accessory Dye</Reward>
+        <Reward>Golden Rod Accessory Dye</Reward>
+        <Reward>Gray Accessory Dye</Reward>
+        <Reward>Green Accessory Dye</Reward>
+        <Reward>Green Yellow Accessory Dye</Reward>
+        <Reward>Honey Dew Accessory Dye</Reward>
+        <Reward>Hot Pink Accessory Dye</Reward>
+        <Reward>Indian Red Accessory Dye</Reward>
+        <Reward>Indigo Accessory Dye</Reward>
+        <Reward>Ivory Accessory Dye</Reward>
+        <Reward>Khaki Accessory Dye</Reward>
+        <Reward>Lavender Accessory Dye</Reward>
+        <Reward>Lavender Blush Accessory Dye</Reward>
+        <Reward>Lawn Green Accessory Dye</Reward>
+        <Reward>Lemon Chiffon Accessory Dye</Reward>
+        <Reward>Light Blue Accessory Dye</Reward>
+        <Reward>Light Coral Accessory Dye</Reward>
+        <Reward>Light Cyan Accessory Dye</Reward>
+        <Reward>Light Golden Rod Yellow Accessory Dye</Reward>
+        <Reward>Light Grey Accessory Dye</Reward>
+        <Reward>Light Green Accessory Dye</Reward>
+        <Reward>Light Pink Accessory Dye</Reward>
+        <Reward>Light Salmon Accessory Dye</Reward>
+        <Reward>Light Sea Green Accessory Dye</Reward>
+        <Reward>Light Sky Blue Accessory Dye</Reward>
+        <Reward>Light Slate Gray Accessory Dye</Reward>
+        <Reward>Light Steel Blue Accessory Dye</Reward>
+        <Reward>Light Yellow Accessory Dye</Reward>
+        <Reward>Lime Accessory Dye</Reward>
+        <Reward>Lime Green Accessory Dye</Reward>
+        <Reward>Linen Accessory Dye</Reward>
+        <Reward>Magenta Accessory Dye</Reward>
+        <Reward>Maroon Accessory Dye</Reward>
+        <Reward>Medium Aqua Marine Accessory Dye</Reward>
+        <Reward>Medium Blue Accessory Dye</Reward>
+        <Reward>Medium Orchid Accessory Dye</Reward>
+        <Reward>Medium Purple Accessory Dye</Reward>
+        <Reward>Medium Sea Green Accessory Dye</Reward>
+        <Reward>Medium Slate Blue Accessory Dye</Reward>
+        <Reward>Medium Spring Green Accessory Dye</Reward>
+        <Reward>Medium Turquoise Accessory Dye</Reward>
+        <Reward>Medium Violet Red Accessory Dye</Reward>
+        <Reward>Midnight Blue Accessory Dye</Reward>
+        <Reward>Mint Cream Accessory Dye</Reward>
+        <Reward>Misty Rose Accessory Dye</Reward>
+        <Reward>Moccasin Accessory Dye</Reward>
+        <Reward>Navajo White Accessory Dye</Reward>
+        <Reward>Navy Accessory Dye</Reward>
+        <Reward>Old Lace Accessory Dye</Reward>
+        <Reward>Olive Accessory Dye</Reward>
+        <Reward>Olive Drab Accessory Dye</Reward>
+        <Reward>Orange Accessory Dye</Reward>
+        <Reward>Orange Red Accessory Dye</Reward>
+        <Reward>Orchid Accessory Dye</Reward>
+        <Reward>Pale Golden Rod Accessory Dye</Reward>
+        <Reward>Pale Green Accessory Dye</Reward>
+        <Reward>Pale Turquoise Accessory Dye</Reward>
+        <Reward>Pale Violet Red Accessory Dye</Reward>
+        <Reward>Papaya Whip Accessory Dye</Reward>
+        <Reward>Peach Puff Accessory Dye</Reward>
+        <Reward>Peru Accessory Dye</Reward>
+        <Reward>Pink Accessory Dye</Reward>
+        <Reward>Plum Accessory Dye</Reward>
+        <Reward>Powder Blue Accessory Dye</Reward>
+        <Reward>Purple Accessory Dye</Reward>
+        <Reward>Red Accessory Dye</Reward>
+        <Reward>Rosy Brown Accessory Dye</Reward>
+        <Reward>Royal Blue Accessory Dye</Reward>
+        <Reward>Saddle Brown Accessory Dye</Reward>
+        <Reward>Salmon Accessory Dye</Reward>
+        <Reward>Sandy Brown Accessory Dye</Reward>
+        <Reward>Sea Green Accessory Dye</Reward>
+        <Reward>Sea Shell Accessory Dye</Reward>
+        <Reward>Sienna Accessory Dye</Reward>
+        <Reward>Silver Accessory Dye</Reward>
+        <Reward>Sky Blue Accessory Dye</Reward>
+        <Reward>Slate Blue Accessory Dye</Reward>
+        <Reward>Slate Gray Accessory Dye</Reward>
+        <Reward>Snow Accessory Dye</Reward>
+        <Reward>Spring Green Accessory Dye</Reward>
+        <Reward>Steel Blue Accessory Dye</Reward>
+        <Reward>Tan Accessory Dye</Reward>
+        <Reward>Teal Accessory Dye</Reward>
+        <Reward>Thistle Accessory Dye</Reward>
+        <Reward>Tomato Accessory Dye</Reward>
+        <Reward>Turquoise Accessory Dye</Reward>
+        <Reward>Violet Accessory Dye</Reward>
+        <Reward>Wheat Accessory Dye</Reward>
+        <Reward>White Accessory Dye</Reward>
+        <Reward>White Smoke Accessory Dye</Reward>
+        <Reward>Yellow Accessory Dye</Reward>
+        <Reward>Yellow Green Accessory Dye</Reward>
+        <Reward>St Patrick's Green Accessory Dye</Reward>
+        <Reward>Accessory Dye Remover</Reward>
+        <Reward>Magical Accessory Dye Remover</Reward>
+    </Table>
+
+    <Table name="Large Cloths">
+        <Reward>Large Purple Pinstripe Cloth</Reward>
+        <Reward>Large Brown Lined Cloth</Reward>
+        <Reward>Large Blue Striped Cloth</Reward>
+        <Reward>Large Black Striped Cloth</Reward>
+        <Reward>Large Rainbow Cloth</Reward>
+        <Reward>Large Starry Cloth</Reward>
+        <Reward>Large Brown Stitch Cloth</Reward>
+        <Reward>Large Tan Diamond Cloth</Reward>
+        <Reward>Large Green Weave Cloth</Reward>
+        <Reward>Large Blue Wave Cloth</Reward>
+        <Reward>Large Yellow Wire Cloth</Reward>
+        <Reward>Large Futuristic Cloth</Reward>
+        <Reward>Large Stony Cloth</Reward>
+        <Reward>Large Heart Cloth</Reward>
+        <Reward>Large Skull Cloth</Reward>
+        <Reward>Large Red Diamond Cloth</Reward>
+        <Reward>Large Jester Cloth</Reward>
+        <Reward>Large Crossbox Cloth</Reward>
+        <Reward>Large White Diamond Cloth</Reward>
+        <Reward>Large Grey Scaly Cloth</Reward>
+        <Reward>Large Red Spotted Cloth</Reward>
+        <Reward>Large Smiley Cloth</Reward>
+        <Reward>Large Bold Diamond Cloth</Reward>
+        <Reward>Large Blue Lace Cloth</Reward>
+        <Reward>Large Loud Spotted Cloth</Reward>
+        <Reward>Large Red Weft Cloth</Reward>
+        <Reward>Large Pink Sparkly Cloth</Reward>
+        <Reward>Large Red Lace Cloth</Reward>
+        <Reward>Large Pink Maze Cloth</Reward>
+        <Reward>Large Yellow Dot Cloth</Reward>
+        <Reward>Large Cloud Cloth</Reward>
+        <Reward>Large Glowthread Cloth</Reward>
+        <Reward>Large Sweater Cloth</Reward>
+        <Reward>Large Bee Stripe Cloth</Reward>
+        <Reward>Large Western Stripe Cloth</Reward>
+        <Reward>Large Blue Point Cloth</Reward>
+        <Reward>Large Robber Cloth</Reward>
+        <Reward>Large Chainmail Cloth</Reward>
+        <Reward>Large Dark Blue Stripe Cloth</Reward>
+        <Reward>Large Vine Cloth</Reward>
+        <Reward>Large Party Cloth</Reward>
+        <Reward>Large Viva Cloth</Reward>
+        <Reward>Large Nautical Cloth</Reward>
+        <Reward>Large Cactus Zag Cloth</Reward>
+        <Reward>Large Big-Stripe Blue Cloth</Reward>
+        <Reward>Large Big-Stripe Red Cloth</Reward>
+        <Reward>Large Starry Night Cloth</Reward>
+        <Reward>Large Lemon-Lime Cloth</Reward>
+        <Reward>Large Floral Cloth</Reward>
+        <Reward>Large Pink Dot Cloth</Reward>
+        <Reward>Large Dark Eyes Cloth</Reward>
+        <Reward>Large Wind Cloth</Reward>
+        <Reward>Large Shamrock Cloth</Reward>
+        <Reward>Large Bright Stripes Cloth</Reward>
+        <Reward>Large USA Flag Cloth</Reward>
+        <Reward>Large Flannel Cloth</Reward>
+        <Reward>Large Cow Print Cloth</Reward>
+        <Reward>Large Lush Camo Cloth</Reward>
+        <Reward>Large Dark Camo Cloth</Reward>
+        <Reward>Large Teal Crystal Cloth</Reward>
+        <Reward>Large Blue Fireworks Cloth</Reward>
+        <Reward>Large Crisscross Cloth</Reward>
+        <Reward>Large Diamond Cloth</Reward>
+        <Reward>Large Egyptian Cloth</Reward>
+        <Reward>Large Purple Bones Cloth</Reward>
+        <Reward>Large Plaid Cloth</Reward>
+        <Reward>Large Red USA Star Cloth</Reward>
+        <Reward>Large Blue USA Star Cloth</Reward>
+        <Reward>Large USA Star Cloth</Reward>
+        <Reward>Large Purple Stripes Cloth</Reward>
+        <Reward>Large Bright Floral Cloth</Reward>
+        <Reward>Large Clanranald Cloth</Reward>
+        <Reward>Large American Flag Cloth</Reward>
+        <Reward>Large Relief Cloth</Reward>
+        <Reward>Large Intense Clovers Cloth</Reward>
+        <Reward>Large Celtic Knot Cloth</Reward>
+        <Reward>Large Flame Cloth</Reward>
+        <Reward>Large Heavy Chainmail Cloth</Reward>
+        <Reward>Large Leopard Print Cloth</Reward>
+        <Reward>Large Zebra Print Cloth</Reward>
+        <Reward>Large Colored Egg Cloth</Reward>
+        <Reward>Large Spring Cloth</Reward>
+        <Reward>Large Hibiscus Beach Wrap Cloth</Reward>
+        <Reward>Large Blue Camo Cloth</Reward>
+        <Reward>Large Sunburst Cloth</Reward>
+        <Reward>Large Ivory Dragon Scale Cloth</Reward>
+        <Reward>Large Green Dragon Scale Cloth</Reward>
+        <Reward>Large Midnight Dragon Scale Cloth</Reward>
+        <Reward>Large Blue Dragon Scale Cloth</Reward>
+        <Reward>Large Red Dragon Scale Cloth</Reward>
+        <Reward>Large Jester Argyle Cloth</Reward>
+        <Reward>Large Alchemist Cloth</Reward>
+        <Reward>Large Spooky Cloth</Reward>
+        <Reward>Large Mosaic Cloth</Reward>
+        <Reward>Large Blue Bee Cloth</Reward>
+        <Reward>Large Yellow Bee Cloth</Reward>
+        <Reward>Large Red Bee Cloth</Reward>
+        <Reward>Large Stormy Cloth</Reward>
+        <Reward>Large Musical Cloth</Reward>
+        <Reward>Large Digital Navy Camo Cloth</Reward>
+        <Reward>Large Digital Fall Camo Cloth</Reward>
+        <Reward>Large Digital Woods Camo Cloth</Reward>
+        <Reward>Large Digital Arctic Camo Cloth</Reward>
+        <Reward>Large UFO Cloth</Reward>
+        <Reward>Large Foraxian Cloth</Reward>
+        <Reward>Large Katalonian Cloth</Reward>
+        <Reward>Large Untarian Cloth</Reward>
+        <Reward>Large Malogian Cloth</Reward>
+        <Reward>Large Magma Cloth</Reward>
+        <Reward>Large Mixed Lights Cloth</Reward>
+        <Reward>Large Peppermint Cloth</Reward>
+        <Reward>Large Holiday Lights Cloth</Reward>
+        <Reward>Large Snowy Night Cloth</Reward>
+        <Reward>Large Snowflake Cloth</Reward>
+        <Reward>Large Candy Cane Cloth</Reward>
+        <Reward>Large Gemsbok Cloth</Reward>
+        <Reward>Large Dammah Cloth</Reward>
+        <Reward>Large Leucoryx Cloth</Reward>
+        <Reward>Large Exalted Oryx Cloth</Reward>
+        <Reward>Large Beisa Symbol Cloth</Reward>
+        <Reward>Large Dammah Symbol Cloth</Reward>
+        <Reward>Large Leucoryx Symbol Cloth</Reward>
+        <Reward>Large Gemsbok Symbol Cloth</Reward>
+        <Reward>Large Exalted Oryx Symbol Cloth</Reward>
+        <Reward>Large Beisa Cloth</Reward>
+        <Reward>Large Sanctuary Cloth</Reward>
+        <Reward>Large Steel Cloth</Reward>
+        <Reward>Large Plate Cloth</Reward>
+    </Table>
+
+    <Table name="Small Cloths">
+        <Reward>Small Purple Pinstripe Cloth</Reward>
+        <Reward>Small Brown Lined Cloth</Reward>
+        <Reward>Small Blue Striped Cloth</Reward>
+        <Reward>Small Black Striped Cloth</Reward>
+        <Reward>Small Rainbow Cloth</Reward>
+        <Reward>Small Starry Cloth</Reward>
+        <Reward>Small Brown Stitch Cloth</Reward>
+        <Reward>Small Tan Diamond Cloth</Reward>
+        <Reward>Small Green Weave Cloth</Reward>
+        <Reward>Small Blue Wave Cloth</Reward>
+        <Reward>Small Yellow Wire Cloth</Reward>
+        <Reward>Small Futuristic Cloth</Reward>
+        <Reward>Small Stony Cloth</Reward>
+        <Reward>Small Heart Cloth</Reward>
+        <Reward>Small Skull Cloth</Reward>
+        <Reward>Small Red Diamond Cloth</Reward>
+        <Reward>Small Jester Cloth</Reward>
+        <Reward>Small Crossbox Cloth</Reward>
+        <Reward>Small White Diamond Cloth</Reward>
+        <Reward>Small Grey Scaly Cloth</Reward>
+        <Reward>Small Red Spotted Cloth</Reward>
+        <Reward>Small Smiley Cloth</Reward>
+        <Reward>Small Bold Diamond Cloth</Reward>
+        <Reward>Small Blue Lace Cloth</Reward>
+        <Reward>Small Loud Spotted Cloth</Reward>
+        <Reward>Small Red Weft Cloth</Reward>
+        <Reward>Small Pink Sparkly Cloth</Reward>
+        <Reward>Small Red Lace Cloth</Reward>
+        <Reward>Small Pink Maze Cloth</Reward>
+        <Reward>Small Yellow Dot Cloth</Reward>
+        <Reward>Small Cloud Cloth</Reward>
+        <Reward>Small Glowthread Cloth</Reward>
+        <Reward>Small Sweater Cloth</Reward>
+        <Reward>Small Bee Stripe Cloth</Reward>
+        <Reward>Small Western Stripe Cloth</Reward>
+        <Reward>Small Blue Point Cloth</Reward>
+        <Reward>Small Robber Cloth</Reward>
+        <Reward>Small Chainmail Cloth</Reward>
+        <Reward>Small Dark Blue Stripe Cloth</Reward>
+        <Reward>Small Vine Cloth</Reward>
+        <Reward>Small Party Cloth</Reward>
+        <Reward>Small Viva Cloth</Reward>
+        <Reward>Small Nautical Cloth</Reward>
+        <Reward>Small Cactus Zag Cloth</Reward>
+        <Reward>Small Big-Stripe Blue Cloth</Reward>
+        <Reward>Small Big-Stripe Red Cloth</Reward>
+        <Reward>Small Starry Night Cloth</Reward>
+        <Reward>Small Lemon-Lime Cloth</Reward>
+        <Reward>Small Floral Cloth</Reward>
+        <Reward>Small Pink Dot Cloth</Reward>
+        <Reward>Small Dark Eyes Cloth</Reward>
+        <Reward>Small Wind Cloth</Reward>
+        <Reward>Small Shamrock Cloth</Reward>
+        <Reward>Small Bright Stripes Cloth</Reward>
+        <Reward>Small USA Flag Cloth</Reward>
+        <Reward>Small Flannel Cloth</Reward>
+        <Reward>Small Cow Print Cloth</Reward>
+        <Reward>Small Lush Camo Cloth</Reward>
+        <Reward>Small Dark Camo Cloth</Reward>
+        <Reward>Small Teal Crystal Cloth</Reward>
+        <Reward>Small Blue Fireworks Cloth</Reward>
+        <Reward>Small Crisscross Cloth</Reward>
+        <Reward>Small Diamond Cloth</Reward>
+        <Reward>Small Egyptian Cloth</Reward>
+        <Reward>Small Purple Bones Cloth</Reward>
+        <Reward>Small Plaid Cloth</Reward>
+        <Reward>Small Red USA Star Cloth</Reward>
+        <Reward>Small Blue USA Star Cloth</Reward>
+        <Reward>Small USA Star Cloth</Reward>
+        <Reward>Small Purple Stripes Cloth</Reward>
+        <Reward>Small Bright Floral Cloth</Reward>
+        <Reward>Small Clanranald Cloth</Reward>
+        <Reward>Small American Flag Cloth</Reward>
+        <Reward>Small Relief Cloth</Reward>
+        <Reward>Small Intense Clovers Cloth</Reward>
+        <Reward>Small Celtic Knot Cloth</Reward>
+        <Reward>Small Flame Cloth</Reward>
+        <Reward>Small Heavy Chainmail Cloth</Reward>
+        <Reward>Small Leopard Print Cloth</Reward>
+        <Reward>Small Zebra Print Cloth</Reward>
+        <Reward>Small Colored Egg Cloth</Reward>
+        <Reward>Small Spring Cloth</Reward>
+        <Reward>Small Hibiscus Beach Wrap Cloth</Reward>
+        <Reward>Small Blue Camo Cloth</Reward>
+        <Reward>Small Sunburst Cloth</Reward>
+        <Reward>Small Ivory Dragon Scale Cloth</Reward>
+        <Reward>Small Green Dragon Scale Cloth</Reward>
+        <Reward>Small Midnight Dragon Scale Cloth</Reward>
+        <Reward>Small Blue Dragon Scale Cloth</Reward>
+        <Reward>Small Red Dragon Scale Cloth</Reward>
+        <Reward>Small Jester Argyle Cloth</Reward>
+        <Reward>Small Alchemist Cloth</Reward>
+        <Reward>Small Spooky Cloth</Reward>
+        <Reward>Small Mosaic Cloth</Reward>
+        <Reward>Small Blue Bee Cloth</Reward>
+        <Reward>Small Yellow Bee Cloth</Reward>
+        <Reward>Small Red Bee Cloth</Reward>
+        <Reward>Small Stormy Cloth</Reward>
+        <Reward>Small Musical Cloth</Reward>
+        <Reward>Small Digital Navy Camo Cloth</Reward>
+        <Reward>Small Digital Fall Camo Cloth</Reward>
+        <Reward>Small Digital Woods Camo Cloth</Reward>
+        <Reward>Small Digital Arctic Camo Cloth</Reward>
+        <Reward>Small UFO Cloth</Reward>
+        <Reward>Small Foraxian Cloth</Reward>
+        <Reward>Small Katalonian Cloth</Reward>
+        <Reward>Small Untarian Cloth</Reward>
+        <Reward>Small Malogian Cloth</Reward>
+        <Reward>Small Magma Cloth</Reward>
+        <Reward>Small Mixed Lights Cloth</Reward>
+        <Reward>Small Peppermint Cloth</Reward>
+        <Reward>Small Holiday Lights Cloth</Reward>
+        <Reward>Small Snowy Night Cloth</Reward>
+        <Reward>Small Snowflake Cloth</Reward>
+        <Reward>Small Candy Cane Cloth</Reward>
+        <Reward>Small Gemsbok Cloth</Reward>
+        <Reward>Small Dammah Cloth</Reward>
+        <Reward>Small Leucoryx Cloth</Reward>
+        <Reward>Small Exalted Oryx Cloth</Reward>
+        <Reward>Small Beisa Symbol Cloth</Reward>
+        <Reward>Small Dammah Symbol Cloth</Reward>
+        <Reward>Small Leucoryx Symbol Cloth</Reward>
+        <Reward>Small Gemsbok Symbol Cloth</Reward>
+        <Reward>Small Exalted Oryx Symbol Cloth</Reward>
+        <Reward>Small Beisa Cloth</Reward>
+        <Reward>Small Sanctuary Cloth</Reward>
+        <Reward>Small Steel Cloth</Reward>
+        <Reward>Small Plate Cloth</Reward>
+    </Table>
+
+    <Table name="Stat Potions">
+        <Reward>Potion of Attack</Reward>
+        <Reward>Potion of Defense</Reward>
+        <Reward>Potion of Speed</Reward>
+        <Reward>Potion of Vitality</Reward>
+        <Reward>Potion of Wisdom</Reward>
+        <Reward>Potion of Dexterity</Reward>
+        <Reward>Potion of Life</Reward>
+        <Reward>Potion of Mana</Reward>
+    </Table>
+
+    <Table name="Rare Keys">
+        <Reward>Sprite World Key</Reward>
+        <Reward>Abyss of Demons Key</Reward>
+        <Reward>Theatre Key</Reward>
+        <Reward>Toxic Sewers Key</Reward>
+        <Reward>Snake Pit Key</Reward>
+        <Reward>Manor Key</Reward>
+        <Reward>Undead Lair Key</Reward>
+        <Reward>Magic Woods Key</Reward>
+    </Table>
+
+    <Table name="Epic Keys">
+        <Reward>Shaitan's Key</Reward>
+        <Reward>Reef Key</Reward>
+        <Reward>Deadwater Docks Key</Reward>
+        <Reward>Woodland Labyrinth Key</Reward>
+        <Reward>The Crawling Depths Key</Reward>
+        <Reward>Cemetery Key</Reward>
+        <Reward>Davy's Key</Reward>
+        <Reward>Mountain Temple Key</Reward>
+        <Reward>Ice Cave Key</Reward>
+        <Reward>Lab Key</Reward>
+        <Reward>Cursed Library Key</Reward>
+        <Reward>Puppet Master's Encore Key</Reward>
+        <Reward>Ocean Trench Key</Reward>
+        <Reward>Ancient Ruins Key</Reward>
+    </Table>
+
+    <Table name="Legendary Keys">
+        <Reward>Draconis Key</Reward>
+        <Reward>Tomb of the Ancients Key</Reward>
+        <Reward>Fungal Cavern Key</Reward>
+        <Reward>Shatters Key</Reward>
+        <Reward>Lost Halls Key</Reward>
+        <Reward>Parasite Chambers Key</Reward>
+        <Reward>Candy Key</Reward>
+    </Table>
+
+    <Table name="Halloween Skins">
+        <Reward>Huntsman Skin</Reward>
+        <Reward>Demon Spawn Skin</Reward>
+        <Reward>Dark Elf Huntress Skin</Reward>
+        <Reward>Hunchback Skin</Reward>
+        <Reward>Vampiress Skin</Reward>
+        <Reward>Frankensteins Monster Skin</Reward>
+        <Reward>Jack the Ripper Skin</Reward>
+        <Reward>Death Skin</Reward>
+        <Reward>Tiny Avatar Skin</Reward>
+        <Reward>Zombie Nurse Skin</Reward>
+        <Reward>Ascended Sorcerer Skin</Reward>
+        <Reward>Mischievous Imp Skin</Reward>
+        <Reward>Vampire Hunter Skin</Reward>
+        <Reward>Poltergeist Skin</Reward>
+    </Table>
+
+    <!-- Nothing says what these bags had, so this is only a guess -->
+    <Table name="Goodies">
+        <Reward>Potion of Attack</Reward>
+        <Reward>Potion of Defense</Reward>
+        <Reward>Potion of Speed</Reward>
+        <Reward>Potion of Vitality</Reward>
+        <Reward>Potion of Wisdom</Reward>
+        <Reward>Potion of Dexterity</Reward>
+        <Reward>Potion of Life</Reward>
+        <Reward>Potion of Mana</Reward>
+        <Reward>Mystery Dye (Clothing)</Reward>
+        <Reward>Mystery Dye (Accessory)</Reward>
+        <Reward>Mystery Cloth (Large)</Reward>
+        <Reward>Mystery Cloth (Small)</Reward>
+        <Reward>Mystery Key (Bronze)</Reward>
+        <Reward>Loot Drop Potion</Reward>
+        <Reward>Loot Tier Potion</Reward>
+        <Reward>Lucky Clover</Reward>
+    </Table>
+
+    <Item id="Mystery Dye (Clothing)" table="Clothing Dyes"/>
+    <Item id="Mystery Dye (Accessory)" table="Accessory Dyes"/>
+    <Item id="Mystery Cloth (Large)" table="Large Cloths"/>
+    <Item id="Mystery Cloth (Small)" table="Small Cloths"/>
+    <Item id="Mystery Stat Pot" table="Stat Potions"/>
+    <Item id="Rare Mystery Key" table="Rare Keys"/>
+    <Item id="Mystery Key (Bronze)" table="Rare Keys"/>
+    <Item id="Epic Mystery Key" table="Epic Keys"/>
+    <Item id="Mystery Key (Silver)" table="Epic Keys"/>
+    <Item id="Legendary Mystery Key" table="Legendary Keys"/>
+    <Item id="Mystery Key (Gold)" table="Legendary Keys"/>
+    <Item id="Halloween Mystery Skin" table="Halloween Skins"/>
+    <Item id="Moss Bag MotMG" table="Goodies"/>
+    <Item id="Stone Bag MotMG" table="Goodies"/>
+    <Item id="Mad God Bag MotMG" table="Goodies"/>
+    <Item id="Red Goodie Bag" table="Goodies"/>
+    <Item id="Purple Goodie Bag" table="Goodies"/>
+    <Item id="Orange Goodie Bag" table="Goodies"/>
+    <Item id="Green Goodie Bag" table="Goodies"/>
+    <Item id="Cyan Goodie Bag" table="Goodies"/>
+    <Item id="Black Goodie Bag" table="Goodies"/>
+    <Item id="White Goodie Bag" table="Goodies"/>
+    <Item id="Oryx Mystery Gift" table="Goodies"/>
+
+    <Item id="Mystery Skin (Bronze)">
+        <Reward>Mini Rosen Skin</Reward>
+        <Reward>Agent Skin</Reward>
+        <Reward>Nun Skin</Reward>
+        <Reward>Deadly Vixen Skin</Reward>
+        <Reward>Sorceress Skin</Reward>
+        <Reward>Lil Red Skin</Reward>
+        <Reward>Tiny Avatar Skin</Reward>
+        <Reward>Holy Avenger Skin</Reward>
+        <Reward>Artemis Skin</Reward>
+        <Reward>Brigand Skin</Reward>
+        <Reward>Shoveguy Skin</Reward>
+        <Reward>Iceman Skin</Reward>
+        <Reward>Ranger Skin</Reward>
+        <Reward>Witch Skin</Reward>
+    </Item>
+    <Item id="Mystery Skin (Silver)">
+        <Reward>Silver Ninja Skin</Reward>
+        <Reward>Dark Elf Assassin Skin</Reward>
+        <Reward>Ice King Priest Skin</Reward>
+        <Reward>Drow Trickster Skin</Reward>
+        <Reward>Ascended Sorcerer Skin</Reward>
+        <Reward>Yuki Onna Mystic Skin</Reward>
+        <Reward>Voodoo Magus Necromancer Skin</Reward>
+        <Reward>Decorated Paladin Skin</Reward>
+        <Reward>Dark Elf Huntress Skin</Reward>
+        <Reward>Platinum Rogue Skin</Reward>
+        <Reward>Platinum Warrior Skin</Reward>
+        <Reward>Platinum Knight Skin</Reward>
+        <Reward>Huntsman Skin</Reward>
+        <Reward>The Flamingo Wizard Skin</Reward>
+    </Item>
+    <Item id="Mystery Skin (Gold)">
+        <Reward>Baby Djinja Skin</Reward>
+        <Reward>Arms Merchant Assassin Skin</Reward>
+        <Reward>Sheep Priest Skin</Reward>
+        <Reward>Mad Hatter Trickster Skin</Reward>
+        <Reward>Nameless Sorcerer Skin</Reward>
+        <Reward>Icicle Dial Mystic Skin</Reward>
+        <Reward>Lady Violetta Necromancer Skin</Reward>
+        <Reward>Iron Maiden Skin</Reward>
+        <Reward>Nerd Paladin Skin</Reward>
+        <Reward>Woodland Huntress Skin</Reward>
+        <Reward>Snowcloaked Rogue Skin</Reward>
+        <Reward>Sheep Rogue Skin</Reward>
+        <Reward>Sheep Warrior Skin</Reward>
+        <Reward>Lodestar Warrior Skin</Reward>
+        <Reward>Frimar Knight Skin</Reward>
+        <Reward>Shield Maiden Skin</Reward>
+        <Reward>Sheep Archer Skin</Reward>
+        <Reward>Inuit Skin</Reward>
+        <Reward>Wizard Supreme Skin</Reward>
+        <Reward>Sheep Wizard Skin</Reward>
+    </Item>
+    <Item id="Legendary Mystery Skin">
+        <Reward>Baby Djinja Skin</Reward>
+        <Reward>Dark Rider Ninja Skin</Reward>
+        <Reward>Chinese Dress Trickster Skin</Reward>
+        <Reward>Mad Hatter Trickster Skin</Reward>
+        <Reward>Timelock Mystic Skin</Reward>
+        <Reward>Hula Mystic Skin</Reward>
+        <Reward>Heart Thief Necromancer Skin</Reward>
+        <Reward>Lady Violetta Necromancer Skin</Reward>
+        <Reward>Valkyrie Paladin Skin</Reward>
+        <Reward>Mad Dwarf Paladin Skin</Reward>
+        <Reward>Eagle Eye Hunter Skin</Reward>
+        <Reward>Markswoman Huntress Skin</Reward>
+        <Reward>Beachcake Rogue Skin</Reward>
+        <Reward>Barefoot Rogue Skin</Reward>
+        <Reward>Light Cavalry Warrior Skin</Reward>
+        <Reward>Lodestar Warrior Skin</Reward>
+        <Reward>Penguin Knight Skin</Reward>
+        <Reward>Heroic Knight Skin</Reward>
+        <Reward>Underworld Archer Skin</Reward>
+        <Reward>Mini Nut Archer Skin</Reward>
+        <Reward>Wicked Dragon Wizard Skin</Reward>
+        <Reward>Dr. Spellbomb Skin</Reward>
+        <Reward>Dark Elf Assassin Skin</Reward>
+        <Reward>Blue Frog Assassin Skin</Reward>
+        <Reward>Cleopatra Priestess Skin</Reward>
+        <Reward>Nameless Sorcerer Skin</Reward>
+        <Reward>Undine Sorcerer Skin</Reward>
+    </Item>
+    <Item id="Epic Mystery Skin">
+        <Reward>Wind Flower Skin</Reward>
+        <Reward>Kabuki Ninja Skin</Reward>
+        <Reward>Gnome Trickster Skin</Reward>
+        <Reward>Soubrette Trickster Skin</Reward>
+        <Reward>Mini Phylactery Skin</Reward>
+        <Reward>Icicle Dial Mystic Skin</Reward>
+        <Reward>Necro of Christmas Yet-to-Come Skin</Reward>
+        <Reward>Hollow Prince Necromancer Skin</Reward>
+        <Reward>Patriot Paladin Skin</Reward>
+        <Reward>Mini Swoll Skin</Reward>
+        <Reward>Misery Ghost Bride Huntress Skin</Reward>
+        <Reward>Mini Queen Bee Huntress Skin</Reward>
+        <Reward>Turkey Rogue Skin</Reward>
+        <Reward>Ordinary Box Rogue Skin</Reward>
+        <Reward>Dragon Tamer Skin</Reward>
+        <Reward>Explorer Skin</Reward>
+        <Reward>Antique Diver Knight Skin</Reward>
+        <Reward>Mini Oryx Skin</Reward>
+        <Reward>Guerilla Archer Skin</Reward>
+        <Reward>Elf Archer Skin</Reward>
+        <Reward>Mini Twilight Skin</Reward>
+        <Reward>Gentleman Skin</Reward>
+        <Reward>Plague Doctor Assassin Skin</Reward>
+        <Reward>Redcoat Assassin Skin</Reward>
+        <Reward>Mini Geb Skin</Reward>
+        <Reward>Shrine Priestess Skin</Reward>
+        <Reward>Blizzard Sorcerer Skin</Reward>
+        <Reward>Jester Skin</Reward>
+    </Item>
+    <Item id="Rare Mystery Skin">
+        <Reward>Mini Rosen Skin</Reward>
+        <Reward>Death Skin</Reward>
+        <Reward>Loki Trickster Skin</Reward>
+        <Reward>Deadly Vixen Skin</Reward>
+        <Reward>Pilgrim Mother Skin</Reward>
+        <Reward>Seer Mystic Skin</Reward>
+        <Reward>Death Mage Necromancer Skin</Reward>
+        <Reward>Voodoo Magus Necromancer Skin</Reward>
+        <Reward>Pilgrim Father Skin</Reward>
+        <Reward>Nerd Paladin Skin</Reward>
+        <Reward>Drake Hunter Skin</Reward>
+        <Reward>Mini Thessal Skin</Reward>
+        <Reward>Sheep Rogue Skin</Reward>
+        <Reward>Mini Skuld Skin</Reward>
+        <Reward>Sheep Warrior Skin</Reward>
+        <Reward>Princess Warrior Skin</Reward>
+        <Reward>Slurp Knight Skin</Reward>
+        <Reward>Haunted Knight Skin</Reward>
+        <Reward>Sheep Archer Skin</Reward>
+        <Reward>Ethereal Princess Archer Skin</Reward>
+        <Reward>Sheep Wizard Skin</Reward>
+        <Reward>Mischievous Imp Skin</Reward>
+        <Reward>Schankmaid Assassin Skin</Reward>
+        <Reward>Alice Assassin Skin</Reward>
+        <Reward>Ice King Priest Skin</Reward>
+        <Reward>Sheep Priest Skin</Reward>
+        <Reward>Mini Malus Sorcerer Skin</Reward>
+        <Reward>Thunder God Sorcerer Skin</Reward>
+    </Item>
+    <Item id="Rogue Mystery Skin">
+        <Reward>Bruno the Rogue Steward Skin</Reward>
+        <Reward>Heartless Dodger Rogue Skin</Reward>
+        <Reward>Ordinary Box Rogue Skin</Reward>
+        <Reward>Sheep Rogue Skin</Reward>
+        <Reward>Lone Rogue Skin</Reward>
+        <Reward>Twilight Acolyte Rogue Skin</Reward>
+        <Reward>Thief Queen Skin</Reward>
+        <Reward>Dapper Disguiser Rogue Skin</Reward>
+        <Reward>Lil Beach Rogue Skin</Reward>
+        <Reward>Wererat Rogue Skin</Reward>
+        <Reward>Roguish Business Partner Skin</Reward>
+        <Reward>Red Outlaw Skin</Reward>
+        <Reward>Barefoot Rogue Skin</Reward>
+        <Reward>Cloaked Ascendant Rogue Skin</Reward>
+        <Reward>Masked Rogue Skin</Reward>
+        <Reward>Little Prince Rogue Skin</Reward>
+    </Item>
+    <Item id="Archer Mystery Skin">
+        <Reward>Inuit Skin</Reward>
+        <Reward>Cupid Archer Skin</Reward>
+        <Reward>Tennis Player Archer Skin</Reward>
+        <Reward>Water Lily Archer Skin</Reward>
+        <Reward>Chu-Ko-Nu Archer Skin</Reward>
+        <Reward>Raven Archer Skin</Reward>
+        <Reward>Magma Dweller Archer Skin</Reward>
+        <Reward>Sunflower Archer Skin</Reward>
+        <Reward>Sheep Archer Skin</Reward>
+        <Reward>Elf Archer Skin</Reward>
+        <Reward>Guerilla Archer Skin</Reward>
+    </Item>
+    <Item id="Wizard Mystery Skin">
+        <Reward>Apprentice Wizard Skin</Reward>
+        <Reward>Ordinary Magician Skin</Reward>
+        <Reward>Summer Vacation Wizard Skin</Reward>
+        <Reward>Old Man Wizard Skin</Reward>
+        <Reward>Gentleman Skin</Reward>
+        <Reward>Wicked Dragon Wizard Skin</Reward>
+        <Reward>Spooky Roommate Wizard Skin</Reward>
+        <Reward>Mysterious Wizard Skin</Reward>
+        <Reward>Butterfly Wizard Skin</Reward>
+        <Reward>Wizard Supreme Skin</Reward>
+        <Reward>Sheep Wizard Skin</Reward>
+        <Reward>The Flamingo Wizard Skin</Reward>
+        <Reward>Dr. Spellbomb Skin</Reward>
+        <Reward>Merlin Wizard Skin</Reward>
+        <Reward>Hermit Wizard Skin</Reward>
+    </Item>
+    <Item id="Priest Mystery Skin">
+        <Reward>Hoodoo Priestess Skin</Reward>
+        <Reward>Snowland Priestess Skin</Reward>
+        <Reward>Ivory Priest Skin</Reward>
+        <Reward>Sheep Priest Skin</Reward>
+        <Reward>Holy Guide Priest Skin</Reward>
+        <Reward>Ancient Archivist Priest Skin</Reward>
+        <Reward>Panda Priest Skin</Reward>
+        <Reward>Pandora Priestess Skin</Reward>
+        <Reward>Cleopatra Priestess Skin</Reward>
+        <Reward>Lifeguard Priest Skin</Reward>
+        <Reward>Lunar High Priestess Skin</Reward>
+    </Item>
+    <Item id="Warrior Mystery Skin">
+        <Reward>Sand Monk Warrior Skin</Reward>
+        <Reward>Angry Orc Warrior Skin</Reward>
+        <Reward>Buckethead Warrior Skin</Reward>
+        <Reward>Adorable Lil' Warrior Skin</Reward>
+        <Reward>Athena Warrior Skin</Reward>
+        <Reward>Lizardman Warrior Skin</Reward>
+        <Reward>Singer Warrior Skin</Reward>
+        <Reward>Living Armor Warrior Skin</Reward>
+        <Reward>Gladiator Skin</Reward>
+        <Reward>Harrowed Slinger Warrior Skin</Reward>
+        <Reward>Scarecrow Warrior Skin</Reward>
+        <Reward>Lodestar Warrior Skin</Reward>
+        <Reward>Giant Sword Warrior Skin</Reward>
+        <Reward>Sheep Warrior Skin</Reward>
+        <Reward>Explorer Skin</Reward>
+        <Reward>Armored Champion Warrior Skin</Reward>
+    </Item>
+    <Item id="Knight Mystery Skin">
+        <Reward>Glacius Knight Skin</Reward>
+        <Reward>Snorkeler Knight Skin</Reward>
+        <Reward>Slurp Knight Skin</Reward>
+        <Reward>Penguin Knight Skin</Reward>
+        <Reward>Frimar Knight Skin</Reward>
+        <Reward>Knight Lady Skin</Reward>
+        <Reward>Shield Maiden Skin</Reward>
+        <Reward>Heroic Knight Skin</Reward>
+        <Reward>Antique Diver Knight Skin</Reward>
+        <Reward>Ducky Knight Skin</Reward>
+        <Reward>Wise Swine Knight Skin</Reward>
+        <Reward>Templar Knight Skin</Reward>
+        <Reward>Lustrous Champion Knight Skin</Reward>
+    </Item>
+    <Item id="Paladin Mystery Skin">
+        <Reward>Decorated Paladin Skin</Reward>
+        <Reward>Oni Paladin Skin</Reward>
+        <Reward>Blessed Champion Paladin Skin</Reward>
+        <Reward>Valkyrie Paladin Skin</Reward>
+        <Reward>Cleaner Maid Paladin Skin</Reward>
+        <Reward>Nerd Paladin Skin</Reward>
+        <Reward>Poisson d'Avril Paladin Skin</Reward>
+        <Reward>Pilgrim Father Skin</Reward>
+        <Reward>Miss Santa Skin</Reward>
+        <Reward>Banana Boat Paladin Skin</Reward>
+        <Reward>Foreign Prince Paladin Skin</Reward>
+        <Reward>Iron Maiden Skin</Reward>
+        <Reward>Patriot Paladin Skin</Reward>
+        <Reward>Monkey King Paladin Skin</Reward>
+        <Reward>Halberdier Paladin Skin</Reward>
+    </Item>
+    <Item id="Assassin Mystery Skin">
+        <Reward>Vampire Groom Assassin Skin</Reward>
+        <Reward>Beach Assassin Skin</Reward>
+        <Reward>Hazmat Suit Assassin Skin</Reward>
+        <Reward>Alice Assassin Skin</Reward>
+        <Reward>Mini Stheno Skin</Reward>
+        <Reward>Blue Frog Assassin Skin</Reward>
+        <Reward>Redcoat Assassin Skin</Reward>
+        <Reward>Schankmaid Assassin Skin</Reward>
+        <Reward>Arms Merchant Assassin Skin</Reward>
+        <Reward>Snowball Kid Assassin Skin</Reward>
+    </Item>
+    <Item id="Necromancer Mystery Skin">
+        <Reward>Death Mage Necromancer Skin</Reward>
+        <Reward>Heart Thief Necromancer Skin</Reward>
+        <Reward>Beach Party Necromancer Skin</Reward>
+        <Reward>Heartless Necromancer Skin</Reward>
+        <Reward>Vampire Lord Skin</Reward>
+        <Reward>Frozen King Skin</Reward>
+        <Reward>Carnivalmancer Skin</Reward>
+        <Reward>Shadow Mage Skin</Reward>
+        <Reward>Voodoo Magus Necromancer Skin</Reward>
+        <Reward>Skink Necromancer Skin</Reward>
+    </Item>
+    <Item id="Huntress Mystery Skin">
+        <Reward>Reptilian Hunter Skin</Reward>
+        <Reward>Moonlight Elf Huntress Skin</Reward>
+        <Reward>Swimsuit Huntress Skin</Reward>
+        <Reward>Woodland Huntress Skin</Reward>
+        <Reward>Eagle Eye Hunter Skin</Reward>
+        <Reward>Sunrise Hunter Skin</Reward>
+        <Reward>Mini Thessal Skin</Reward>
+        <Reward>Drake Hunter Skin</Reward>
+        <Reward>Heartseeker Huntress Skin</Reward>
+        <Reward>Markswoman Huntress Skin</Reward>
+    </Item>
+    <Item id="Mystic Mystery Skin">
+        <Reward>Grand Enchantress Mystic Skin</Reward>
+        <Reward>Lightning Mystic Skin</Reward>
+        <Reward>Lunar Mystic Skin</Reward>
+        <Reward>Pilgrim Mother Skin</Reward>
+        <Reward>Icicle Dial Mystic Skin</Reward>
+        <Reward>Yuki Onna Mystic Skin</Reward>
+        <Reward>Timelock Mystic Skin</Reward>
+        <Reward>Leprechaun Mystic Skin</Reward>
+        <Reward>Clockwork Mystic Skin</Reward>
+        <Reward>Mystic Emeritus Skin</Reward>
+        <Reward>Hula Mystic Skin</Reward>
+        <Reward>Swimsuit Mystic Skin</Reward>
+    </Item>
+    <Item id="Trickster Mystery Skin">
+        <Reward>Fox Trickster Skin</Reward>
+        <Reward>Queen of Misrule Trickster Skin</Reward>
+        <Reward>Time Traveler Trickster Skin</Reward>
+        <Reward>Swimsuit Trickster Skin</Reward>
+        <Reward>Gnome Trickster Skin</Reward>
+        <Reward>Jellyhead Trickster Skin</Reward>
+        <Reward>Jiangshi Trickster Skin</Reward>
+        <Reward>Soubrette Trickster Skin</Reward>
+        <Reward>Chinese Dress Trickster Skin</Reward>
+        <Reward>Bunny Trickster Skin</Reward>
+        <Reward>Beach Trickster Skin</Reward>
+    </Item>
+    <Item id="Sorcerer Mystery Skin">
+        <Reward>Mardi Gras Sorcerer Skin</Reward>
+        <Reward>Ancient Sorcerer Skin</Reward>
+        <Reward>Cunning Sorcerer Skin</Reward>
+        <Reward>Mini Malus Sorcerer Skin</Reward>
+        <Reward>Blizzard Sorcerer Skin</Reward>
+        <Reward>Thunder God Sorcerer Skin</Reward>
+        <Reward>Undine Sorcerer Skin</Reward>
+        <Reward>Nameless Sorcerer Skin</Reward>
+        <Reward>Piglet Sorcerer Skin</Reward>
+        <Reward>Discoverer Sorcerer Skin</Reward>
+        <Reward>Yin Yang Sorcerer Skin</Reward>
+        <Reward>Ebony Sorcerer Skin</Reward>
+        <Reward>Wise Elder Sorcerer Skin</Reward>
+        <Reward>Indian Beauty Sorceress Skin</Reward>
+    </Item>
+    <Item id="Ninja Mystery Skin">
+        <Reward>Baby Djinja Skin</Reward>
+        <Reward>Mini Rosen Skin</Reward>
+        <Reward>Pharaoh Ninja Skin</Reward>
+        <Reward>Kabuki Ninja Skin</Reward>
+        <Reward>Silver Ninja Skin</Reward>
+        <Reward>Dark Rider Ninja Skin</Reward>
+        <Reward>Gardener Ninja Skin</Reward>
+        <Reward>Feline Blade Ninja Skin</Reward>
+        <Reward>Parasol Maiden Ninja Skin</Reward>
+        <Reward>Dual Duelist Ninja Skin</Reward>
+        <Reward>Shark Hunter Ninja Skin</Reward>
+    </Item>
+    <Item id="Samurai Mystery Skin">
+        <Reward>Baywatch Samurai Skin</Reward>
+        <Reward>Chonmage Samurai Skin</Reward>
+        <Reward>Kilnmaster Samurai Skin</Reward>
+        <Reward>Onna Bugeisha Samurai Skin</Reward>
+        <Reward>Cowboy Samurai Skin</Reward>
+        <Reward>Airflow Samurai Skin</Reward>
+        <Reward>Guillotiner Samurai Skin</Reward>
+        <Reward>Silent Samurai Skin</Reward>
+        <Reward>Cyberpunk Samurai Skin</Reward>
+        <Reward>Wanderer Samurai Skin</Reward>
+        <Reward>Shogun Samurai Skin</Reward>
+    </Item>
+    <Item id="Mystery ST Crate">
+        <Reward>2SamuraiST0</Reward>
+        <Reward>2SamuraiST1</Reward>
+        <Reward>2SamuraiST2</Reward>
+        <Reward>2SamuraiST3</Reward>
+        <Reward>2WizardST0</Reward>
+        <Reward>2WizardST1</Reward>
+        <Reward>2WizardST2</Reward>
+        <Reward>2WizardST3</Reward>
+        <Reward>2SorcererST0</Reward>
+        <Reward>2SorcererST1</Reward>
+        <Reward>2SorcererST2</Reward>
+        <Reward>2SorcererST3</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Superburger</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+        <Reward>Mystery ST Shard x3</Reward>
+        <Reward>Mystery ST Shard x2</Reward>
+        <Reward>Mystery ST Shard x1</Reward>
+        <Reward>Lucky Clover</Reward>
+        <Reward>Loot Drop Potion</Reward>
+        <Reward>Loot Tier Potion</Reward>
+    </Item>
+    <Item id="Mystery Priest ST Crate">
+        <Reward>2PriestST0</Reward>
+        <Reward>2PriestST1</Reward>
+        <Reward>2PriestST2</Reward>
+        <Reward>2PriestST3</Reward>
+        <Reward>Mini Messenger Priest Skin</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+    </Item>
+    <Item id="Mystery Warrior ST Crate">
+        <Reward>2WarriorST0</Reward>
+        <Reward>2WarriorST1</Reward>
+        <Reward>2WarriorST2</Reward>
+        <Reward>2WarriorST3</Reward>
+        <Reward>Mini Pirate King Warrior Skin</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+    </Item>
+    <Item id="Mystery Huntress ST Crate">
+        <Reward>2HuntressST0</Reward>
+        <Reward>2HuntressST1</Reward>
+        <Reward>2HuntressST2</Reward>
+        <Reward>2HuntressST3</Reward>
+        <Reward>Mini Horticultural Huntress Skin</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+    </Item>
+    <Item id="Mystery Mystic ST Crate">
+        <Reward>2MysticST0</Reward>
+        <Reward>2MysticST1</Reward>
+        <Reward>2MysticST2</Reward>
+        <Reward>2MysticST3</Reward>
+        <Reward>Mini Magmatic Mystic Skin</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+    </Item>
+    <Item id="Mystery Assassin ST Crate">
+        <Reward>2AssassinST0</Reward>
+        <Reward>2AssassinST1</Reward>
+        <Reward>2AssassinST2</Reward>
+        <Reward>2AssassinST3</Reward>
+        <Reward>Mini Acidified Assassin Skin</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+    </Item>
+    <Item id="Mystery Ninja ST Crate">
+        <Reward>2NinjaST0</Reward>
+        <Reward>2NinjaST1</Reward>
+        <Reward>2NinjaST2</Reward>
+        <Reward>2NinjaST3</Reward>
+        <Reward>Mini Crystal Kunoichi Skin</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+    </Item>
+    <Item id="Mystery Samurai ST Crate">
+        <Reward>2SamuraiST0</Reward>
+        <Reward>2SamuraiST1</Reward>
+        <Reward>2SamuraiST2</Reward>
+        <Reward>2SamuraiST3</Reward>
+        <Reward>Mini Discoverer Samurai Skin</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+    </Item>
+    <Item id="Mystery Wizard ST Crate">
+        <Reward>2WizardST0</Reward>
+        <Reward>2WizardST1</Reward>
+        <Reward>2WizardST2</Reward>
+        <Reward>2WizardST3</Reward>
+        <Reward>Mini Slurp Scion Wizard Skin</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+    </Item>
+    <Item id="Mystery Sorcerer ST Crate">
+        <Reward>2SorcererST0</Reward>
+        <Reward>2SorcererST1</Reward>
+        <Reward>2SorcererST2</Reward>
+        <Reward>2SorcererST3</Reward>
+        <Reward>Mini Court Magician Sorcerer Skin</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+    </Item>
+    <Item id="Mystery Archer ST Crate">
+        <Reward>2ArcherST0</Reward>
+        <Reward>2ArcherST1</Reward>
+        <Reward>2ArcherST2</Reward>
+        <Reward>2ArcherST3</Reward>
+        <Reward>Mini Treasure Hunter Archer Skin</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+    </Item>
+    <Item id="Mystery Rogue ST Crate">
+        <Reward>2RogueST0</Reward>
+        <Reward>2RogueST1</Reward>
+        <Reward>2RogueST2</Reward>
+        <Reward>2RogueST3</Reward>
+        <Reward>Mini Vampire Rogue Skin</Reward>
+        <Reward>Char Slot Unlocker</Reward>
+        <Reward>Vault Chest Unlocker</Reward>
+        <Reward>Ambrosia</Reward>
+        <Reward>Mystery ST Shard x5</Reward>
+        <Reward>Golden Lucky Clover</Reward>
+    </Item>
+    <Item id="Reindeer Mystery Bag">
+        <Reward>Dasher's Reins</Reward>
+        <Reward>Dancer's Reins</Reward>
+        <Reward>Prancer's Reins</Reward>
+        <Reward>Vixen's Reins</Reward>
+        <Reward>Cupid's Reins</Reward>
+        <Reward>Comet's Reins</Reward>
+        <Reward>Donner's Reins</Reward>
+        <Reward>Rudolph's Reins</Reward>
+    </Item>
+    <Item id="Oryxmas Mystery Ability">
+        <Reward>Cloak of Winter</Reward>
+        <Reward>Nativity Tome</Reward>
+        <Reward>Advent Seal</Reward>
+        <Reward>Greedsnatcher Trap</Reward>
+        <Reward>Scepter of Sainthood</Reward>
+        <Reward>Coalbearing Quiver</Reward>
+        <Reward>Pathfinder's Helm</Reward>
+        <Reward>Holly Poison</Reward>
+        <Reward>Snowbound Orb</Reward>
+        <Reward>Ilex Star</Reward>
+        <Reward>Vigil Spell</Reward>
+        <Reward>Resounding Shield</Reward>
+        <Reward>Skull of Krampus</Reward>
+        <Reward>Ornamental Prism</Reward>
+        <Reward>Peppermint Wakizashi</Reward>
+    </Item>
+    <Item id="Oryxmas Mystery Armor">
+        <Reward>Frost Drake Hide Armor</Reward>
+        <Reward>Frost Elementalist Robe</Reward>
+        <Reward>Frost Citadel Armor</Reward>
+    </Item>
+    <Item id="Oryxmas Mystery Gift">
+        <Reward>Icicle Launcher</Reward>
+        <Reward>Frost Lich's Finger</Reward>
+        <Reward>Frosty's Walking Stick</Reward>
+        <Reward>Winter's Breath Wand</Reward>
+        <Reward>Saint Nicolas' Blade</Reward>
+        <Reward>Yuki</Reward>
+        <Reward>Oryxmas Ornament: Energized</Reward>
+        <Reward>Oryxmas Ornament: Weak</Reward>
+        <Reward>Oryxmas Ornament: Exposed</Reward>
+        <Reward>Oryxmas Mystery Ability</Reward>
+        <Reward>Oryxmas Mystery Armor</Reward>
+    </Item>
+    <Item id="Easter Mystery Gift">
+        <Reward>Eternal Graved Great Sword</Reward>
+        <Reward>Spriteful Shield</Reward>
+        <Reward>Eggre Battle Armor</Reward>
+        <Reward>Tiara of Eggscellent Sturdiness</Reward>
+    </Item>
+    <Item id="Mystery ST Chest">
+        <Reward>PriestST2</Reward>
+        <Reward>PriestST3</Reward>
+        <Reward>PriestST1</Reward>
+        <Reward>PriestST0</Reward>
+        <Reward>MysticST2</Reward>
+        <Reward>MysticST3</Reward>
+        <Reward>MysticST1</Reward>
+        <Reward>MysticST0</Reward>
+        <Reward>RogueST0</Reward>
+        <Reward>RogueST1</Reward>
+        <Reward>RogueST2</Reward>
+        <Reward>RogueST3</Reward>
+        <Reward>WizardST0</Reward>
+        <Reward>WizardST1</Reward>
+        <Reward>WizardST2</Reward>
+        <Reward>WizardST3</Reward>
+        <Reward>WarriorST0</Reward>
+        <Reward>WarriorST1</Reward>
+        <Reward>WarriorST2</Reward>
+        <Reward>WarriorST3</Reward>
+        <Reward>NecroST0</Reward>
+        <Reward>NecroST1</Reward>
+        <Reward>NecroST2</Reward>
+        <Reward>NecroST3</Reward>
+        <Reward>HuntressST0</Reward>
+        <Reward>HuntressST1</Reward>
+        <Reward>HuntressST2</Reward>
+        <Reward>HuntressST3</Reward>
+        <Reward>TricksterST0</Reward>
+        <Reward>TricksterST1</Reward>
+        <Reward>TricksterST2</Reward>
+        <Reward>TricksterST3</Reward>
+        <Reward>SorcererST0</Reward>
+        <Reward>SorcererST1</Reward>
+        <Reward>SorcererST2</Reward>
+        <Reward>SorcererST3</Reward>
+        <Reward>AssassinST0</Reward>
+        <Reward>AssassinST1</Reward>
+        <Reward>AssassinST2</Reward>
+        <Reward>AssassinST3</Reward>
+        <Reward>SamuraiST0</Reward>
+        <Reward>SamuraiST2</Reward>
+        <Reward>SamuraiST3</Reward>
+        <Reward>SamuraiST1</Reward>
+        <Reward>KnightST2</Reward>
+        <Reward>KnightST3</Reward>
+        <Reward>KnightST1</Reward>
+        <Reward>KnightST0</Reward>
+        <Reward>NinjaST0</Reward>
+        <Reward>NinjaST1</Reward>
+        <Reward>NinjaST2</Reward>
+        <Reward>NinjaST3</Reward>
+        <Reward>ArcherST0</Reward>
+        <Reward>ArcherST1</Reward>
+        <Reward>ArcherST2</Reward>
+        <Reward>ArcherST3</Reward>
+        <Reward>PaladinST0</Reward>
+        <Reward>PaladinST1</Reward>
+        <Reward>PaladinST2</Reward>
+        <Reward>PaladinST3</Reward>
+        <Reward>2PriestST0</Reward>
+        <Reward>2PriestST1</Reward>
+        <Reward>2PriestST2</Reward>
+        <Reward>2PriestST3</Reward>
+        <Reward>2HuntressST0</Reward>
+        <Reward>2HuntressST1</Reward>
+        <Reward>2HuntressST2</Reward>
+        <Reward>2HuntressST3</Reward>
+        <Reward>2WarriorST0</Reward>
+        <Reward>2WarriorST1</Reward>
+        <Reward>2WarriorST2</Reward>
+        <Reward>2WarriorST3</Reward>
+        <Reward>2MysticST3</Reward>
+        <Reward>2MysticST2</Reward>
+        <Reward>2MysticST1</Reward>
+        <Reward>2MysticST0</Reward>
+        <Reward>2NinjaST3</Reward>
+        <Reward>2NinjaST2</Reward>
+        <Reward>2NinjaST1</Reward>
+        <Reward>2NinjaST0</Reward>
+        <Reward>2AssassinST3</Reward>
+        <Reward>2AssassinST2</Reward>
+        <Reward>2AssassinST1</Reward>
+        <Reward>2AssassinST0</Reward>
+        <Reward>2SamuraiST0</Reward>
+        <Reward>2SamuraiST1</Reward>
+        <Reward>2SamuraiST2</Reward>
+        <Reward>2SamuraiST3</Reward>
+        <Reward>2WizardST0</Reward>
+        <Reward>2WizardST1</Reward>
+        <Reward>2WizardST2</Reward>
+        <Reward>2WizardST3</Reward>
+        <Reward>2SorcererST0</Reward>
+        <Reward>2SorcererST1</Reward>
+        <Reward>2SorcererST2</Reward>
+        <Reward>2SorcererST3</Reward>
+        <Reward>BardST0</Reward>
+        <Reward>BardST1</Reward>
+        <Reward>BardST2</Reward>
+        <Reward>BardST3</Reward>
+        <Reward>2RogueST0</Reward>
+        <Reward>2RogueST1</Reward>
+        <Reward>2RogueST2</Reward>
+        <Reward>2RogueST3</Reward>
+        <Reward>2ArcherST0</Reward>
+        <Reward>2ArcherST1</Reward>
+        <Reward>2ArcherST2</Reward>
+        <Reward>2ArcherST3</Reward>
+    </Item>
+    <Item id="Mystery ST Skin">
+        <Reward>Mini Skuld Skin</Reward>
+        <Reward>Mini Phylactery Skin</Reward>
+        <Reward>Mini Geb Skin</Reward>
+        <Reward>Mini Twilight Skin</Reward>
+        <Reward>Mini Oryx Skin</Reward>
+        <Reward>Mini Akuma Skin</Reward>
+        <Reward>Mini Raijin Skin</Reward>
+        <Reward>Mini Ghost Archer Skin</Reward>
+        <Reward>Mini Horrific Sorcerer Skin</Reward>
+        <Reward>Mini Queen Bee Huntress Skin</Reward>
+        <Reward>Mini Golem Trickster Skin</Reward>
+        <Reward>Mini Acidified Assassin Skin</Reward>
+        <Reward>Mini Magmatic Mystic Skin</Reward>
+        <Reward>Mini Crystal Kunoichi Skin</Reward>
+        <Reward>Mini Horticultural Huntress Skin</Reward>
+        <Reward>Mini Messenger Priest Skin</Reward>
+        <Reward>Mini Pirate King Warrior Skin</Reward>
+        <Reward>Mini Discoverer Samurai Skin</Reward>
+        <Reward>Mini Slurp Scion Wizard Skin</Reward>
+        <Reward>Mini Court Magician Sorcerer Skin</Reward>
+        <Reward>Mini Angelic Bard Skin</Reward>
+        <Reward>Mini Treasure Hunter Archer Skin</Reward>
+        <Reward>Mini Vampire Rogue Skin</Reward>
+        <Reward>Akuma SamuraiST Skin</Reward>
+    </Item>
+    <Item id="April Fools Skin Bag">
+        <Reward>Silex Almighty Knight Skin</Reward>
+        <Reward>Random Mad Scientist Skin</Reward>
+        <Reward>Krathman Skin</Reward>
+    </Item>
+    <Item id="Malogia Weapon Cache">
+        <Reward>Comet of Calamity</Reward>
+        <Reward>Fire Blade</Reward>
+        <Reward>Sun's Judgement</Reward>
+    </Item>
+    <Item id="Untaris Weapon Cache">
+        <Reward>Moonbeam Blade</Reward>
+        <Reward>Snowblind Wand</Reward>
+        <Reward>Blazon Bow</Reward>
+    </Item>
+    <Item id="Forax Weapon Cache">
+        <Reward>Foramite Staff</Reward>
+        <Reward>Acidic Slasher</Reward>
+        <Reward>Corrosion Cutter</Reward>
+    </Item>
+    <Item id="Katalund Weapon Cache">
+        <Reward>Gaseous Glaive</Reward>
+        <Reward>Dueling Daggers</Reward>
+        <Reward>Warlord Wand</Reward>
+    </Item>
+    <Item id="Alien Weapon Cache">
+        <Reward>Comet of Calamity</Reward>
+        <Reward>Fire Blade</Reward>
+        <Reward>Sun's Judgement</Reward>
+        <Reward>Moonbeam Blade</Reward>
+        <Reward>Snowblind Wand</Reward>
+        <Reward>Blazon Bow</Reward>
+        <Reward>Foramite Staff</Reward>
+        <Reward>Acidic Slasher</Reward>
+        <Reward>Corrosion Cutter</Reward>
+        <Reward>Gaseous Glaive</Reward>
+        <Reward>Dueling Daggers</Reward>
+        <Reward>Warlord Wand</Reward>
+    </Item>
+    <Item id="Mystery Summer Skin">
+        <Reward>Beach Trickster Skin</Reward>
+        <Reward>Hula Mystic Skin</Reward>
+        <Reward>Swimsuit Mystic Skin</Reward>
+        <Reward>Swimsuit Huntress Skin</Reward>
+        <Reward>Swimsuit Trickster Skin</Reward>
+        <Reward>Lifeguard Priest Skin</Reward>
+        <Reward>Beachcake Rogue Skin</Reward>
+        <Reward>Lil Beach Rogue Skin</Reward>
+        <Reward>Beach Assassin Skin</Reward>
+        <Reward>Snorkeler Knight Skin</Reward>
+        <Reward>Beach Party Necromancer Skin</Reward>
+        <Reward>Banana Boat Paladin Skin</Reward>
+        <Reward>Summer Vacation Wizard Skin</Reward>
+        <Reward>Baywatch Samurai Skin</Reward>
+        <Reward>Swimsuit Ninja Skin</Reward>
+    </Item>
+    <Item id="Demon Pumpkin">
+        <Reward>HTricksterST0</Reward>
+        <Reward>HTricksterST1</Reward>
+        <Reward>HTricksterST2</Reward>
+        <Reward>HTricksterST3</Reward>
+        <Reward>HPaladinST0</Reward>
+        <Reward>HPaladinST1</Reward>
+        <Reward>HPaladinST2</Reward>
+        <Reward>HPaladinST3</Reward>
+    </Item>
+    <Item id="Witch's Skull">
+        <Reward>HMysticST0</Reward>
+        <Reward>HMysticST1</Reward>
+        <Reward>HMysticST2</Reward>
+        <Reward>HMysticST3</Reward>
+        <Reward>HArcherST0</Reward>
+        <Reward>HArcherST1</Reward>
+        <Reward>HArcherST2</Reward>
+        <Reward>HArcherST3</Reward>
+    </Item>
+    <Item id="Valentine's Mystery Item">
+        <Reward>Heartstruck Bow</Reward>
+        <Reward>Quiver of Dazing Love</Reward>
+        <Reward>Cupid's Garments</Reward>
+        <Reward>Ring of Unbound Love</Reward>
+    </Item>
+    <Item id="Shard of the Mad God x25">
+        <Reward>Tyrant's Wand</Reward>
+        <Reward>Predator Bow</Reward>
+        <Reward>Bounty Hunter's Dagger</Reward>
+        <Reward>Oppressor's Staff</Reward>
+        <Reward>Blade of the Assailant</Reward>
+        <Reward>Henchman's Claymore</Reward>
+    </Item>
+    <Item id="Shard of the Doorwarden x35">
+        <Reward>Aegis Armor</Reward>
+        <Reward>Squadron Sheathing</Reward>
+        <Reward>Judge's Robe</Reward>
+    </Item>
+    <Item id="Shard of the Intern x15">
+        <Reward>AoOScepter</Reward>
+        <Reward>AoOStar</Reward>
+        <Reward>AoOSpell</Reward>
+        <Reward>AoOWaki</Reward>
+        <Reward>AoOTrap</Reward>
+        <Reward>AoOSkull</Reward>
+        <Reward>AoOPrism</Reward>
+        <Reward>AoOTome</Reward>
+        <Reward>AoOCloak</Reward>
+        <Reward>AoOOrb</Reward>
+        <Reward>AoOLute</Reward>
+        <Reward>AoOSeal</Reward>
+        <Reward>AoOHelm</Reward>
+        <Reward>AoOShield</Reward>
+        <Reward>AoOQuiver</Reward>
+        <Reward>AoOPoison</Reward>
+    </Item>
+
+    <!-- For the mystery keys that open a random dungeon right away -->
+    <Portal>Undead Lair Portal</Portal>
+    <Portal>Pirate Cave Portal</Portal>
+    <Portal>Spider Den Portal</Portal>
+    <Portal>Abyss of Demons Portal</Portal>
+    <Portal>Snake Pit Portal</Portal>
+    <Portal>Tomb of the Ancients Portal</Portal>
+    <Portal>Glowing Portal</Portal>
+    <Portal>Ocean Trench Portal</Portal>
+    <Portal>Forbidden Jungle Portal</Portal>
+    <Portal>Ice Cave Portal</Portal>
+    <Portal>Manor of the Immortals Portal</Portal>
+    <Portal>Davy Jones' Locker Portal</Portal>
+    <Portal>Mad Lab Portal</Portal>
+    <Portal>Candyland Portal</Portal>
+    <Portal>Haunted Cemetery Portal</Portal>
+    <Portal>Lair of Draconis Portal</Portal>
+    <Portal>Forest Maze Portal</Portal>
+    <Portal>Woodland Labyrinth</Portal>
+    <Portal>Deadwater Docks</Portal>
+    <Portal>The Crawling Depths</Portal>
+    <Portal>The Shatters</Portal>
+    <Portal>Belladonna's Garden Portal</Portal>
+    <Portal>Lair of Shaitan Portal</Portal>
+    <Portal>Puppet Theatre Portal</Portal>
+    <Portal>Puppet Encore Portal</Portal>
+    <Portal>Toxic Sewers Portal</Portal>
+    <Portal>The Hive Portal</Portal>
+    <Portal>Ice Tomb Portal</Portal>
+    <Portal>Mountain Temple Portal</Portal>
+    <Portal>Lost Halls Portal</Portal>
+    <Portal>Magic Woods Portal</Portal>
+    <Portal>Cnidarian Reef Portal</Portal>
+</MysteryItems>

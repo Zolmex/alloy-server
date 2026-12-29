@@ -1,0 +1,12 @@
+﻿{
+  "Name": "IvoryWyvern",
+  "DisplayName": "The Ivory Wyvern",
+  "Music": "Abyss",
+  "Difficulty": 5,
+  "MaxPlayers": -1,
+  "Blocksight": 0,
+  "LongLasting": false,
+  "Maps": [
+    "IvoryWyvern.jm"
+  ]
+}

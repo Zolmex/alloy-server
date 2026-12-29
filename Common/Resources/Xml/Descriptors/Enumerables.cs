@@ -9,7 +9,8 @@ public enum PathType : byte {
     AcceleratePath,
     DeceleratePath,
     ChangeSpeedPath,
-    CombinedPath
+    CombinedPath,
+    ParametricPath
 }
 
 // Has the same attributes as items in betterSkillys. The client identifies them by these values too, see its ItemData
@@ -115,7 +116,18 @@ public enum ActivateEffectField : byte {
     ManaCost,
     ManaRequired,
     DamageThreshold,
-    RequiredConditions
+    RequiredConditions,
+    Skin,
+    MustWear,
+    HealthThresholdRelative,
+    TargetId,
+    NewId,
+    OnlyInArea,
+    CustomString,
+    RetainItem,
+    MaxWaitMS,
+    Damage,
+    TargetMouse
 }
 
 public enum ProjectileField : byte {

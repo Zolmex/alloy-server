@@ -1,0 +1,12 @@
+﻿{
+  "Name": "CnidarianReef",
+  "DisplayName": "Cnidarian Reef",
+  "Music": "Abyss",
+  "Difficulty": 4,
+  "MaxPlayers": -1,
+  "Blocksight": 0,
+  "LongLasting": false,
+  "Maps": [
+    "CnidarianReef.jm"
+  ]
+}

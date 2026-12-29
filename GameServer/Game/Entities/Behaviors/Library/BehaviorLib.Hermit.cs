@@ -188,15 +188,15 @@ public partial class BehaviorLib {
             )
         );
 
-    [CharacterBehavior("Hermit portal maker")]
-    public static State HermitPortalMaker =>
+    [CharacterBehavior("Hermit God Drop")]
+    public static State HermitGodDrop =>
         new(
             new ConditionEffectBehavior(ConditionEffectIndex.Invincible, persist: true),
             new DropPortalOnDeath("Ocean Trench Portal"),
             new State("Wait",
-                new EntityNotWithinTransition(target: "Hermit God", radius: 50, targetState: "Transform")
+                new EntityNotWithinTransition(target: "Hermit God", radius: 50, targetState: "Die")
             ),
-            new State("Transform",
+            new State("Die",
                 new Suicide()
             )
         );

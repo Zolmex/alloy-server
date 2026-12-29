@@ -1,5 +1,6 @@
 using Common;
 using Common.Database;
+using Common.Resources.Config;
 using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
 using Common.Structs;
@@ -71,7 +72,7 @@ public static class ItemUseExtensions {
                 if (!item.TypeOfConsumable) // Equipment has no use by itself
                     return false;
 
-                if (item.Consumable) // The rest can be used as many times as wanted
+                if (item.Consumable && !item.ActivateEffects.Any(ae => ae.RetainItem)) // The rest can be used as many times as wanted
                     ConsumeDose(ref inv, slot.SlotId, item);
             }
 
@@ -88,11 +89,16 @@ public static class ItemUseExtensions {
             foreach (var ae in item.ActivateEffects) {
                 if (ae.AEIndex == ActivateEffectIndex.Exchange)
                     world.EntityInventories.Get(slot.ObjectId).SetItem(slot.SlotId, new Item(XmlLibrary.Id2Item(ae.CreatedObjectId).Root));
+                else if (ae.AEIndex == ActivateEffectIndex.MysteryDyes)
+                    user.OpenMysteryItem(item, slot);
                 else if (user.ActivatePermanent(item, ae))
                     save = true;
                 else
                     AbilityActivator.Activate(ref player, item, ae, usePos);
             }
+
+            if (item.Usable)
+                ItemProcs.ActivateAbilityProcs(ref player, usePos);
 
             if (save)
                 user.GameInfo.Save();
@@ -101,6 +107,13 @@ public static class ItemUseExtensions {
                 GameLogic.Enqueue(() => world.EntityInventories.RemoveEmptyBag(slot.ObjectId)); // Can add and remove entities
 
             return true;
+        }
+
+        // The reward takes the place of the item
+        private void OpenMysteryItem(Item item, SlotObjectData slot) {
+            var reward = new Item(XmlLibrary.Id2Item(MysteryItemsConfig.Config.GetTable(item.ObjectId).Pick()).Root);
+            user.GameInfo.World.EntityInventories.Get(slot.ObjectId).SetItem(slot.SlotId, reward);
+            user.SendInfo($"You found {reward.DisplayName}!");
         }
 
         // Boosts that last for some time can be stacked, but not together with the one that lasts until level 20
@@ -155,6 +168,10 @@ public static class ItemUseExtensions {
                 case ActivateEffectIndex.Backpack:
                     if (info.Char.HasBackpack)
                         error = "You already have a backpack.";
+                    break;
+                case ActivateEffectIndex.MysteryDyes:
+                    if (MysteryItemsConfig.Config.GetTable(item.ObjectId) == null)
+                        error = $"{item.DisplayName} can't be opened yet.";
                     break;
                 case ActivateEffectIndex.IncrementStat:
                     if (ae.Stat != XP_STAT && user.GetStatIncrease(ae) <= 0)
@@ -309,6 +326,7 @@ public static class ItemUseExtensions {
             case ActivateEffectIndex.Backpack:
             case ActivateEffectIndex.LevelTwenty:
             case ActivateEffectIndex.Fame:
+            case ActivateEffectIndex.MysteryDyes:
                 return true;
             case ActivateEffectIndex.IncrementStat:
                 return ae.Stat == XP_STAT || StatExtensions.TryGetStat(ae.Stat, out _);

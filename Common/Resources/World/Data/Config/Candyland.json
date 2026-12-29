@@ -1,0 +1,12 @@
+﻿{
+  "Name": "Candyland",
+  "DisplayName": "Candyland Hunting Grounds",
+  "Music": "Abyss",
+  "Difficulty": 3,
+  "MaxPlayers": -1,
+  "Blocksight": 1,
+  "LongLasting": false,
+  "Maps": [
+    "Candyland.jm"
+  ]
+}

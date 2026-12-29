@@ -1,5 +1,6 @@
 using Common;
 using Common.Game;
+using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
 using Common.Structs;
 using Common.Utilities;
@@ -14,6 +15,8 @@ namespace GameServer.Game.Entities.Systems;
 // What abilities leave behind in the world. Everything except poisons is an ally entity
 public class AbilityObjectManager(World world) {
     public const int DEFAULT_LIFETIME_MS = 10_000;
+
+    private const int SCRIPTED_LIFETIME_MS = 60_000; // Only in case that the script doesn't get to do it
 
     private const ushort TRAP_TYPE = 0x0711; // Invisible, the client only sees its effects
     private const int TRAP_PULSE_MS = 500;
@@ -133,6 +136,11 @@ public class AbilityObjectManager(World world) {
 
     // Follows its owner until they leave the world, unless it has a lifetime. Each player can only have one of each type
     public void AddPet(EntityId ownerId, ushort objectType, int lifetimeMs = 0) {
+        if (IsScripted(objectType)) {
+            AddTossed(ownerId, objectType, world.EntityStats.Get(ownerId).Pos, lifetimeMs);
+            return;
+        }
+
         for (var i = _summons.Count - 1; i >= 0; i--) {
             var old = _summons[i];
             if (old.Kind != SummonKind.Pet || old.ObjectType != objectType ||
@@ -155,12 +163,20 @@ public class AbilityObjectManager(World world) {
         if (!CanSpawn(ownerId, pos))
             return;
 
+        if (IsScripted(objectType))
+            lifetimeMs = SCRIPTED_LIFETIME_MS;
+
         _summons.Add(new Summon {
             Kind = SummonKind.Tossed,
             Id = world.SpawnAlly(objectType, ownerId, pos),
             ObjectType = objectType,
             ExpiresAt = GameLogic.WorldTime.TotalElapsedMs + lifetimeMs
         });
+    }
+
+    // Some have a behavior, which decides how they move and when they disappear. See BehaviorLib.Allies
+    private static bool IsScripted(ushort objectType) {
+        return XmlLibrary.ObjectDescs[objectType].HasBehavior;
     }
 
     // Things that are thrown take some time to land, the player could be gone by then

@@ -1,4 +1,6 @@
 using Common;
+using Common.Resources.Config;
+using Common.Resources.World;
 using Common.Resources.Xml;
 using Common.Resources.Xml.Descriptors;
 using Common.Structs;
@@ -26,6 +28,9 @@ public static class AbilityActivator {
     private const float MIN_BULLET_CREATE_DIST = 1f;
     private const float MAX_BULLET_CREATE_DIST = 6.3f;
     private const int PORTAL_LIFETIME_SECONDS = 30;
+    private const float TRANSFORM_RADIUS = 8f;
+    private const int DAZE_BLAST_MS = 3000;
+    private const byte USE_COOLDOWN = byte.MaxValue; // The rest of them are from ItemProcs
     private const ushort DECOY_TYPE = 0x0715;
 
     private const int WHITE = 0xFFFFFF;
@@ -34,6 +39,8 @@ public static class AbilityActivator {
     private const int NOVA_COLOR = 0xFF00AA;
     private const int LIGHTNING_COLOR = 0xFF0088;
     private const int TRAP_COLOR = 0x9000FF;
+    private const int INSPIRED_COLOR = 0x6A0DAD;
+    private const uint NO_COLOR = uint.MaxValue; // -1 in the XMLs, nothing should be shown
 
     private static readonly ConditionEffectIndex[] _negativeEffects = [
         ConditionEffectIndex.Quiet, ConditionEffectIndex.Weak, ConditionEffectIndex.Slowed, ConditionEffectIndex.Sick,
@@ -68,7 +75,19 @@ public static class AbilityActivator {
             case ActivateEffectIndex.Trap:
             case ActivateEffectIndex.StasisBlast:
             case ActivateEffectIndex.Lightning:
+            case ActivateEffectIndex.DazeBlast:
+            case ActivateEffectIndex.BoostRange:
+            case ActivateEffectIndex.MarkAndTeleport:
                 return true;
+            case ActivateEffectIndex.SelfTransform:
+            case ActivateEffectIndex.GroupTransform:
+                return ae.Skin != 0;
+            case ActivateEffectIndex.TeleportToObject:
+                return ae.CreatedObjectId != null && XmlLibrary.Id2Object(ae.CreatedObjectId) != null;
+            case ActivateEffectIndex.ChangeObject:
+                return ae.TargetId != null && XmlLibrary.Id2Object(ae.TargetId) != null && LeadsSomewhere(ae.NewId);
+            case ActivateEffectIndex.MysteryPortal:
+                return !MysteryItemsConfig.Config.Portals.IsEmpty;
             case ActivateEffectIndex.StatBoostSelf:
             case ActivateEffectIndex.StatBoostAura:
                 return StatExtensions.TryGetStat(ae.Stat, out _);
@@ -79,7 +98,7 @@ public static class AbilityActivator {
                 return IsSummonable(ae);
             case ActivateEffectIndex.Create:
             case ActivateEffectIndex.CreatePortal:
-                return GetCreatedType(ae) == EntityType.Portal;
+                return GetCreatedType(ae) == EntityType.Portal && LeadsSomewhere(ae.CreatedObjectId);
             default:
                 return false;
         }
@@ -92,6 +111,12 @@ public static class AbilityActivator {
     private static EntityType? GetCreatedType(ActivateEffectDesc ae) {
         var desc = string.IsNullOrWhiteSpace(ae.CreatedObjectId) ? null : XmlLibrary.Id2Object(ae.CreatedObjectId);
         return desc == null ? null : Entity.ResolveType(desc.ObjectType);
+    }
+
+    // Portals to dungeons that don't exist can't be opened, the item would be wasted
+    private static bool LeadsSomewhere(string objectId) {
+        var desc = objectId == null ? null : XmlLibrary.Id2Object(objectId);
+        return desc != null && (desc.DungeonName == null || WorldLibrary.WorldConfigs.ContainsKey(desc.DungeonName));
     }
 
     // Has to be checked before paying for the item, the client doesn't let players do any of these
@@ -113,6 +138,20 @@ public static class AbilityActivator {
                 case ActivateEffectIndex.StatBoostAura:
                     if (!IsAllowedIn(player.World, ae.OnlyIn))
                         error = "This can't be used here.";
+                    break;
+                case ActivateEffectIndex.GroupTransform:
+                    if (!IsAllowedIn(player.World, ae.OnlyIn))
+                        error = "This can't be used here.";
+                    else if (player.World.Users[player.Id].GameInfo.GetCooldown((item.ObjectType, USE_COOLDOWN, 0)) is > 0 and var wait)
+                        error = $"You can use this again in {wait / 1000 + 1} seconds.";
+                    break;
+                case ActivateEffectIndex.ChangeObject:
+                    if (FindObjectToChange(ref player, ae) == EntityId.Null)
+                        error = "There's nothing here to use this on.";
+                    break;
+                case ActivateEffectIndex.TeleportToObject:
+                    if (FindObject(ref player, ae.CreatedObjectId, float.MaxValue) == EntityId.Null)
+                        error = "There's nowhere to teleport to.";
                     break;
             }
 
@@ -159,9 +198,14 @@ public static class AbilityActivator {
                 world.RestoreMana(playerId, amount);
                 break;
             case ActivateEffectIndex.HealNova:
-                foreach (var id in world.Map.GetPlayersWithin(pos, range * range))
-                    world.Heal(id, amount);
-                world.ShowNova(playerId, playerId, WHITE, range);
+                if (amount > 0)
+                    foreach (var id in world.Map.GetPlayersWithin(pos, range * range))
+                        world.Heal(id, amount);
+                if (ae.Damage > 0)
+                    foreach (var en in world.Map.GetEntitiesWithin(pos, range * range))
+                        if (en.Type == EntityType.Enemy)
+                            world.HitEntity(en.Id, playerId, accId, ae.Damage, showText: true);
+                world.ShowNova(playerId, playerId, GetColor(ae, WHITE), range);
                 break;
             case ActivateEffectIndex.MagicNova:
                 foreach (var id in world.Map.GetPlayersWithin(pos, range * range))
@@ -170,7 +214,8 @@ public static class AbilityActivator {
                 break;
             case ActivateEffectIndex.ConditionEffectSelf:
                 player.Conditions.Apply(effect, durationMs);
-                world.ShowNova(playerId, playerId, GetEffectColor(ae), 1);
+                if (ae.Color != NO_COLOR)
+                    world.ShowNova(playerId, playerId, GetEffectColor(ae), 1);
                 break;
             case ActivateEffectIndex.ConditionEffectAura:
                 foreach (var id in world.Map.GetPlayersWithin(pos, range * range))
@@ -232,7 +277,8 @@ public static class AbilityActivator {
                 VampireBlast(ref player, accId, ae, usePos, totalDamage);
                 break;
             case ActivateEffectIndex.Trap:
-                ShowThrow(ref player, usePos);
+                if (ae.ThrowTimeMS > 0)
+                    ShowThrow(ref player, usePos);
                 var trapEffects = AbilityHelpers.ToEffects(
                     effect == ConditionEffectIndex.Nothing ? ConditionEffectIndex.Slowed : effect, ae.EffectDesc.DurationMS);
                 var trapLifetime = ae.DurationMS > 0 ? ae.DurationMS : AbilityObjectManager.DEFAULT_LIFETIME_MS;
@@ -253,16 +299,125 @@ public static class AbilityActivator {
                 break;
             case ActivateEffectIndex.Pet:
                 world.AbilityObjects.AddPet(playerId, XmlLibrary.Id2Object(ae.CreatedObjectId).ObjectType,
-                    item.Usable ? AbilityObjectManager.DEFAULT_LIFETIME_MS : 0);
+                    GetPetLifetime(item, ae));
                 break;
             case ActivateEffectIndex.ObjectToss:
                 TossObject(ref player, ae, ClampDistance(pos, usePos, ae.MaxDistance));
                 break;
             case ActivateEffectIndex.Create:
             case ActivateEffectIndex.CreatePortal:
-                CreatePortal(world, ae, pos);
+                CreatePortal(world, ae.CreatedObjectId, pos);
+                break;
+            case ActivateEffectIndex.MysteryPortal:
+                CreatePortal(world, MysteryItemsConfig.Config.Portals.Pick(), pos);
+                break;
+            case ActivateEffectIndex.DazeBlast:
+                world.ShowBurst(usePos, playerId, GetColor(ae, WHITE), ae.Radius);
+                foreach (var en in world.Map.GetEntitiesWithin(usePos, ae.Radius * ae.Radius))
+                    if (en.Type == EntityType.Enemy)
+                        world.HitEntity(en.Id, playerId, accId, totalDamage,
+                            AbilityHelpers.ToEffects(ConditionEffectIndex.Dazed, DAZE_BLAST_MS), true);
+                break;
+            case ActivateEffectIndex.BoostRange: // How much further the shots go is the same for all of them, see PlayerShoot
+                foreach (var id in world.Map.GetPlayersWithin(pos, ae.Radius * ae.Radius))
+                    world.EntityConditions.Get(id).Apply(ConditionEffectIndex.Inspired, durationMs);
+                world.ShowEffectNearby(pos, playerId, new ShowEffect((byte)ShowEffectIndex.Inspired, playerId,
+                    GetColor(ae, INSPIRED_COLOR), ae.Radius, pos, default));
+                break;
+            case ActivateEffectIndex.SelfTransform:
+                Transform(world, playerId, ae.Skin, durationMs);
+                break;
+            case ActivateEffectIndex.GroupTransform:
+                if (ae.CooldownS > 0)
+                    world.Users[playerId].GameInfo.TryStartCooldown((item.ObjectType, USE_COOLDOWN, 0), ae.CooldownS);
+                foreach (var id in world.Map.GetPlayersWithin(pos, TRANSFORM_RADIUS * TRANSFORM_RADIUS))
+                    Transform(world, id, ae.Skin, durationMs);
+                break;
+            case ActivateEffectIndex.MarkAndTeleport:
+                MarkAndTeleport(ref player, ae);
+                break;
+            case ActivateEffectIndex.TeleportToObject:
+                var destination = FindObject(ref player, ae.CreatedObjectId, float.MaxValue);
+                if (destination != EntityId.Null)
+                    world.Users[playerId].TeleportTo(world.EntityStats.Get(destination).Pos, true);
+                break;
+            case ActivateEffectIndex.ChangeObject:
+                ChangeObject(ref player, ae);
                 break;
         }
+    }
+
+    // The ones from consumables stay for as long as the player is in the world
+    private static int GetPetLifetime(Item item, ActivateEffectDesc ae) {
+        if (item.TypeOfConsumable)
+            return 0;
+        return ae.DurationMS > 0 ? ae.DurationMS : AbilityObjectManager.DEFAULT_LIFETIME_MS;
+    }
+
+    // Changes how a player looks for a while. It isn't saved with the character
+    private static void Transform(World world, EntityId playerId, ushort skin, int durationMs) {
+        ref var progress = ref world.PlayerProgress.Get(playerId);
+        if (progress.Id == EntityId.Null)
+            return;
+
+        var transform = ++progress.Transforms;
+        world.EntityStats.Get(playerId).Set(StatType.Skin, skin);
+        world.AddTimedAction(durationMs, w => {
+            // Another one could have started in the meantime
+            if (w.Users.TryGetValue(playerId, out var user) && w.PlayerProgress.Get(playerId).Transforms == transform)
+                w.EntityStats.Get(playerId).Set(StatType.Skin, user.GameInfo.Char.SkinType);
+        });
+    }
+
+    // The first use leaves a mark, and the second one goes back to it
+    private static void MarkAndTeleport(ref EntityView player, ActivateEffectDesc ae) {
+        ref var progress = ref player.PlayerProgress;
+        var now = GameLogic.WorldTime.TotalElapsedMs;
+        if (now < progress.MarkExpiresAt) {
+            progress.MarkExpiresAt = 0;
+            player.World.Users[player.Id].TeleportTo(progress.Mark, true);
+            return;
+        }
+
+        progress.Mark = player.Stats.Pos;
+        progress.MarkExpiresAt = now + ae.MaxWaitMS;
+        player.World.ShowNova(player.Id, player.Id, GetColor(ae, WHITE), 1);
+    }
+
+    private static EntityId FindObject(ref EntityView player, string objectId, float radiusSqr) {
+        return player.World.Map.GetNearestEntityByName(objectId, player.Stats.Pos, radiusSqr);
+    }
+
+    private static EntityId FindObjectToChange(ref EntityView player, ActivateEffectDesc ae) {
+        var world = player.World;
+        if (!string.IsNullOrWhiteSpace(ae.OnlyInArea) &&
+            !ae.OnlyInArea.Split(',', StringSplitOptions.TrimEntries).Any(i => i == world.DisplayName || i == world.Config.Name))
+            return EntityId.Null;
+
+        return FindObject(ref player, ae.TargetId, ae.Radius * ae.Radius);
+    }
+
+    // Replaces an object with another one, like a locked portal with its open version
+    private static void ChangeObject(ref EntityView player, ActivateEffectDesc ae) {
+        var world = player.World;
+        var oldId = FindObjectToChange(ref player, ae);
+        if (oldId == EntityId.Null)
+            return;
+
+        var pos = world.EntityStats.Get(oldId).Pos;
+        world.LeaveWorld(oldId);
+
+        var entity = new Entity(XmlLibrary.Id2Object(ae.NewId).ObjectType);
+        world.EnterWorld(ref entity).Move(world, pos.X, pos.Y);
+        if (ae.CustomString == null)
+            return;
+
+        // These end where the name of the player should be
+        var text = ae.CustomString.EndsWith(" by")
+            ? $"{ae.CustomString} {world.Users[player.Id].GameInfo.Account.Name}!"
+            : ae.CustomString;
+        foreach (var user in world.Users.Values)
+            user.SendInfo(text);
     }
 
     public static ConditionEffectIndex GetChannelEffect(ActivateEffectDesc ae) {
@@ -309,7 +464,7 @@ public static class AbilityActivator {
     private static void GenericActivate(ref EntityView player, ActivateEffectDesc ae, WorldPosData usePos, float range,
         int durationMs) {
         var world = player.World;
-        var atMouse = ae.Center == "mouse";
+        var atMouse = ae.Center is "mouse" or "enemy"; // Procs give the position of the enemy
         var center = atMouse ? usePos : player.Stats.Pos;
         var effect = ae.EffectDesc.Effect;
         if (effect != ConditionEffectIndex.Nothing) {
@@ -343,20 +498,29 @@ public static class AbilityActivator {
         if (source.Projectiles.Length == 0)
             return;
 
-        // The middle of the path is where the player is aiming at, so the shots start before it
         var desc = source.Projectiles[0];
+        if (desc.LifetimeMS <= 0)
+            return;
+
         var pos = player.Stats.Pos;
         var aim = pos.AngleRadians(usePos);
         var maxDist = ae.MaxDistance > 0 ? ae.MaxDistance : MAX_BULLET_CREATE_DIST;
         var minDist = Math.Min(ae.MinDistance > 0 ? ae.MinDistance : MIN_BULLET_CREATE_DIST, maxDist);
         var dist = Math.Clamp(MathF.Sqrt(pos.DistSqr(usePos)), minDist, maxDist);
         var angle = aim + ae.OffsetAngle * MathF.PI / 180f;
-        var midway = desc.Path.PositionAt(desc.LifetimeMS / 2, 0, angle);
-        var start = new WorldPosData(pos.X + dist * MathF.Cos(aim) - midway.X, pos.Y + dist * MathF.Sin(aim) - midway.Y);
+
+        // They're halfway when they get to where the player is aiming at. Only counts how far they go forward, some also swing to
+        // the sides
+        var halfway = desc.Speed / 1000f * desc.LifetimeMS / 2f;
+        var start = new WorldPosData(pos.X + dist * MathF.Cos(aim) - halfway * MathF.Cos(angle),
+            pos.Y + dist * MathF.Sin(aim) - halfway * MathF.Sin(angle));
 
         var numShots = Math.Max(1, (int)ae.NumShots);
         var gapAngle = -ae.GapAngle * MathF.PI / 180f;
         var angleDeg = angle * 180f / MathF.PI - ae.ArcGap * (numShots - 1) / 2f;
+        if (numShots == 1) // Even ids swing to one side and odd ones to the other, it has to be the same side every time
+            player.World.EntityProjectiles.Get(player.Id).SkipOddServerShot();
+
         for (var i = 0; i < numShots; i++) {
             var gap = ae.GapTiles * i;
             var shotPos = new WorldPosData(start.X + gap * MathF.Sin(gapAngle), start.Y + gap * MathF.Cos(gapAngle));
@@ -513,13 +677,14 @@ public static class AbilityActivator {
         var ownerId = player.Id;
         var objectType = XmlLibrary.Id2Object(ae.CreatedObjectId).ObjectType;
         player.World.AddTimedAction(ae.ThrowTimeMS, w => {
-            w.ShowBurst(target, ownerId, GetColor(ae, WHITE), Math.Max(1, ae.Radius));
+            if (ae.Color != NO_COLOR)
+                w.ShowBurst(target, ownerId, GetColor(ae, WHITE), Math.Max(1, ae.Radius));
             w.AbilityObjects.AddTossed(ownerId, objectType, target, AbilityObjectManager.DEFAULT_LIFETIME_MS);
         });
     }
 
-    private static void CreatePortal(World world, ActivateEffectDesc ae, WorldPosData pos) {
-        var desc = XmlLibrary.Id2Object(ae.CreatedObjectId);
+    private static void CreatePortal(World world, string objectId, WorldPosData pos) {
+        var desc = XmlLibrary.Id2Object(objectId);
         var entity = new Entity(desc.ObjectType);
         ref var portal = ref world.EnterWorld(ref entity);
         var portalId = portal.Id;

@@ -54,6 +54,11 @@ public struct EntityProjectiles : IEntityIdentifiable, IDisposable {
         return ret;
     }
 
+    public void SkipOddServerShot() {
+        if (_nextServerShotId % 2 != 0)
+            _nextServerShotId++;
+    }
+
     private void SetGlobalId(ushort localId, EntityId globalId) {
         if (_localToGlobalIds == null) {
             _localToGlobalIds = ArrayPool<EntityId>.Shared.Rent(MAX_PROJECTILES + MAX_SERVER_SHOTS);

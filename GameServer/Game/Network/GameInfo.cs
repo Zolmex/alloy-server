@@ -41,6 +41,9 @@ public class GameInfo {
     public int GuildInviteId; // Guild that last invited the player
     public int PartyInviteId; // Same, for parties
     public bool ShowTickTime;
+
+    // When some effects of items can activate again: item type, what activates it, and which one of them
+    private readonly Dictionary<(ushort, byte, int), long> _itemCooldowns = [];
     
     public ref Entity Player => ref World.Entities.Get(PlayerId);
     public GameInfoDto Data => new GameInfoDto(Account.Id, World.Id, World.DisplayName, World.EntityStats.Get(PlayerId).Pos);
@@ -75,6 +78,22 @@ public class GameInfo {
         newPlr.MoveToSpawn(world);
         
         PlayerId = newPlr.Id;
+    }
+
+    // Time left in milliseconds
+    public long GetCooldown((ushort, byte, int) effect) {
+        return _itemCooldowns.TryGetValue(effect, out var readyAt)
+            ? Math.Max(0, readyAt - GameLogic.WorldTime.TotalElapsedMs)
+            : 0;
+    }
+
+    // Returns false if it's still on cooldown
+    public bool TryStartCooldown((ushort, byte, int) effect, float seconds) {
+        if (GetCooldown(effect) > 0)
+            return false;
+
+        _itemCooldowns[effect] = GameLogic.WorldTime.TotalElapsedMs + (long)(seconds * 1000);
+        return true;
     }
 
     // Writes the character's current state to the database
@@ -113,6 +132,7 @@ public class GameInfo {
         GuildInviteId = 0;
         PartyInviteId = 0;
         ShowTickTime = false;
+        _itemCooldowns.Clear();
         PlayerId = EntityId.Null;
     }
 }
