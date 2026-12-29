@@ -6,6 +6,7 @@
   "MaxPlayers": -1,
   "Blocksight": 1,
   "LongLasting": false,
+  "Underwater": true,
   "Maps": [
     "OceanTrench.jm",
     "OceanTrench2.jm"

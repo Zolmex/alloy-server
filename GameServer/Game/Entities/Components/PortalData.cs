@@ -21,14 +21,17 @@ public struct PortalData : IEntityIdentifiable, IDisposable {
     
     private readonly World _world;
     private readonly WorldConfig _config; // Not set for realm portals, they're linked to an existing world
+    private readonly bool _anyRealm; // The way out of a dungeon
     private World _worldLink;
     
     public PortalData(World world, ref Entity en) {
         Id = en.Id;
         _world = world;
 
-        if (en.Desc.RealmPortal || en.Desc.DungeonName == null)
+        if (en.Desc.RealmPortal || en.Desc.DungeonName == null) {
+            _anyRealm = world is not Nexus && (en.Desc.RealmPortal || en.Desc.ObjectId.Contains("Cowardice"));
             return;
+        }
 
         if (!WorldLibrary.WorldConfigs.TryGetValue(en.Desc.DungeonName, out _config))
             _log.Error($"World '{en.Desc.DungeonName}' not found ({en.Desc.ObjectId})");
@@ -42,6 +45,8 @@ public struct PortalData : IEntityIdentifiable, IDisposable {
     public World GetWorldInstance(User user) {
         if (_worldLink is { Deleted: false })
             return _worldLink;
+        if (_anyRealm)
+            return RealmManager.GetOpenRealms().FirstOrDefault(i => !IsFull(i));
         if (_config.Name == null)
             return null;
 
@@ -61,7 +66,7 @@ public struct PortalData : IEntityIdentifiable, IDisposable {
             return false;
         if (_worldLink is { Deleted: false })
             return !IsFull(_worldLink);
-        return _config.Name != null; // The world gets created when someone enters
+        return _anyRealm || _config.Name != null; // The world gets found or created when someone enters
     }
 
     public void Tick(ref RealmTime time) {

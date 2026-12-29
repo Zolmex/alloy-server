@@ -1,6 +1,7 @@
 using GameServer.Game.Entities.Systems;
 using Common;
 using Common.Game;
+using Common.Resources.Xml;
 using GameServer.Game.Network.Messaging.Outgoing;
 
 namespace GameServer.Game.Entities.Behaviors.Actions;
@@ -11,13 +12,15 @@ public class HealGroupInfo {
 
 public record HealGroup : BehaviorScript {
     private readonly int _cooldownMS;
-    private readonly string _group;
+    private readonly string[] _names;
     private readonly int _healAmount;
     private readonly float _range;
 
+    // The group is one from the XMLs, or the name of a single entity
     public HealGroup(float range, string group, int cooldownMS = 1000, int healAmount = 0) {
         _range = range;
-        _group = group;
+        var names = XmlLibrary.ObjectDescs.Values.Where(x => x.Group == group).Select(x => x.ObjectId).ToArray();
+        _names = names.Length == 0 ? [group] : names;
         _cooldownMS = cooldownMS;
         _healAmount = healAmount;
     }
@@ -33,7 +36,7 @@ public record HealGroup : BehaviorScript {
             if (host.Conditions.Has(ConditionEffectIndex.Stunned))
                 return BehaviorTickState.BehaviorFailed;
 
-            foreach (var enId in host.World.Map.GetEntitiesByName(host.Stats.Pos, _group, _range * _range)) {
+            foreach (var enId in host.World.Map.GetEntitiesByName(host.Stats.Pos, _names, _range * _range)) {
                 ref var stats = ref host.World.EntityStats.Get(enId);
                 var newHp = stats.GetInt(StatType.MaxHP);
                 var hp = stats.GetInt(StatType.HP);

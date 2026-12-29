@@ -807,6 +807,9 @@ public partial class BehaviorLib {
             ),
             new ScaleHP(30),
             new DropPortalOnDeath("Manor of the Immortals Portal"),
+            new State("Grave", // Looks like a tombstone until someone attacks it
+                new HpLessTransition(0.9f, "yay i am good")
+            ),
             new State("yay i am good",
                 new Taunt("Kyoufu no kage!", 0, 0.5f),
                 new ConditionEffectBehavior(ConditionEffectIndex.Invincible),
@@ -815,7 +818,6 @@ public partial class BehaviorLib {
                 new TimedTransition(2000, "Attack")
             ),
             new State("Attack",
-                new ConditionEffectBehavior(ConditionEffectIndex.Invincible),
                 new Wander(2.96f),
                 new SetAltTexture(1),
                 new TimedTransition(5000, "Charge"),

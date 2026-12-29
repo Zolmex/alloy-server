@@ -679,4 +679,93 @@ public partial class BehaviorLib {
                 new TimedTransition(8000, TransitionType.Random, "jump", "p2")
             )
         );
+
+    [CharacterBehavior("Dr Terrible Mini Bot")]
+    public static State DrTerribleMiniBot =>
+        new(
+            new Wander(3.51f),
+            new Shoot(10, count: 2, shootAngle: 20, cooldownMS: 1000, targeted: true)
+        );
+
+    [CharacterBehavior("Dr Terrible Rampage Cyborg")]
+    public static State DrTerribleRampageCyborg =>
+        new(
+            new State("idle",
+                new EntityWithinTransition("normal", radius: 10),
+                new State("normal",
+                    new Prioritize(
+                        new Follow(4.07f, 1, 10, cooldownMS: 0, followTimeMS: 5000, restTimeMS: 1000),
+                        new Wander(3.51f)
+                    ),
+                    new Shoot(10, predictive: 1, cooldownMS: 800, targeted: true),
+                    new HpLessTransition(0.2f, "blink"),
+                    new TimedTransition(10000, "rage blink")
+                ),
+                new State("rage blink",
+                    new Prioritize(
+                        new Follow(4.07f, 1, 10, cooldownMS: 0, followTimeMS: 5000, restTimeMS: 1000),
+                        new Wander(3.51f)
+                    ),
+                    new Flash(0xF0E68C, 0.1, 5),
+                    new Shoot(10, projectilePropsId: 1, predictive: 1, cooldownMS: 800, targeted: true),
+                    new HpLessTransition(0.2f, "blink"),
+                    new TimedTransition(3000, "rage")
+                ),
+                new State("rage",
+                    new Prioritize(
+                        new Follow(4.07f, 1, 10, cooldownMS: 0, followTimeMS: 5000, restTimeMS: 1000),
+                        new Wander(3.51f)
+                    ),
+                    new Flash(0xF0E68C, 0.1, 5),
+                    new Shoot(10, projectilePropsId: 1, predictive: 1, cooldownMS: 800, targeted: true),
+                    new HpLessTransition(0.2f, "blink")
+                ),
+                new State("blink",
+                    new Prioritize(
+                        new Follow(4.07f, 1, 10, cooldownMS: 0, followTimeMS: 5000, restTimeMS: 1000),
+                        new Wander(3.51f)
+                    ),
+                    new Flash(0xFF0000, 0.1, 10000),
+                    new TimedTransition(2000, "explode")
+                ),
+                new State("explode",
+                    new Flash(0xFF0000, 1, 9000001),
+                    new Shoot(10, count: 8, shootAngle: 45, projectilePropsId: 2, cooldownMS: 1000),
+                    new Suicide()
+                )
+            )
+        );
+
+    [CharacterBehavior("Dr Terrible Escaped Experiment")]
+    public static State DrTerribleEscapedExperiment =>
+        new(
+            new Follow(3.51f, 1, 8, cooldownMS: 0),
+            new Shoot(10, predictive: 1, cooldownMS: 800, targeted: true)
+        );
+
+    [CharacterBehavior("West Automated Defense Turret")]
+    public static State WestAutomatedDefenseTurret =>
+        new(
+            new ConditionEffectBehavior(ConditionEffectIndex.Invincible),
+            new Shoot(32, cooldownMS: 3000)
+        );
+
+    [CharacterBehavior("East Automated Defense Turret")]
+    public static State EastAutomatedDefenseTurret =>
+        new(
+            new ConditionEffectBehavior(ConditionEffectIndex.Invincible),
+            new Shoot(32, fixedAngle: 180, cooldownMS: 3000)
+        );
+
+    [CharacterBehavior("Green Potion")]
+    public static State GreenPotion =>
+        new(
+            new State("Idle",
+                new TimedTransition(2000, "explode")
+            ),
+            new State("explode",
+                new Shoot(10, count: 6, shootAngle: 60, fixedAngle: 52.5f, cooldownMS: 1000),
+                new Suicide()
+            )
+        );
 }

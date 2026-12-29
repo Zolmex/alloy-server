@@ -28,6 +28,7 @@ public record Transform : BehaviorScript {
 
             enStats.Move(spawnX, spawnY);
 
+            world.OnTransform(hostId, enStats.Id);
             world.LeaveWorld(hostId);
         });
     }

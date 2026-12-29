@@ -336,6 +336,10 @@ public class World {
     public virtual void OnEnemyKilled(EntityId enemyId) {
     }
 
+    // An enemy got replaced with another one, without being killed
+    public virtual void OnTransform(EntityId from, EntityId to) {
+    }
+
     public virtual void OnRemoved() {
     }
 

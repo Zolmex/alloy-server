@@ -17,4 +17,5 @@ public struct WorldConfig {
     public bool LongLasting { get; set; }
     public bool Setpiece { get; set; }
     public string Music { get; set; }
+    public bool Underwater { get; set; } // Players need oxygen
 }

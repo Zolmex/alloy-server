@@ -7,6 +7,13 @@ using GameServer.Game.Entities.Behaviors.Transitions;
 namespace GameServer.Game.Entities.Behaviors.Library;
 
 public partial class BehaviorLib {
+    // The first room is closed until it's destroyed
+    [CharacterBehavior("LH Spawn Pillar")]
+    public static State LHSpawnPillar =>
+        new(
+            new RemoveObjectOnDeath("LH Main Wall", -3, 3, -11, -3)
+        );
+
     [CharacterBehavior("LH Marble Colossus")]
     public static State LHMarbleColossus =>
         new(

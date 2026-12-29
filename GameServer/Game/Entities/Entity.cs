@@ -73,7 +73,7 @@ public struct Entity : IEntityIdentifiable, IEquatable<Entity>, IDisposable {
         if (desc.Enemy)
             return EntityType.Enemy;
         
-        if (desc.Static)
+        if (desc.Static && !desc.HasBehavior) // Scenery doesn't have any behavior component
             return EntityType.StaticObject;
 
         if (desc.Player)

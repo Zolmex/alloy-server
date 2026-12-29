@@ -97,6 +97,15 @@ public struct EntityCombat : IEntityIdentifiable, IChangeTracked, IDisposable {
             chr.CombatStats.ShotsHit++;
     }
 
+    // Dies in the next tick, no matter how much HP is left
+    public void Kill() {
+        if (Id == EntityId.Null)
+            return;
+
+        TotalDamageReceived += _world.EntityStats.Get(Id).GetInt(StatType.HP);
+        _world.EntityCombat.MarkChanged(Id);
+    }
+
     // Counts for loot and XP, without taking any HP
     public void AddRecord(EntityId fromId, int damage, int fromAccId) {
         foreach (ref var record in DamageRecords.AsSpan())

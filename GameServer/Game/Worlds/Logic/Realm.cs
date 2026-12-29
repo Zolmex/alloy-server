@@ -29,6 +29,10 @@ public class Realm : World {
         Oryx.OnEnemyKilled(enemyId);
     }
 
+    public override void OnTransform(EntityId from, EntityId to) {
+        Oryx.OnTransform(from, to);
+    }
+
     public override void Tick(ref RealmTime time) {
         base.Tick(ref time);
         if (!Closed && !Deleted) {

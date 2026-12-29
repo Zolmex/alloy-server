@@ -12,20 +12,23 @@ public class ReproduceInfo {
 
 public record Reproduce : BehaviorScript {
     private readonly int _cooldownMsDefault;
+    private readonly int _cooldownOffsetMs;
     private readonly float _densityRadius;
     private readonly string _entityName;
     private readonly int _maxDensity;
 
-    public Reproduce(string entityName = null, int cooldownMs = 60000, int maxDensity = 0, float densityRadius = 10) {
+    public Reproduce(string entityName = null, int cooldownMs = 60000, int maxDensity = 0, float densityRadius = 10,
+        int cooldownOffsetMs = 0) {
         _entityName = entityName;
         _cooldownMsDefault = cooldownMs;
+        _cooldownOffsetMs = cooldownOffsetMs;
         _maxDensity = maxDensity;
         _densityRadius = densityRadius;
     }
 
     public override void Start(ref EntityView host) {
         var spawnInfo = host.Behavior.Resources.ResolveResource<ReproduceInfo>(this);
-        spawnInfo.CooldownMs = 0;
+        spawnInfo.CooldownMs = _cooldownOffsetMs;
     }
 
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {

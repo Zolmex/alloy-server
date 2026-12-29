@@ -23,6 +23,13 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     private const float NINJA_MP_PER_SECOND = 10f;
     private const int MINUTE_MS = 60_000;
 
+    private const string OXYGEN_SOURCE = "Ocean Vent";
+    private const float OXYGEN_RADIUS = 1f;
+    private const float MAX_OXYGEN = 100f;
+    private const float OXYGEN_LOSS_PER_SECOND = 10f;
+    private const float OXYGEN_GAIN_PER_SECOND = 75f;
+    private const int DROWNING_DAMAGE = 50; // As often as the ground's
+
     public EntityId Id { get; set; }
 
     public EntityId QuestId;
@@ -47,6 +54,8 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     private readonly World _world;
     private long _nextQuestSearch;
     private long _nextGroundDamage;
+    private long _nextDrowningDamage;
+    private float _oxygen;
     private float _hpRegen; // Accumulated until it's enough for a full point
     private float _mpRegen;
     private int _activeMs; // Since the last full minute
@@ -54,6 +63,7 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
     public PlayerProgress(World world, ref Entity en) {
         Id = en.Id;
         _world = world;
+        _oxygen = MAX_OXYGEN;
         StatBoosts = new int[StatExtensions.BoostedStatCount];
     }
 
@@ -64,6 +74,8 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
 
         Regenerate(ref stats, time.ElapsedMsDelta / 1000f);
         TakeGroundDamage(ref stats, ref time);
+        if (_world.Config.Underwater)
+            UpdateOxygen(ref stats, ref time);
         UpdateQuest(ref stats, ref time);
         CountActiveTime(time.ElapsedMsDelta);
         if (_world is not (Nexus or Vault or GuildHall)) // Nothing to use them on
@@ -188,6 +200,24 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
         ref var combat = ref _world.EntityCombat.Get(Id);
         combat.DamageWithText(EntityId.Null, damage, -1, true);
         combat.NameAttacker(EntityId.Null, tile.Desc.GroundId);
+    }
+
+    // Only the player itself knows how much is left. The stat is never set in other worlds, so the client doesn't show the bar
+    private void UpdateOxygen(ref EntityStats stats, ref RealmTime time) {
+        var seconds = time.ElapsedMsDelta / 1000f;
+        if (_world.Map.AnyEntityByName(stats.Pos, OXYGEN_SOURCE, OXYGEN_RADIUS * OXYGEN_RADIUS))
+            _oxygen = Math.Min(_oxygen + OXYGEN_GAIN_PER_SECOND * seconds, MAX_OXYGEN);
+        else if (_world.EntityConditions.Get(Id).CanTakeGroundDamage)
+            _oxygen = Math.Max(_oxygen - OXYGEN_LOSS_PER_SECOND * seconds, 0);
+
+        stats.Set(StatType.Oxygen, (int)MathF.Ceiling(_oxygen), true);
+        if (_oxygen > 0 || time.TotalElapsedMs < _nextDrowningDamage || !_world.EntityConditions.Get(Id).CanTakeGroundDamage)
+            return;
+
+        _nextDrowningDamage = time.TotalElapsedMs + GROUND_DAMAGE_COOLDOWN;
+        ref var combat = ref _world.EntityCombat.Get(Id);
+        combat.DamageWithText(EntityId.Null, DROWNING_DAMAGE, -1, true);
+        combat.NameAttacker(EntityId.Null, "Suffocation");
     }
 
     private void UpdateQuest(ref EntityStats stats, ref RealmTime time) {

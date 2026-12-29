@@ -587,4 +587,23 @@ public partial class BehaviorLib {
                 new Suicide()
             )
         );
+
+    [CharacterBehavior("Oryx's Living Floor Fire Down")]
+    public static State OryxsLivingFloorFireDown =>
+        new(
+            new State("Idle",
+                new EntityWithinTransition("Toss", radius: 20)
+            ),
+            new State("Toss",
+                new TossObject("Quiet Bomb", 10, cooldownMS: 1000),
+                new EntityNotWithinTransition("Idle", radius: 21),
+                new EntityWithinTransition("Shoot and Toss", radius: 5)
+            ),
+            new State("Shoot and Toss",
+                new EntityNotWithinTransition("Idle", radius: 21),
+                new EntityNotWithinTransition("Toss", radius: 6),
+                new Shoot(10, count: 18, shootAngle: 20, fixedAngle: 10, cooldownMS: 750),
+                new TossObject("Quiet Bomb", 10, cooldownMS: 1000)
+            )
+        );
 }

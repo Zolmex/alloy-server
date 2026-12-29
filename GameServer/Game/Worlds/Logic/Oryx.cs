@@ -35,6 +35,7 @@ public class Oryx {
     private readonly int _maxEvents;
     private readonly int _minutesToClose;
 
+    private string _eventId;
     private string _eventName;
     private int _eventsKilled;
     private long _closeTime;
@@ -160,8 +161,12 @@ public class Oryx {
         var events = RealmConfig.Config.Events
             .Where(i => i.PerRealmMax == -1 || _spawnedEvents.GetValueOrDefault(i.ObjectId) < i.PerRealmMax).ToArray();
         var data = events.RandomElement();
-        var tiles = _realm.Map.Data.Terrains.Values.ToArray().RandomElement();
-        if (data == null || tiles == null)
+        if (data == null)
+            return;
+
+        var tiles = _realm.Map.Data.Terrains.Where(i => data.Terrains == null || data.Terrains.Contains(i.Key))
+            .Select(i => i.Value).ToArray().RandomElement();
+        if (tiles == null)
             return;
 
         var desc = XmlLibrary.Id2Object(data.ObjectId, false);
@@ -171,10 +176,12 @@ public class Oryx {
         }
 
         var tile = tiles.RandomElement();
-        ActiveEvent = _realm.Map.SpawnSetPiece(data.SetPiece, tile.X, tile.Y, center: true, findType: desc.ObjectType);
+        if (data.SetPiece != null)
+            ActiveEvent = _realm.Map.SpawnSetPiece(data.SetPiece, tile.X, tile.Y, center: true, findType: desc.ObjectType);
         if (ActiveEvent == EntityId.Null) // The set piece is only the place where the fight happens
             ActiveEvent = SpawnEventEntity(desc, tile);
 
+        _eventId = desc.ObjectId;
         _eventName = desc.DisplayName;
         _spawnedEvents[data.ObjectId] = _spawnedEvents.GetValueOrDefault(data.ObjectId) + 1;
 
@@ -191,15 +198,20 @@ public class Oryx {
         return en.Id;
     }
 
+    // Some of them have to be fought twice, like the Lich
+    public void OnTransform(EntityId from, EntityId to) {
+        if (from == ActiveEvent)
+            ActiveEvent = to;
+    }
+
     public void OnEnemyKilled(EntityId enemyId) {
         if (enemyId != ActiveEvent || _realm.Closed)
             return;
 
-        var eventDesc = _realm.Entities.Get(enemyId).Desc;
         ActiveEvent = EntityId.Null;
         _eventsKilled++;
 
-        if (OryxTaunts.Enemies.TryGetValue(eventDesc.ObjectId, out var taunts) && taunts.Killed != null)
+        if (OryxTaunts.Enemies.TryGetValue(_eventId, out var taunts) && taunts.Killed != null)
             ChatManager.Oryx(_realm, taunts.Killed.RandomElement().Replace("{PLAYER}", GetTopDamager(enemyId)));
 
         var closing = _eventsKilled >= _maxEvents;

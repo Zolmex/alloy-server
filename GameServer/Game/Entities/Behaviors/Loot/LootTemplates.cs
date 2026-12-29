@@ -23,6 +23,23 @@ public static class LootTemplates {
         );
     }
 
+    public static ILoot HeroDrop(float threshold) { // Quest enemies of the realm that aren't events of their own
+        return new LootGroup(
+            new TierLoot(5, ItemType.Weapon, 0.2f, threshold),
+            new TierLoot(6, ItemType.Weapon, 0.15f, threshold),
+            new TierLoot(7, ItemType.Weapon, 0.08f, threshold),
+            new TierLoot(8, ItemType.Weapon, 0.04f, threshold),
+            new TierLoot(5, ItemType.Armor, 0.2f, threshold),
+            new TierLoot(6, ItemType.Armor, 0.15f, threshold),
+            new TierLoot(7, ItemType.Armor, 0.08f, threshold),
+            new TierLoot(8, ItemType.Armor, 0.04f, threshold),
+            new TierLoot(2, ItemType.Ability, 0.15f, threshold),
+            new TierLoot(3, ItemType.Ability, 0.08f, threshold),
+            new TierLoot(2, ItemType.Ring, 0.15f, threshold),
+            new TierLoot(3, ItemType.Ring, 0.08f, threshold)
+        );
+    }
+
     public static ILoot BasicDrop(float threshold) {
         return new LootGroup(
             new TierLoot(10, ItemType.Weapon, 0.07f, threshold),
@@ -36,6 +53,19 @@ public static class LootTemplates {
         );
     }
 
+    public static ILoot StrongerDrop(float threshold) {
+        return new LootGroup(
+            new TierLoot(11, ItemType.Weapon, 0.1f, threshold),
+            new TierLoot(12, ItemType.Weapon, 0.05f, threshold),
+            new TierLoot(5, ItemType.Ability, 0.1f, threshold),
+            new TierLoot(6, ItemType.Ability, 0.05f, threshold),
+            new TierLoot(12, ItemType.Armor, 0.1f, threshold),
+            new TierLoot(13, ItemType.Armor, 0.05f, threshold),
+            new TierLoot(5, ItemType.Ring, 0.1f, threshold),
+            new TierLoot(6, ItemType.Ring, 0.05f, threshold)
+        );
+    }
+
     public static ILoot BasicPots(float threshold) {
         return new LootGroup(
             new ItemLoot("Potion of Defense", 0.16f, threshold),
@@ -44,6 +74,17 @@ public static class LootTemplates {
             new ItemLoot("Potion of Vitality", 0.16f, threshold),
             new ItemLoot("Potion of Wisdom", 0.16f, threshold),
             new ItemLoot("Potion of Dexterity", 0.16f, threshold)
+        );
+    }
+
+    public static ILoot PentaractPots(float threshold) {
+        return new LootGroup(
+            new ItemLoot("Potion of Defense", 0.08f, threshold),
+            new ItemLoot("Potion of Attack", 0.08f, threshold),
+            new ItemLoot("Potion of Speed", 0.08f, threshold),
+            new ItemLoot("Potion of Vitality", 0.08f, threshold),
+            new ItemLoot("Potion of Wisdom", 0.08f, threshold),
+            new ItemLoot("Potion of Dexterity", 0.08f, threshold)
         );
     }
 

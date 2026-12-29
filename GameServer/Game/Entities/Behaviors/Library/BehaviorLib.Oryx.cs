@@ -223,7 +223,7 @@ public partial class BehaviorLib {
                 new TierLoot(5, ItemType.Ring, 0.06f, 0.1f)
             ),
             new State("0",
-                new DropPortalOnDeath("Wine Cellar Portal", 100, 120),
+                new DropPortalOnDeath("Locked Wine Cellar Portal", 100, 120),
                 new HpLessTransition(0.2f, "rage"),
                 new State("Slow",
                     new Taunt("Fools! I still have {HP} hitpoints!"),
@@ -407,7 +407,7 @@ public partial class BehaviorLib {
                     new TimedTransition(200, "Dance2, 1")
                 ),
                 new State("rage",
-                    new ChangeSize(target: 10, rate: 200),
+                    new ChangeSize(rate: 10, target: 200),
                     new Taunt("I HAVE HAD ENOUGH OF YOU!!!||ENOUGH!!!||DIE!!!", 300),
                     new Spawn("Minion of Oryx", maxSpawnsPerReset: 10, cooldownMs: 350000),
                     new Reproduce("Minion of Oryx", maxDensity: 10, cooldownMs: 1500),
@@ -499,7 +499,7 @@ public partial class BehaviorLib {
                 new TimedTransition(10000, "Grow")
             ),
             new State("Grow",
-                new ChangeSize(target: 100, rate: 200),
+                new ChangeSize(rate: 100, target: 200),
                 new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable),
                 new Orbit(1f, 1f, target: "Oryx the Mad God 1", radiusVariance: 0),
                 new Shoot(
@@ -515,7 +515,7 @@ public partial class BehaviorLib {
             new State("Despawn",
                 new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable),
                 new Orbit(1f, 1f, target: "Oryx the Mad God 1", radiusVariance: 0),
-                new ChangeSize(target: 100, rate: 100),
+                new ChangeSize(rate: 100, target: 100),
                 new Suicide()
             )
         );

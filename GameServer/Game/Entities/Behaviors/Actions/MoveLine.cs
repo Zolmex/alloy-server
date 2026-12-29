@@ -17,6 +17,7 @@ public record MoveLine : BehaviorScript {
     private readonly float _distance;
     private readonly float _speed;
 
+    // Never stops without a distance
     public MoveLine(float speed, float angle = 0, float distance = 0) {
         _speed = speed;
         _angle = angle.Deg2Rad();
@@ -36,7 +37,10 @@ public record MoveLine : BehaviorScript {
 
         var vect = new Vector2((float)Math.Cos(_angle), (float)Math.Sin(_angle)).ToWorldPos();
         vect += stats.Pos;
-        if (state.DistLeft > 0) {
+        if (_distance > 0) {
+            if (state.DistLeft <= 0) // Already there
+                return BehaviorTickState.BehaviorDeactivate;
+
             var moveDist = stats.GetSpeed(_speed) * (time.ElapsedMsDelta / 1000f);
             state.DistLeft -= moveDist;
         }

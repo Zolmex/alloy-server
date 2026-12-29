@@ -10,13 +10,55 @@
     <!--	<Event objId="shtrs Defense System">-->
     <!--		<SetPiece>Avatar</SetPiece>-->
     <!--	</Event>-->
-    <!--	<Event objId="Dragon Head">-->
-    <!--		<SetPiece>RockDragon</SetPiece>-->
-    <!--	</Event>-->
+    <Event objId="Dragon Head">
+        <SetPiece>RockDragon</SetPiece>
+    </Event>
     <Event objId="Hermit God">
         <SetPiece>Hermit</SetPiece>
     </Event>
     <Event objId="Kage Kami">
         <SetPiece>KageKami</SetPiece>
+    </Event>
+    <Event objId="Skull Shrine">
+        <SetPiece>SkullShrine</SetPiece>
+    </Event>
+    <Event objId="Cube God"/>
+    <Event objId="Pentaract">
+        <SetPiece>Pentaract</SetPiece>
+    </Event>
+    <Event objId="Grand Sphinx">
+        <SetPiece>Sphinx</SetPiece>
+    </Event>
+    <Event objId="Lord of the Lost Lands"/>
+    <Event objId="Garnet Statue">
+        <SetPiece>GarnetJade</SetPiece>
+    </Event>
+    <Event objId="EH Event Hive">
+        <SetPiece>KillerBeeNest</SetPiece>
+    </Event>
+    <!-- Quest enemies -->
+    <Event objId="Lich">
+        <Terrains>MidForest,MidPlains</Terrains>
+    </Event>
+    <Event objId="Ent Ancient">
+        <Terrains>MidForest,HighForest</Terrains>
+    </Event>
+    <Event objId="Ghost King">
+        <Terrains>HighForest,HighPlains</Terrains>
+    </Event>
+    <Event objId="Deathmage">
+        <Terrains>LowSand,LowPlains</Terrains>
+    </Event>
+    <Event objId="Oasis Giant">
+        <Terrains>LowSand,MidSand</Terrains>
+    </Event>
+    <Event objId="Phoenix Lord">
+        <Terrains>MidSand,HighSand</Terrains>
+    </Event>
+    <Event objId="Cyclops God">
+        <Terrains>HighPlains,HighForest</Terrains>
+    </Event>
+    <Event objId="Red Demon">
+        <Terrains>Mountains</Terrains>
     </Event>
 </RealmConfig>

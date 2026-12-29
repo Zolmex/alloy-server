@@ -683,4 +683,17 @@ public partial class BehaviorLib {
                     multiHit: true)
             )
         );
+
+    [CharacterBehavior("White Demon of the Abyss")]
+    public static State WhiteDemonOfTheAbyss =>
+        new(
+            new LootDrop(
+                new ItemLoot("Potion of Attack", 0.05f, 0.01f)
+            ),
+            new Prioritize(
+                new Follow(5.29f, 7),
+                new Wander(2.92f)
+            ),
+            new Shoot(10, count: 3, shootAngle: 20, predictive: 1, cooldownMS: 500, targeted: true)
+        );
 }

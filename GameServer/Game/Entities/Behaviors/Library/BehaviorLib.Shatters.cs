@@ -2736,4 +2736,40 @@ public partial class BehaviorLib {
         );
 
     #endregion
+
+    [CharacterBehavior("shtrs Ice Shield")]
+    public static State ShtrsIceShield =>
+        new(
+            new HpLessTransition(0.2f, "Death"),
+            new State("Fight",
+                new Charge(4.07f, 7, 5000),
+                new Shoot(3, count: 6, shootAngle: 60, fixedAngle: 30, cooldownMS: 1200),
+                new Shoot(3, count: 6, shootAngle: 60, fixedAngle: 40, coolDownOffset: 200, cooldownMS: 1200),
+                new Shoot(3, count: 6, shootAngle: 60, fixedAngle: 50, coolDownOffset: 400, cooldownMS: 1200),
+                new Shoot(3, count: 6, shootAngle: 60, coolDownOffset: 600, cooldownMS: 1200),
+                new Shoot(3, count: 6, shootAngle: 60, fixedAngle: 10, coolDownOffset: 800, cooldownMS: 1200),
+                new Shoot(3, count: 6, shootAngle: 60, fixedAngle: 20, coolDownOffset: 1000, cooldownMS: 1200)
+            ),
+            new State("Death",
+                new ConditionEffectBehavior(ConditionEffectIndex.Invulnerable),
+                new Shoot(13, count: 45, shootAngle: 8, projectilePropsId: 1, fixedAngle: 1, cooldownMS: 10000),
+                new Suicide()
+            )
+        );
+
+    [CharacterBehavior("shtrs Ice Shield 2")]
+    public static State ShtrsIceShield2 =>
+        new(
+            new HpLessTransition(0.3f, "Death"),
+            new State("Fight",
+                new Orbit(3, 5, 1, target: "shtrs Twilight Archmage"),
+                new Charge(1.29f, 6, 10000),
+                new Shoot(13, count: 10, shootAngle: 8, fixedAngle: -35, cooldownMS: 1000)
+            ),
+            new State("Death",
+                new ConditionEffectBehavior(ConditionEffectIndex.Invincible),
+                new Shoot(13, count: 45, shootAngle: 8, projectilePropsId: 1, cooldownMS: 10000, targeted: true),
+                new Suicide()
+            )
+        );
 }

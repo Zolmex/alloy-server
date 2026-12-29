@@ -32,7 +32,8 @@ public record ChangeSize : BehaviorScript {
 
         if (state.CooldownLeft <= 0) {
             ref var stats = ref host.World.EntityStats.Get(host.Id);
-            var size = stats.GetInt(StatType.Size);
+            var stat = stats.Stats[(int)StatType.Size]; // Not set until something changes it
+            var size = stat.HasValue ? stat.IntVal : host.Entity.Desc.MinSize;
             if (size != _target) {
                 size += _rate;
                 if ((_rate > 0 && size > _target) ||

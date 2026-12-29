@@ -592,6 +592,24 @@
         <None Update="Resources\World\Data\Config\SP_KillerBeeNest.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
+        <None Update="Resources\World\Data\SP_SkullShrine.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\SP_SkullShrine.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\SP_Pentaract.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\SP_Pentaract.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\SP_GarnetJade.jm">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
+        <None Update="Resources\World\Data\Config\SP_GarnetJade.json">
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </None>
         <None Update="Resources\World\Data\Candyland.jm">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>

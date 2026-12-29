@@ -82,7 +82,7 @@ public record Spawn : BehaviorScript {
 
     public override BehaviorTickState Tick(ref EntityView host, ref RealmTime time) {
         var spawnInfo = host.Behavior.Resources.ResolveResource<SpawnInfo>(this);
-        if (spawnInfo.SpawnCount > _maxSpawnsPerReset) return BehaviorTickState.BehaviorFailed;
+        if (spawnInfo.SpawnCount >= _maxSpawnsPerReset) return BehaviorTickState.BehaviorFailed;
         if (spawnInfo.CooldownMs > 0) {
             spawnInfo.CooldownMs -= time.ElapsedMsDelta;
             if (spawnInfo.CooldownMs > 0)

@@ -127,12 +127,13 @@ public class State : IStateChild {
     }
 
     public void ExitInactiveParent(ref EntityView host, RealmTime time, State targetState) {
-        // Will exit parent if it is not parent of the targetState
+        // Will exit parent if the targetState isn't somewhere inside of it
         if (Parent == null)
             return;
 
-        if (Parent.ChildStates.Contains(targetState))
-            return;
+        for (var parent = targetState?.Parent; parent != null; parent = parent.Parent)
+            if (parent == Parent)
+                return;
 
         Parent.Exit(ref host, ref time);
         Parent.ExitInactiveParent(ref host, time, targetState); // Recursively call exit on each parent

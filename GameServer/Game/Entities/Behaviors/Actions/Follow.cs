@@ -21,19 +21,22 @@ public record Follow : BehaviorScript {
     private readonly int _cooldownOffsetMS;
     private readonly float _distanceFromTarget;
     private readonly int _followTimeMs;
+    private readonly int _restTimeMs;
     private readonly float _speed;
     private readonly string _target;
     private readonly TargetType _targetType;
 
+    // Follows until the target is gone, unless there's a rest time. Then it stops for that long after each followTimeMS
     public Follow(float speed = 1f, float distFromTarget = 2f, float acquireRange = 10f, int cooldownMS = 1000,
         int cooldownOffsetMS = 0, int followTimeMS = 1000, TargetType targetType = TargetType.ClosestPlayer,
-        string target = "player") {
+        string target = "player", int restTimeMS = 0) {
         _speed = speed;
         _distanceFromTarget = distFromTarget * distFromTarget;
         _acquireRadiusSqr = acquireRange * acquireRange;
         _cooldownMS = cooldownMS;
         _cooldownOffsetMS = cooldownOffsetMS;
         _followTimeMs = followTimeMS;
+        _restTimeMs = restTimeMS;
         _targetType = targetType;
         _target = target;
     }
@@ -49,6 +52,12 @@ public record Follow : BehaviorScript {
         var followInfo = host.Behavior.Resources.ResolveResource<FollowInfo>(this);
         if (_cooldownMS >= 0) {
             followInfo.FollowTimer -= time.ElapsedMsDelta;
+            if (followInfo.FollowTimer <= 0 && followInfo.Following && _restTimeMs > 0) {
+                followInfo.TargetId = EntityId.Null;
+                followInfo.FollowTimer = _restTimeMs;
+                return BehaviorTickState.BehaviorDeactivate;
+            }
+
             if (followInfo.FollowTimer <= 0) {
                 followInfo.TargetId = FindTarget(host, _targetType, _acquireRadiusSqr, _target);
                 followInfo.FirstTick = true;

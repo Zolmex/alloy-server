@@ -32,11 +32,14 @@ public class RealmEventData {
         ObjectId = e.GetAttribute<string>("objId");
         SetPiece = e.GetValue<string>("SetPiece");
         PerRealmMax = e.GetValue("PerRealmMax", -1);
+        Terrains = e.GetValue<string>("Terrains")?.Split(',', StringSplitOptions.TrimEntries)
+            .Select(i => Enum.Parse<TerrainType>(i)).ToArray();
     }
 
     public string ObjectId { get; private set; }
-    public string SetPiece { get; private set; }
+    public string SetPiece { get; private set; } // Optional
     public int PerRealmMax { get; private set; }
+    public TerrainType[] Terrains { get; private set; } // Null when it can show up anywhere
 }
 
 public class RealmConfig {

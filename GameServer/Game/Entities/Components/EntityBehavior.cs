@@ -89,6 +89,15 @@ public struct EntityBehavior : IEntityIdentifiable, IDisposable {
         }
     }
 
+    // Being in any of the states inside of it counts as well
+    public bool IsInState(string stateName) {
+        for (var state = _currentState; state != null; state = state.Parent)
+            if (state.Name == stateName)
+                return true;
+
+        return false;
+    }
+
     public void Tick(ref RealmTime time) {
         if (_currentState == null || World.EntityConditions.Get(Id).Has(ConditionEffectIndex.Stasis))
             return;
