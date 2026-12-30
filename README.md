@@ -32,6 +32,7 @@ The game ticks 20 times per second by default. Entities in different worlds are 
    - Notepad++ (optional)
 
 ### Build & Run
+<!-- TODO: link the setup video here -->
 Alloy is designed to **work out of the box** with its companion C# client,
 [NotTheLegend/AlloyClient](https://github.com/NotTheLegend/AlloyClient). The server uses the client's XML files,
 so **both repositories have to be in the same folder**, even if you only want to build the server:
@@ -51,10 +52,18 @@ cd bin/debug/net10.0
 
 # 4. In another terminal, start the GameServer from the same folder
 ./GameServer
+
+# 5. In another terminal, from the folder with both projects, build and start the client
+cd AlloyClient
+dotnet build AlloyTk.sln
+cd AlloyClient/bin/Debug/net10.0
+./AlloyClient
 ```
 
-They have to be started from the folder with the built server, that's where they look for their resources.
-The first time you run the server an `alloy.db` file is created there, this is your database storage.
+On Linux the client needs Wine to build, see [its README](https://github.com/NotTheLegend/AlloyClient#build--run).
+
+All of them have to be started from the folder they were built in, that's where they look for their resources.
+The first time you run the server an `alloy.db` file is created in its folder, this is your database storage.
 
 ### Default ports
 | Service     | Port  | Config file                         |
