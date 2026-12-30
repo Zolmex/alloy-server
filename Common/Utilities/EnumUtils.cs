@@ -105,13 +105,6 @@ public static class EnumUtils {
         return Array.IndexOf(array, element);
     }
 
-    // Thread-safe .ToArray() method
-    //public static T[] ToArray<T>(this IEnumerable<T> src, object lockObj)
-    //{
-    //    using (TimedLock.Lock(lockObj)
-    //        return src.ToArray();
-    //}
-
     public static void Clear(this Array arr) {
         Array.Clear(arr, 0, arr.Length);
     }

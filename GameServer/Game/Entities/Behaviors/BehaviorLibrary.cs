@@ -148,7 +148,7 @@ public static class BehaviorLibrary {
 
             _behaviorFileCache[files[i]] = fileText;
             var tree = CSharpSyntaxTree.ParseText(fileText);
-            using (TimedLock.Lock(ret)) {
+            lock (ret) {
                 ret.Add(tree);
             }
         });
