@@ -29,6 +29,7 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
 
     private const int RESPONSE_TIMEOUT_MS = 5000; // Only while there are shots that could hit the player
     private const int LOADING_TIMEOUT_MS = 20_000; // Same, before the client starts moving
+    private const int SERVER_STALL_MS = 1000; // Responses may still be waiting to be read after a tick this long
     private const int MAX_CLOCK_ERROR_MS = 1000;
     private const double MAX_CLOCK_DRIFT = 0.001; // No two clocks run at the exact same speed
     private const float MAX_SAVED_MOVE_SECONDS = 0.5f;
@@ -155,14 +156,17 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
 
     // Clients that stop responding don't take any damage, so they can't stay
     public void Tick() {
-        var now = GameLogic.Now;
+        if (GameLogic.WorldTime.ElapsedMsDelta >= SERVER_STALL_MS) // It's the server that didn't respond
+            return;
+
+        var now = GameLogic.WorldTime.TotalElapsedMs; // Same clock as Now, but from the start of the tick
         var waitingSince = _volleys.TryPeek(out var volley) ? volley.SentAt : long.MaxValue;
         if (now - _lastMoveAt > RESPONSE_TIMEOUT_MS && _shots.Exists(static shot => !shot.IsOver))
             waitingSince = Math.Min(waitingSince, _lastMoveAt);
 
         var timeout = _isStarted ? RESPONSE_TIMEOUT_MS : LOADING_TIMEOUT_MS;
         if (now - waitingSince > timeout && _world.Users.TryGetValue(Id, out var user))
-            user.Disconnect("Not responding while under attack", DisconnectReason.NetworkError);
+            user.Kick("Your game stopped responding while under attack.");
     }
 
     // The volleys are the ones that the client has shown since the last Move, and the samples are where its player has been.
@@ -172,14 +176,14 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
             return;
 
         if (!IsValid(tickId, volleys, samples)) {
-            user.Disconnect("Invalid Move", DisconnectReason.IllegalAction);
+            user.Kick("Your game sent an invalid move.");
             return;
         }
 
         var now = GameLogic.Now;
         var time = samples.Length == 0 ? _time : samples[^1].Time;
         if (!CheckClock(tickId, time, now)) {
-            user.Disconnect("Its clock doesn't run at the right speed", DisconnectReason.IllegalAction);
+            user.Kick("Your game's clock doesn't run at the right speed.");
             return;
         }
 
@@ -513,7 +517,8 @@ public struct PlayerTimeline : IEntityIdentifiable, IDisposable {
     }
 
     private readonly void TakeHit(EnemyVolley volley) {
-        _world.HitEntity(Id, volley.OwnerId, -1, volley.Damage, volley.Effects, true, volley.ArmorPiercing);
+        // The client already shows the damage, without waiting for this
+        _world.HitEntity(Id, volley.OwnerId, -1, volley.Damage, volley.Effects, false, volley.ArmorPiercing);
         _world.EntityCombat.Get(Id).NameAttacker(volley.OwnerId, volley.OwnerName);
     }
 

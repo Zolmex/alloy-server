@@ -115,7 +115,7 @@ public record Hello : IIncomingPacket {
         // The other session has to save its progress first, this one's account was read before that
         var otherUser = RealmManager.FindUser(acc.Id);
         if (otherUser != null && otherUser != user) {
-            otherUser.Disconnect("Logged in from another client", DisconnectReason.UserDisconnect);
+            otherUser.Kick("Your account logged in from another client.");
             user.SendFailure(Failure.ACCOUNT_IN_USE, "Account in use.");
             return;
         }

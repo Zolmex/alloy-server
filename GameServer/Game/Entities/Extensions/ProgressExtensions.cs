@@ -77,6 +77,9 @@ public static class ProgressExtensions {
         }
 
         public void RestoreMana(EntityId playerId, int amount) {
+            if (world.EntityConditions.Get(playerId).Has(ConditionEffectIndex.Quiet))
+                return;
+
             world.Restore(playerId, StatType.MP, StatType.MaxMP, amount, 0x335FFF);
         }
 

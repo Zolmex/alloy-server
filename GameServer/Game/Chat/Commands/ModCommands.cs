@@ -90,7 +90,7 @@ public class BanCommand : Command {
 
         await DbClient.BanAccountAsync(acc, user.GameInfo.Account.Id, parts[1],
             days == 0 ? null : TimeSpan.FromDays(days));
-        RealmManager.FindUser(acc.Id)?.Disconnect("Account banned");
+        RealmManager.FindUser(acc.Id)?.Kick("You have been banned.");
         user.SendInfo($"Player {name} successfully banned.");
     }
 }
@@ -126,7 +126,7 @@ public class KickCommand : Command {
             return;
         }
 
-        target.Disconnect("Kicked");
+        target.Kick("You were kicked by a moderator.");
         user.SendInfo($"Player {args} successfully disconnected.");
     }
 }
@@ -209,7 +209,7 @@ public static class ModerationUtils {
             return null;
         }
 
-        if (acc.Rank >= moderator.GameInfo.Account.Rank && !moderator.GameInfo.Account.IsAdmin) {
+        if ((acc.IsAdmin || acc.Rank >= moderator.GameInfo.Account.Rank) && !moderator.GameInfo.Account.IsAdmin) {
             moderator.SendError("You can't do that to someone of your rank or higher.");
             return null;
         }

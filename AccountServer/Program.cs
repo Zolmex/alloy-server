@@ -49,6 +49,8 @@ internal class Program {
             // Before anything else: this fails if there's another one running, and that one shouldn't lose its RPC pipe or account locks.
             // Requests wait until the rest is ready
             listener.Prefixes.Add($"http://{config.Address}:{config.Port}/");
+            if (config.Address != "127.0.0.1") // So this machine can always use it as well
+                listener.Prefixes.Add($"http://127.0.0.1:{config.Port}/");
             listener.Start();
 
             EnumUtils.Load();

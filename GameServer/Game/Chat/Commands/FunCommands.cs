@@ -187,9 +187,8 @@ public class QuakeCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
         var world = user.GameInfo.World;
         var name = args.Trim();
-        if (name.Length == 0) { // Only for show
-            world.Shake();
-            user.SendHelp("Use /quake (world name or id) to also send everyone there");
+        if (name.Length == 0) {
+            user.SendHelp("Usage: /quake (world name or id)");
             return;
         }
 
@@ -202,6 +201,11 @@ public class QuakeCommand : Command {
         if (target == null || target.Deleted || target == world) {
             user.SendError($"World {name} not found.");
             ReconnectCommand.SendWorldList(user);
+            return;
+        }
+
+        if (!world.Users.Values.Any(i => target.CanEnter(i.GameInfo.Account))) {
+            user.SendError($"Nobody here can enter {target.DisplayName}.");
             return;
         }
 

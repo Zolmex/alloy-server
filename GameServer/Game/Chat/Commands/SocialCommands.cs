@@ -102,6 +102,20 @@ public class WhereCommand : Command {
     }
 }
 
+[Command("whereall", CommandPermissionLevel.Player)]
+public class WhereAllCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        var players = RealmManager.Users.Values
+            .Where(i => i.GameInfo is { State: GameState.Playing, Account.IsHidden: false })
+            .Select(i => (i.GameInfo.Account.Name, i.GameInfo.World))
+            .ToArray();
+
+        user.SendInfo($"Players online ({players.Length}):");
+        foreach (var group in players.GroupBy(i => i.World).OrderBy(i => i.Key.Id))
+            user.SendInfo($"[{group.Key.Id}] {group.Key.DisplayName}: {string.Join(", ", group.Select(i => i.Name).Order())}");
+    }
+}
+
 [Command("who", CommandPermissionLevel.Player)]
 public class WhoCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {

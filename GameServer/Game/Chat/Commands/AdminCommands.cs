@@ -233,6 +233,47 @@ public class RenameCommand : Command {
     }
 }
 
+[Command("rank", CommandPermissionLevel.Admin)]
+public class RankCommand : Command {
+    public override async Task ExecuteAsync(User user, string args) {
+        var words = args.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length != 2 || !Enum.TryParse<CommandPermissionLevel>(words[1], true, out var level) ||
+            level is < CommandPermissionLevel.Player or > CommandPermissionLevel.Admin) {
+            var ranks = Enum.GetValues<CommandPermissionLevel>().Select(i => $"{i} ({(int)i})");
+            user.SendHelp($"Usage: /rank (player) (rank). Ranks: {string.Join(", ", ranks)}");
+            return;
+        }
+
+        var acc = ModerationUtils.FindTarget(user, words[0]);
+        if (acc == null)
+            return;
+
+        var ownAcc = user.GameInfo.Account;
+        if (acc.Id == ownAcc.Id) { // There might not be anyone else to undo it
+            user.SendError("You can't change your own rank.");
+            return;
+        }
+
+        if ((int)level >= ownAcc.Rank && !ownAcc.IsAdmin) {
+            user.SendError("You can only give ranks that are lower than yours.");
+            return;
+        }
+
+        acc.Rank = (int)level;
+        if (level < CommandPermissionLevel.Admin) // Otherwise they could still use everything
+            acc.IsAdmin = false;
+        _ = DbClient.SaveAccountAsync(acc);
+
+        user.SendInfo($"{acc.Name} now has the rank {level}.");
+        var target = RealmManager.FindUser(acc.Id);
+        if (target is not { GameInfo.State: GameState.Playing })
+            return;
+
+        target.GameInfo.World.EntityStats.Get(target.GameInfo.PlayerId).Set(StatType.AccRank, acc.Rank);
+        target.SendInfo($"Your rank is now {level}. Log in again to update the options of your client.");
+    }
+}
+
 [Command("banip", CommandPermissionLevel.Admin)]
 public class BanIpCommand : Command {
     public override async Task ExecuteAsync(User user, string args) {
@@ -260,7 +301,7 @@ public class BanIpCommand : Command {
         _ = DbClient.BanAccountAsync(acc, user.GameInfo.Account.Id, words[1], null, ip);
         foreach (var other in RealmManager.Users.Values)
             if (other.IsActive && other.Network.IP == ip && other.GameInfo.Account is not { IsAdmin: true })
-                other.Disconnect("IP banned");
+                other.Kick("You have been banned.");
 
         user.SendInfo($"Banned {acc.Name} (both account and IP).");
     }

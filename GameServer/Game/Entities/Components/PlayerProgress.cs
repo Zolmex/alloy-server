@@ -165,10 +165,11 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
         if (conditions.Has(ConditionEffectIndex.Healing))
             _hpRegen += EFFECT_HP_PER_SECOND * seconds;
 
+        var isQuiet = conditions.Has(ConditionEffectIndex.Quiet);
         var drain = GetManaDrain(ref conditions);
         if (drain > 0)
             _mpRegen -= drain * seconds;
-        else if (!conditions.Has(ConditionEffectIndex.Quiet))
+        else
             _mpRegen += (BASE_REGEN + stats.GetInt(StatType.Wisdom) * MP_PER_WISDOM) * seconds;
 
         // Bleeding by itself can't kill
@@ -180,7 +181,11 @@ public struct PlayerProgress : IEntityIdentifiable, IDisposable {
 
         var mp = (int)_mpRegen;
         _mpRegen -= mp;
-        if (mp != 0)
+        if (isQuiet) { // There's no MP at all until it ends
+            _mpRegen = 0;
+            stats.Set(StatType.MP, 0);
+        }
+        else if (mp != 0)
             stats.Set(StatType.MP, Math.Clamp(stats.GetInt(StatType.MP) + mp, 0,
                 Math.Max(0, stats.GetInt(StatType.MaxMP))));
 

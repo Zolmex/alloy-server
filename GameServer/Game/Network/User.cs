@@ -129,6 +129,12 @@ public class User : IIdentifiable {
         _ = DisconnectAfterFailure(message, _connectionId);
     }
 
+    // Disconnects the player and tells them why
+    public void Kick(string message) {
+        _log.Debug($"Kicking user {Id} ({message})");
+        SendFailure(Failure.FORCE_CLOSE_GAME, message);
+    }
+
     private async Task DisconnectAfterFailure(string message, int connectionId) {
         await Task.Delay(FAILURE_DISCONNECT_DELAY_MS);
         GameLogic.Enqueue(() => {
