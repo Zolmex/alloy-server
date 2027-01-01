@@ -365,3 +365,10 @@ MigrationBackup/
 Agents/
 CLAUDE.md
 AGENTS.md
+
+## Deploy tool settings, they have the address of the server
+deploy.json
+
+
+## The token of the Cloudflare tunnel
+.env

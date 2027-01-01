@@ -45,8 +45,8 @@ public record Hello : IIncomingPacket {
         if (user.State == ConnectionState.Ready) // Already playing
             return;
 
-        if (BuildVersion != GameServerConfig.Config.Version) {
-            user.SendFailure(Failure.INCORRECT_VERSION, GameServerConfig.Config.Version);
+        if (!IsSameVersion(BuildVersion, Program.Version)) {
+            user.SendFailure(Failure.INCORRECT_VERSION, Program.Version);
             return;
         }
         
@@ -60,6 +60,14 @@ public record Hello : IIncomingPacket {
 
         user.LoggingIn = true;
         await LogInAsync(user, user.ConnectionId);
+    }
+
+    // Only MAJOR.MINOR, the client and the server each count their own patches
+    private static bool IsSameVersion(string client, string server) {
+        return Version.TryParse(client, out var clientVersion) &&
+               Version.TryParse(server, out var serverVersion) &&
+               clientVersion.Major == serverVersion.Major &&
+               clientVersion.Minor == serverVersion.Minor;
     }
 
     // The database can take seconds to respond, so the game thread never waits for it

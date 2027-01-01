@@ -49,7 +49,7 @@ internal class Program {
             // Before anything else: this fails if there's another one running, and that one shouldn't lose its RPC pipe or account locks.
             // Requests wait until the rest is ready
             listener.Prefixes.Add($"http://{config.Address}:{config.Port}/");
-            if (config.Address != "127.0.0.1") // So this machine can always use it as well
+            if (config.Address is not ("127.0.0.1" or "*")) // So this machine can always use it as well
                 listener.Prefixes.Add($"http://127.0.0.1:{config.Port}/");
             listener.Start();
 
@@ -159,7 +159,12 @@ internal class Program {
         Log.Fatal(args.ExceptionObject);
     }
 
+    // Set in compose.yaml. Without Cloudflare in front, anyone could send that header with any IP
+    private static readonly bool BehindCloudflare = Environment.GetEnvironmentVariable("BEHIND_CLOUDFLARE") == "true";
+
     private static string GetContextIP(HttpListenerContext context) {
+        if (BehindCloudflare && context.Request.Headers["CF-Connecting-IP"] is { } ip)
+            return ip;
         return context.Request.RemoteEndPoint.ToString().Split(':')[0];
     }
 }

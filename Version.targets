@@ -1,0 +1,50 @@
+<Project>
+
+    <!-- The version is MAJOR.MINOR.PATCH: VERSION.txt has the first two, PATCH is the number of commits since that file last changed -->
+
+    <PropertyGroup>
+        <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    </PropertyGroup>
+
+    <Target Name="SetVersionFromGit" BeforeTargets="GetAssemblyVersion;BeforeCompile;CoreCompile" Condition="'$(DesignTimeBuild)' != 'true'">
+        <PropertyGroup>
+            <_MajorMinor>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION.txt').Trim())</_MajorMinor>
+            <_IsMajorMinor>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_MajorMinor)', '^[0-9]+[.][0-9]+$'))</_IsMajorMinor>
+            <_Patch>0</_Patch>
+        </PropertyGroup>
+
+        <Error Condition="'$(_IsMajorMinor)' != 'True'"
+               Text="VERSION.txt should only have MAJOR.MINOR, like 1.0. It has '$(_MajorMinor)'" />
+
+        <!-- Without git, or without a commit that has the file, PATCH stays at 0 -->
+        <Exec Command="git rev-list -1 HEAD -- VERSION.txt" WorkingDirectory="$(MSBuildThisFileDirectory)"
+              ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+            <Output TaskParameter="ConsoleOutput" PropertyName="_VersionCommit" />
+            <Output TaskParameter="ExitCode" PropertyName="_VersionCommitExitCode" />
+        </Exec>
+
+        <!-- Changed but not committed yet, that starts from 0 too -->
+        <Exec Command="git status --porcelain -- VERSION.txt" WorkingDirectory="$(MSBuildThisFileDirectory)"
+              ConsoleToMSBuild="true" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+            <Output TaskParameter="ConsoleOutput" PropertyName="_VersionChange" />
+        </Exec>
+
+        <PropertyGroup>
+            <_CountCommits Condition="'$(_VersionCommitExitCode)' == '0' And '$(_VersionCommit)' != '' And '$(_VersionChange)' == ''">true</_CountCommits>
+        </PropertyGroup>
+
+        <Exec Condition="'$(_CountCommits)' == 'true'" Command="git rev-list --count $(_VersionCommit)..HEAD" WorkingDirectory="$(MSBuildThisFileDirectory)"
+              ConsoleToMSBuild="true" StandardOutputImportance="low">
+            <Output TaskParameter="ConsoleOutput" PropertyName="_Patch" />
+        </Exec>
+
+        <PropertyGroup>
+            <Version>$(_MajorMinor).$(_Patch)</Version>
+            <PackageVersion>$(Version)</PackageVersion>
+            <AssemblyVersion>$(Version).0</AssemblyVersion>
+            <FileVersion>$(Version).0</FileVersion>
+            <InformationalVersion>$(Version)</InformationalVersion>
+        </PropertyGroup>
+    </Target>
+
+</Project>

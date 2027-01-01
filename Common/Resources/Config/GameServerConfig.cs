@@ -25,7 +25,6 @@ public class GameServerConfig {
         MsPT = 1000 / TPS;
         MaxPlayers = e.GetValue<int>("MaxPlayers");
         MaxClientsPerIP = e.GetValue<int>("MaxClientsPerIP");
-        Version = e.GetValue<string>("Version");
         AdminOnly = e.HasElement("AdminOnly");
         RealmCount = e.GetValue<int>("RealmCount");
         Profiler = e.HasElement("Profiler");
@@ -45,7 +44,6 @@ public class GameServerConfig {
     public int MsPT { get; private set; }
     public int MaxPlayers { get; private set; }
     public int MaxClientsPerIP { get; private set; }
-    public string Version { get; private set; }
     public bool AdminOnly { get; private set; }
     public int RealmCount { get; private set; }
     public bool Profiler { get; private set; } // Logs how long each system takes to tick

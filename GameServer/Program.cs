@@ -20,14 +20,16 @@ public class Program {
     private static readonly Logger _log = new(typeof(Program));
 
     public static readonly Guid Guid = Guid.NewGuid();
+
+    // From VERSION.txt, see Version.targets
+    public static readonly string Version = Assembly.GetExecutingAssembly()
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!
+        .InformationalVersion;
     
     public static IAccountServerRpc AccountServerRpc { get; private set; }
     
     public static async Task Main(string[] args) {
-        var version = Assembly.GetExecutingAssembly()
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
-            .InformationalVersion;
-        Console.Title = $"Alloy Server v{version} - GameServer";
+        Console.Title = $"Alloy Server v{Version} - GameServer";
         Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
         
         AppDomain.CurrentDomain.UnhandledException += UnhandledException;

@@ -1,0 +1,59 @@
+# How the servers run on the VPS. update.sh gets the newest version and starts it
+
+x-server: &server
+  image: alloy-server
+  build:
+    context: .
+    additional_contexts:
+      client: ../AlloyClient
+  restart: unless-stopped
+  stop_grace_period: 2m # to save the players
+  # The database's lock and the RPC between both servers are files in /tmp. The lock also uses thread ids, with separate ones
+  # for each container both servers could write at the same time
+  pid: host
+
+services:
+  accountserver:
+    <<: *server
+    command: ["./AccountServer"]
+    environment:
+      BEHIND_CLOUDFLARE: "true" # only safe because its port isn't published
+    volumes:
+      - database:/app/data
+      - logs:/app/logs
+      - tmp:/tmp
+    healthcheck: # 1F90 is 8080, and 0A means that it's listening
+      test: ["CMD-SHELL", "cat /proc/net/tcp /proc/net/tcp6 | grep -q ':1F90 [0-9A-F]*:0000 0A '"]
+      interval: 5s
+      start_period: 30s
+
+  gameserver:
+    <<: *server
+    command: ["./GameServer"]
+    depends_on:
+      accountserver:
+        condition: service_healthy
+        restart: true
+    ports:
+      - "2050:2050" # it isn't HTTP, players connect to it directly
+    volumes:
+      - database:/app/data
+      - logs:/app/logs
+      - tmp:/tmp
+      - ./GameServer/Game/Entities/Behaviors/Library:/app/Behaviors:ro # for /reloadbehaviors
+    healthcheck: # 0802 is 2050
+      test: ["CMD-SHELL", "cat /proc/net/tcp /proc/net/tcp6 | grep -q ':0802 [0-9A-F]*:0000 0A '"]
+      interval: 5s
+      start_period: 60s
+
+  tunnel: # HTTPS for the AccountServer
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    restart: unless-stopped
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Copy .env.example to .env and put the token of your tunnel in it}
+
+volumes:
+  database:
+  logs:
+  tmp:

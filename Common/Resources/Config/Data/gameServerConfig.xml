@@ -7,7 +7,6 @@
     <ServerName>Localhost</ServerName>
     <TPS>20</TPS>
     <MaxPlayers>1000</MaxPlayers>
-    <Version>0.3.4</Version>
     <!--<AdminOnly/>-->
     <!--<Profiler/>-->
     <BehaviorsDir>../../../GameServer/Game/Entities/Behaviors/Library</BehaviorsDir>

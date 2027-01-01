@@ -86,6 +86,43 @@ Register the account in the client, close the client, and run this from the fold
 
 Use `--remove-admin` to undo it. Admins can use every command, type `/commands` in the chat to list them.
 
+### Versions
+The client and the server each have their own `VERSION.txt` with MAJOR.MINOR, change it by hand. PATCH is the number of commits since
+that file last changed, the build counts it.
+
+They are two independent versions: the server only lets in clients with the same MAJOR.MINOR, PATCH is only for hotfixes and doesn't
+affect compatibility. When a change breaks older clients, raise MAJOR.MINOR in both.
+
+### Hosting the server
+It runs on a Linux VPS with Docker. The AccountServer goes through a [Cloudflare tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/),
+which gives it HTTPS for free and keeps its port closed. You need a domain on Cloudflare. The GameServer isn't HTTP, so players connect to
+the VPS directly.
+
+1. In the Cloudflare dashboard, create a tunnel and copy its token. Add a public hostname to it, like `account.example.com`, that goes to
+   `http://accountserver:8080`.
+2. Open port 2050 (TCP) in the VPS's firewall. If you want a domain for it too, its DNS record has to be "DNS only".
+3. On the VPS, install [Docker](https://docs.docker.com/engine/install/) and let your user [run it without sudo](https://docs.docker.com/engine/install/linux-postinstall/). Clone both repositories next to each other, and start it:
+
+```sh
+git clone https://github.com/NotTheLegend/AlloyClient.git
+git clone https://github.com/Zolmex/alloy-server.git
+cd alloy-server
+cp .env.example .env   # and put the token in it
+./update.sh
+```
+
+To update it, push your changes and run `./update.sh` there again. It pulls both repositories, builds them,
+and only then restarts the servers. The database stays in a Docker volume, and a copy from before each update is left next to it.
+
+```sh
+docker compose logs -f gameserver
+docker compose exec accountserver ./AccountServer --admin YourName
+docker compose cp accountserver:/app/data ./backup   # copies the database, stop the servers first
+```
+
+Change the settings in the repository and not on the VPS, or it won't be able to pull. The addresses there are only for development.
+If only behaviors changed, `git pull` and `/reloadbehaviors` are enough.
+
 ## Contributing
 
 Small contributions are always welcome. I'm not gonna read +50 changed files PRs so don't even try.

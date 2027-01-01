@@ -1,0 +1,9 @@
+# .git has to be there, the version comes from it
+**/bin
+**/obj
+.idea
+.claude
+Agents
+artifacts
+.env
+**/*.db
