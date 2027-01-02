@@ -37,6 +37,8 @@ $ClientRootExpected = Join-Path (Split-Path $ServerRoot -Parent) 'AlloyClient'
 $ClientRoot = $null
 if (Test-Path (Join-Path $ClientRootExpected '.git')) { $ClientRoot = $ClientRootExpected }
 $ComposeFile = Join-Path $ServerRoot 'compose.yaml'
+$GameServerConfig = Join-Path $ServerRoot 'Common/Resources/Config/Data/gameServerConfig.xml'
+$EnvFile = Join-Path $ServerRoot '.env'
 $PackagesDir = Join-Path $ServerRoot 'client-packages'
 $BackupsDir = Join-Path $ServerRoot 'backups'
 $ClientRepoUrl = 'https://github.com/NotTheLegend/AlloyClient.git'
@@ -114,7 +116,7 @@ function Show-Help {
     Write-Info '3. Update      pull, rebuild and restart. Needs Docker.'
     Write-Info '4. Package     build the client zips. Needs the .NET SDK (Wine on Linux).'
     Write-Info '5. Publish     upload to a GitHub release. Needs gh, signed in.'
-    Write-Info '6. Server ops  restart, logs, admin, backups. Needs Docker.'
+    Write-Info '6. Server ops  restart, logs, admin, backups, server address. Needs Docker.'
     Pause-Back
 }
 
@@ -201,6 +203,54 @@ function Test-DockerDaemon {
     return ($LASTEXITCODE -eq 0)
 }
 
+function Get-ServerAddress {
+    # The address clients connect to: GAME_SERVER_ADDRESS from .env wins, like the servers
+    # do, otherwise it is the <Address> in gameServerConfig.xml
+    if (Test-Path $EnvFile) {
+        $m = [regex]::Match([System.IO.File]::ReadAllText($EnvFile), '(?m)^[ \t]*GAME_SERVER_ADDRESS[ \t]*=[^\r\n]*')
+        if ($m.Success) {
+            $value = ($m.Value -replace '^[ \t]*GAME_SERVER_ADDRESS[ \t]*=', '').Trim()
+            # compose allows quotes around .env values
+            if ($value.Length -ge 2 -and (($value[0] -eq '"' -and $value[-1] -eq '"') -or ($value[0] -eq "'" -and $value[-1] -eq "'"))) {
+                $value = $value.Substring(1, $value.Length - 2)
+            }
+            if ($value) { return $value }
+        }
+    }
+    if (-not (Test-Path $GameServerConfig)) { return $null }
+    $m = [regex]::Match([System.IO.File]::ReadAllText($GameServerConfig), '<Address>([^<]*)</Address>')
+    if ($m.Success) { return $m.Groups[1].Value }
+    return $null
+}
+
+function Set-EnvFileAddress([string]$Value) {
+    # One key in .env, the rest of the file is kept as it is
+    $line = 'GAME_SERVER_ADDRESS=' + $Value
+    if (Test-Path $EnvFile) {
+        $content = [System.IO.File]::ReadAllText($EnvFile)
+        if ($content -match '(?m)^[ \t]*GAME_SERVER_ADDRESS[ \t]*=') {
+            $content = [regex]::Replace($content, '(?m)^[ \t]*GAME_SERVER_ADDRESS[ \t]*=[^\r\n]*', $line)
+        } else {
+            $content = $content.TrimEnd() + "`n" + $line + "`n"
+        }
+    } else {
+        $content = $line + "`n"
+    }
+    [System.IO.File]::WriteAllText($EnvFile, $content, (New-Object System.Text.UTF8Encoding($false)))
+}
+
+function Test-ServerAddress([string]$Value) {
+    if ($Value -match '^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$') {
+        return [int]$Matches[1] -le 255 -and [int]$Matches[2] -le 255 -and [int]$Matches[3] -le 255 -and [int]$Matches[4] -le 255
+    }
+    if ($Value -match '^[\d.]+$') { return $false } # it looks like an IP address but is not one
+    return $Value -match '^(?!-)[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*$'
+}
+
+function Test-LocalhostAddress([string]$Value) {
+    return $Value -match '^(localhost|127(\.\d{1,3}){3}|::1|\[::1\]|0:0:0:0:0:0:0:1|0\.0\.0\.0)$'
+}
+
 function Invoke-Step {
     param([string]$Description, [scriptblock]$Action)
     Write-Info "> $Description"
@@ -240,6 +290,17 @@ function Show-Status {
     Write-Host '  Repositories' -ForegroundColor White
     Show-RepoStatus 'alloy-server' $ServerRoot
     Show-RepoStatus 'AlloyClient' $ClientRootExpected -Optional
+
+    Write-Host ''
+    Write-Host '  Server address' -ForegroundColor White
+    $address = Get-ServerAddress
+    if (-not $address) {
+        Write-Bad 'gameServerConfig.xml has no <Address>, clients would get nothing to connect to'
+    } elseif (Test-LocalhostAddress $address) {
+        Write-Warn "clients are told to connect to '$address' - that is this machine only, fine for development but players could never connect. Use 'Set the server address' in server operations"
+    } else {
+        Write-Ok "clients are told to connect to $address"
+    }
 
     Write-Host ''
     Write-Host '  Docker' -ForegroundColor White
@@ -299,10 +360,12 @@ function Start-FirstTimeSetup {
 
   This repository must already be cloned, you are running the tool from
   it. The rest is done for you: the AlloyClient repository is cloned next
-  to it if missing, the images are built and the servers are started.
+  to it if missing, you are asked which address players connect to, the
+  images are built and the servers are started.
 '@
     Write-Host ''
     if (-not (Confirm 'Done with the steps above?')) { Write-Warn 'Cancelled.'; return }
+    Set-ServerAddress
     Start-ServerUpdate -FirstTime
 }
 
@@ -382,6 +445,44 @@ function Start-ServerUpdate {
         docker compose ps
     } finally {
         Pop-Location
+    }
+}
+
+function Set-ServerAddress {
+    $current = Get-ServerAddress
+    Write-Host ''
+    Write-Info 'The server list tells clients where to connect for the game.'
+    if ($current) { Write-Info "Current value: $current" }
+    $prompt = if ($current) { "  IP address or domain (Enter = keep '$current')" } else { '  IP address or domain' }
+    while ($true) {
+        $answer = (Read-Host $prompt).Trim()
+        if (-not $answer) {
+            if ($current) { Write-Info 'Kept the current value.' } else { Write-Warn 'Cancelled.' }
+            return
+        }
+        if (Test-ServerAddress $answer) { break }
+        Write-Warn "'$answer' is not an IP address or a domain, try again"
+    }
+    if (Test-LocalhostAddress $answer -and -not (Confirm "'$answer' only works on this machine, players could never connect. Use it anyway?")) {
+        Write-Warn 'Cancelled.'
+        return
+    }
+
+    # The servers read GAME_SERVER_ADDRESS from their environment and Docker takes it from
+    # .env, which is not part of the repository: git stays clean and the config file keeps
+    # the development address
+    Set-EnvFileAddress $answer
+    Write-Ok "Saved GAME_SERVER_ADDRESS=$answer to .env"
+
+    # Containers only see environment variables when they are created, a restart is not enough
+    $running = $null
+    if (Test-DockerDaemon -and (Test-Path $ComposeFile)) {
+        Push-Location $ServerRoot
+        try { $running = docker compose ps -q 2>$null } finally { Pop-Location }
+    }
+    if ($running) {
+        Write-Info 'The running servers keep the old address until they are recreated.'
+        Start-ServerUpdate -SkipPull
     }
 }
 
@@ -470,9 +571,10 @@ function Show-ServerOps {
             'View the logs',
             'Make an account admin',
             'Remove admin',
-            'Back up the database'
+            'Back up the database',
+            'Set the server address'
         )
-        $choice = Read-Choice 6 -Help
+        $choice = Read-Choice 7 -Help
         switch ($choice) {
             '?' { Show-Help }
             1 { Invoke-Flow 'Restart' { Restart-Servers } }
@@ -481,6 +583,7 @@ function Show-ServerOps {
             4 { Invoke-Flow 'Admin' { Set-AdminAccount $true } }
             5 { Invoke-Flow 'Remove admin' { Set-AdminAccount $false } }
             6 { Invoke-Flow 'Backup' { Backup-Database } }
+            7 { Invoke-Flow 'Set the server address' { Set-ServerAddress } }
             0 { return }
         }
     }

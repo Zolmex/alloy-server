@@ -22,11 +22,11 @@ Navigation is number + Enter; `0` or `q` goes back, `?` shows the help. Set `NO_
 | Option | What happens | Needs |
 |--------|--------------|-------|
 | Status and checks | Versions of both repositories, git state, Docker and the tools, and what is missing | nothing |
-| First-time server setup | The steps to do on the VPS (Docker, firewall), then it clones the client if missing, builds and starts everything | Docker |
+| First-time server setup | The steps to do on the VPS (Docker, firewall), then it clones the client if missing, asks which address players connect to, builds and starts everything | Docker |
 | Update the server | Pulls both repositories, rebuilds the images, backs up the database, restarts. With checks and a pause on failure | Docker |
 | Package the client | Builds the client for Windows, Linux or both, and zips the output into `client-packages/`. The version in the file name matches the build, from `VERSION.txt` plus the commit count | .NET SDK (Wine on Linux) |
 | Publish a client release | Uploads the zips and a `latest.json` manifest to a GitHub release of the client repository, with `gh`. The tag is `v<version>` | gh, signed in |
-| Server operations | Restart, rebuild without pulling, logs, make/remove an admin, back up the database into `backups/` | Docker |
+| Server operations | Restart, rebuild without pulling, logs, make/remove an admin, back up the database into `backups/`, set the server address | Docker |
 
 ## Where it runs
 
@@ -46,3 +46,6 @@ expected next to it (`../AlloyClient`), like the build and the Docker setup requ
   needs. On Linux that step needs Wine, like building the client normally does.
 - The update flow: build before stopping, database backup before the restart, `--wait`
   on startup, and the logs are shown if something does not come up.
+- Setting the server address writes `GAME_SERVER_ADDRESS` to `.env`, which Docker reads when
+  it creates the containers — that address wins over the `<Address>` in `gameServerConfig.xml`,
+  which is what development uses. `.env` is not part of the repository, so git stays clean.

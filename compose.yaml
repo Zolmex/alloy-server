@@ -11,6 +11,10 @@ x-server: &server
   # The database's lock and the RPC between both servers are files in /tmp. The lock also uses thread ids, with separate ones
   # for each container both servers could write at the same time
   pid: host
+  # The address clients connect to: from .env on the VPS, the deploy tool writes it. Empty means
+  # the servers fall back to the <Address> in gameServerConfig.xml, like during development
+  environment:
+    - GAME_SERVER_ADDRESS=${GAME_SERVER_ADDRESS:-}
 
 services:
   accountserver:

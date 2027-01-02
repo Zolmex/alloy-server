@@ -1,5 +1,6 @@
 ﻿#region
 
+using System;
 using System.IO;
 using System.Xml.Linq;
 using Common.Utilities;
@@ -19,7 +20,10 @@ public class GameServerConfig {
         MerchantsDir = e.GetValue<string>("MerchantsDir");
         WorldsDir = e.GetValue<string>("WorldsDir");
         Port = e.GetValue<int>("Port");
-        Address = e.GetValue<string>("Address");
+        // GAME_SERVER_ADDRESS from the environment (Docker reads it from .env) wins over
+        // the config file, during development there is no .env and the file value is used
+        var address = Environment.GetEnvironmentVariable("GAME_SERVER_ADDRESS");
+        Address = string.IsNullOrWhiteSpace(address) ? e.GetValue<string>("Address") : address.Trim();
         ServerName = e.GetValue<string>("ServerName");
         TPS = e.GetValue<int>("TPS");
         MsPT = 1000 / TPS;

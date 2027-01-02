@@ -374,5 +374,5 @@ client-packages/
 backups/
 
 
-## The token of the Cloudflare tunnel
+## Per-machine environment settings, GAME_SERVER_ADDRESS is the server address, set by the deploy tool
 .env

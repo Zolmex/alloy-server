@@ -105,12 +105,13 @@ git clone https://github.com/Zolmex/alloy-server.git
 cd alloy-server
 ```
 
-3. Tell players where to connect: change `<Address>` in `Common/Resources/Config/Data/gameServerConfig.xml` to the VPS's IP or domain, then commit and push it. The server list sends this address to clients, and they connect there for the game — `127.0.0.1` only works on the machine itself. The AccountServer's `<Address>` in `appEngineConfig.xml` is only its bind address, and the Dockerfile already changes it to `*` inside the image, so leave it alone.
-4. Start it with the [Deploy tool](./Deploy/README.md), "First-time server setup". On Linux it needs [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell):
+3. Start it with the [Deploy tool](./Deploy/README.md), "First-time server setup". On Linux it needs [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell):
 
 ```sh
 pwsh ./Deploy/Deploy.ps1
 ```
+
+The setup asks which address players connect to — the address the server list sends to clients — and saves it to `.env` on the VPS, which Docker passes to the servers. Nothing is committed: during development the servers use the `<Address>` in `Common/Resources/Config/Data/gameServerConfig.xml`, in production the `.env` value wins. `127.0.0.1` only works on the machine itself. The AccountServer's `<Address>` in `appEngineConfig.xml` is only its bind address, and the Dockerfile already changes it to `*` inside the image, so leave it alone.
 
 To update it, push your changes and run the tool there again, "Update the server". It pulls both repositories, builds them,
 and only then restarts the servers. The database stays in a Docker volume, and a copy from before each update is left next to it.
@@ -121,7 +122,7 @@ docker compose exec accountserver ./AccountServer --admin YourName
 docker compose cp accountserver:/app/data ./backup   # copies the database, stop the servers first
 ```
 
-Change the settings in the repository and not on the VPS, or it won't be able to pull.
+Change the settings in the repository and not on the VPS, or it won't be able to pull. The server address is the exception, it lives in `.env` on the VPS.
 If only behaviors changed, `git pull` and `/reloadbehaviors` are enough.
 
 ## Contributing
