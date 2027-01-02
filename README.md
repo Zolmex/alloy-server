@@ -97,16 +97,22 @@ affect compatibility. When a change breaks older clients, raise MAJOR.MINOR in b
 It runs on a Linux VPS with Docker. Players connect to the VPS directly, to both servers' ports.
 
 1. Open ports 8080 (TCP, AccountServer) and 2050 (TCP, GameServer) in the VPS's firewall.
-2. On the VPS, install [Docker](https://docs.docker.com/engine/install/) and let your user [run it without sudo](https://docs.docker.com/engine/install/linux-postinstall/). Clone both repositories next to each other, and start it:
+2. On the VPS, install [Docker](https://docs.docker.com/engine/install/) and let your user [run it without sudo](https://docs.docker.com/engine/install/linux-postinstall/). Clone both repositories next to each other:
 
 ```sh
 git clone https://github.com/NotTheLegend/AlloyClient.git
 git clone https://github.com/Zolmex/alloy-server.git
 cd alloy-server
-./update.sh
 ```
 
-To update it, push your changes and run `./update.sh` there again. It pulls both repositories, builds them,
+3. Tell players where to connect: change `<Address>` in `Common/Resources/Config/Data/gameServerConfig.xml` to the VPS's IP or domain, then commit and push it. The server list sends this address to clients, and they connect there for the game — `127.0.0.1` only works on the machine itself. The AccountServer's `<Address>` in `appEngineConfig.xml` is only its bind address, and the Dockerfile already changes it to `*` inside the image, so leave it alone.
+4. Start it with the [Deploy tool](./Deploy/README.md), "First-time server setup". On Linux it needs [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell):
+
+```sh
+pwsh ./Deploy/Deploy.ps1
+```
+
+To update it, push your changes and run the tool there again, "Update the server". It pulls both repositories, builds them,
 and only then restarts the servers. The database stays in a Docker volume, and a copy from before each update is left next to it.
 
 ```sh
@@ -115,7 +121,7 @@ docker compose exec accountserver ./AccountServer --admin YourName
 docker compose cp accountserver:/app/data ./backup   # copies the database, stop the servers first
 ```
 
-Change the settings in the repository and not on the VPS, or it won't be able to pull. The addresses there are only for development.
+Change the settings in the repository and not on the VPS, or it won't be able to pull.
 If only behaviors changed, `git pull` and `/reloadbehaviors` are enough.
 
 ## Contributing

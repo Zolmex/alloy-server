@@ -1,4 +1,4 @@
-# How the servers run on the VPS. update.sh gets the newest version and starts it
+# How the servers run on the VPS. The Deploy tool gets the newest version and starts it
 
 x-server: &server
   image: alloy-server
