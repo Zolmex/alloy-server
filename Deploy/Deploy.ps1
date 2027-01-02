@@ -110,6 +110,7 @@ function Show-Help {
     Write-Headline 'Help'
     Write-Info 'Keys: number to choose, 0 or q to go back, ? for this help.'
     Write-Info 'Confirmations ask before anything stops or uploads. Ctrl+C aborts.'
+    Write-Info 'Missing tools: docker, the .NET SDK and gh are offered for install where they are needed.'
     Write-Host ''
     Write-Info '1. Status      versions, git, docker and tools. Needs nothing.'
     Write-Info '2. Setup       first deploy on the VPS. Needs Docker.'
@@ -258,6 +259,232 @@ function Invoke-Step {
     if ($LASTEXITCODE -ne 0) { throw "$Description (exit code $LASTEXITCODE)" }
 }
 
+# ---------------------------------------------------------------- tools ----
+
+function Get-OSName {
+    # Windows PowerShell only runs on Windows, and the $Is* variables exist from PS 6 on
+    if ($PSVersionTable.PSVersion.Major -ge 6) {
+        if ($IsWindows) { return 'Windows' }
+        if ($IsMacOS) { return 'macOS' }
+        return 'Linux'
+    }
+    return 'Windows'
+}
+
+function Test-IsRoot {
+    if ((Get-OSName) -eq 'Windows') { return $true } # the Windows installers handle elevation themselves
+    $uid = (id -u 2>$null) | Out-String
+    return $uid.Trim() -eq '0'
+}
+
+function Invoke-ShellScript([string]$Script) {
+    # Runs a bash script from a temp file so the quoting stays readable. The script's output
+    # goes to the console, the function returns the exit code only, so $LASTEXITCODE-style
+    # checks on the result are safe.
+    $path = [System.IO.Path]::GetTempFileName()
+    try {
+        # No BOM, bash would choke on it
+        [System.IO.File]::WriteAllText($path, $Script.TrimStart() + "`n", (New-Object System.Text.UTF8Encoding($false)))
+        bash $path | Out-Host
+        return $LASTEXITCODE
+    } finally {
+        Remove-Item $path -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Install-Docker {
+    $os = Get-OSName
+    if ($os -eq 'Linux') {
+        if (-not (Test-IsRoot)) {
+            Write-Info 'Docker needs root on this machine. Log in as root and run the tool again, or run:'
+            Write-Info '  curl -fsSL https://get.docker.com | sudo sh'
+            Write-Info 'Then let your user run docker without sudo, and log out and back in after:'
+            Write-Info '  sudo usermod -aG docker $USER'
+            return $false
+        }
+        Write-Info 'This runs the official Docker install script, https://get.docker.com'
+        Write-Info 'It installs the engine, starts it and enables it at boot.'
+        if (-not (Confirm 'Install Docker now?')) { Write-Warn 'Cancelled.'; return $false }
+        $code = Invoke-ShellScript @'
+set -e
+if ! command -v curl >/dev/null 2>&1; then
+    echo "curl is missing, installing it first"
+    apt-get update
+    apt-get install -y curl
+fi
+curl -fsSL https://get.docker.com | sh
+systemctl enable --now docker >/dev/null 2>&1 || true
+'@
+        if ($code -ne 0) { Write-Warn "the install script exited with code $code"; return $false }
+        if (-not (Test-Command 'docker')) { Write-Warn 'docker is still not on the PATH'; return $false }
+        if (-not (Test-DockerDaemon)) {
+            Write-Warn 'Docker is installed but the daemon is not reachable yet.'
+            Write-Info 'Check: systemctl status docker'
+            return $false
+        }
+        return $true
+    }
+    if ($os -eq 'Windows') {
+        Write-Info 'This installs Docker Desktop with winget. After it, start Docker Desktop once and wait for the engine.'
+        if (-not (Test-Command 'winget')) {
+            Write-Info 'winget is missing (install it from the Microsoft Store), or download Docker Desktop:'
+            Write-Info '  https://www.docker.com/products/docker-desktop/'
+            return $false
+        }
+        if (-not (Confirm 'Install Docker Desktop now?')) { Write-Warn 'Cancelled.'; return $false }
+        winget install --id Docker.DockerDesktop -e --source winget
+        if ($LASTEXITCODE -ne 0) { Write-Warn "winget exited with code $LASTEXITCODE"; return $false }
+        return (Test-Command 'docker')
+    }
+    Write-Info 'This installs Docker with Homebrew. After it, start Docker from /Applications and wait for the engine.'
+    if (-not (Test-Command 'brew')) {
+        Write-Info 'Homebrew is missing (https://brew.sh), or download Docker Desktop:'
+        Write-Info '  https://www.docker.com/products/docker-desktop/'
+        return $false
+    }
+    if (-not (Confirm 'Install Docker with Homebrew now?')) { Write-Warn 'Cancelled.'; return $false }
+    brew install --cask docker
+    if ($LASTEXITCODE -ne 0) { Write-Warn "brew exited with code $LASTEXITCODE"; return $false }
+    return (Test-Command 'docker')
+}
+
+function Install-DotNet {
+    $os = Get-OSName
+    $installDir = Join-Path $HOME '.dotnet'
+    Write-Info 'This downloads the official dotnet-install script and installs the .NET 10 SDK'
+    Write-Info "to $installDir."
+    if (-not (Confirm 'Install the .NET SDK now?')) { Write-Warn 'Cancelled.'; return $false }
+
+    if ($os -eq 'Windows') {
+        # In a separate process, the installer ends with exit and this tool is interactive
+        $ps1 = Join-Path ([System.IO.Path]::GetTempPath()) "dotnet-install-$PID.ps1"
+        try {
+            Invoke-WebRequest -UseBasicParsing 'https://dot.net/v1/dotnet-install.ps1' -OutFile $ps1
+            powershell -NoProfile -ExecutionPolicy Bypass -File $ps1 -Channel 10.0 -InstallDir $installDir
+            if ($LASTEXITCODE -ne 0) { Write-Warn "the installer exited with code $LASTEXITCODE"; return $false }
+        } finally {
+            Remove-Item $ps1 -Force -ErrorAction SilentlyContinue
+        }
+    } else {
+        if (-not (Test-Command 'curl')) {
+            Write-Warn 'curl is missing, it is needed to download the installer.'
+            Write-Info 'Install curl with your package manager, or get the SDK: https://dotnet.microsoft.com/en-us/download'
+            return $false
+        }
+        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) "dotnet-install-$PID.sh"
+        try {
+            curl -fsSL 'https://dot.net/v1/dotnet-install.sh' -o $tmp
+            if ($LASTEXITCODE -ne 0) { Write-Warn 'the download failed'; return $false }
+            bash $tmp --channel 10.0 --install-dir $installDir
+            if ($LASTEXITCODE -ne 0) { Write-Warn "the installer exited with code $LASTEXITCODE"; return $false }
+        } finally {
+            Remove-Item $tmp -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    $exeName = if ($os -eq 'Windows') { 'dotnet.exe' } else { 'dotnet' }
+    $dotnetExe = Join-Path $installDir $exeName
+    if (-not (Test-Path $dotnetExe)) { Write-Warn 'the installer did not produce a dotnet executable'; return $false }
+    & $dotnetExe --version *> $null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warn 'dotnet is installed but does not run. On Debian/Ubuntu the ICU library is often missing:'
+        Write-Info '  apt-get install -y libicu-dev'
+        return $false
+    }
+
+    # Usable in this session right away
+    $env:PATH = "$installDir$([System.IO.Path]::PathSeparator)$env:PATH"
+    if ($os -eq 'Windows') {
+        $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+        if (($userPath -split ';') -notcontains $installDir) {
+            [Environment]::SetEnvironmentVariable('Path', "$installDir;$userPath", 'User')
+            Write-Info 'Added to your user PATH, new terminals will find it.'
+        }
+    } else {
+        Write-Info 'Make it permanent by adding this line to ~/.bashrc or ~/.profile:'
+        Write-Info "  export PATH=`"${installDir}:`$PATH`""
+    }
+    return $true
+}
+
+function Install-GhCli {
+    $os = Get-OSName
+    if ($os -eq 'Windows') {
+        Write-Info 'This installs the GitHub CLI with winget.'
+        if (-not (Test-Command 'winget')) {
+            Write-Info 'winget is missing (install it from the Microsoft Store), or see: https://github.com/cli/cli#installation'
+            return $false
+        }
+        if (-not (Confirm 'Install the GitHub CLI now?')) { Write-Warn 'Cancelled.'; return $false }
+        winget install --id GitHub.cli -e --source winget
+        if ($LASTEXITCODE -ne 0) { Write-Warn "winget exited with code $LASTEXITCODE"; return $false }
+        Write-Info 'Before publishing, sign in once: gh auth login'
+        return (Test-Command 'gh')
+    }
+    if ($os -eq 'macOS') {
+        Write-Info 'This installs the GitHub CLI with Homebrew.'
+        if (-not (Test-Command 'brew')) {
+            Write-Info 'Homebrew is missing (https://brew.sh), or see: https://github.com/cli/cli#installation'
+            return $false
+        }
+        if (-not (Confirm 'Install the GitHub CLI with Homebrew now?')) { Write-Warn 'Cancelled.'; return $false }
+        brew install gh
+        if ($LASTEXITCODE -ne 0) { Write-Warn "brew exited with code $LASTEXITCODE"; return $false }
+        Write-Info 'Before publishing, sign in once: gh auth login'
+        return (Test-Command 'gh')
+    }
+    # Linux: the official apt repository from GitHub, Debian and Ubuntu
+    if (-not (Test-IsRoot)) {
+        Write-Info 'This needs root on this machine, it writes to /etc/apt. Log in as root and run the tool again.'
+        Write-Info 'Manual instructions: https://github.com/cli/cli#installation'
+        return $false
+    }
+    if (-not (Test-Command 'apt-get')) {
+        Write-Info 'This Linux install needs apt (Debian/Ubuntu). Manual instructions: https://github.com/cli/cli#installation'
+        return $false
+    }
+    Write-Info 'This adds the official GitHub CLI apt repository and installs gh.'
+    if (-not (Confirm 'Install the GitHub CLI now?')) { Write-Warn 'Cancelled.'; return $false }
+    $code = Invoke-ShellScript @'
+set -e
+if ! command -v wget >/dev/null 2>&1; then
+    apt-get update
+    apt-get install -y wget
+fi
+mkdir -p -m 755 /etc/apt/keyrings
+wget -qO /tmp/githubcli-archive-keyring.gpg https://cli.github.com/packages/githubcli-archive-keyring.gpg
+cat /tmp/githubcli-archive-keyring.gpg > /etc/apt/keyrings/githubcli-archive-keyring.gpg
+chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list
+apt-get update
+apt-get install -y gh
+rm -f /tmp/githubcli-archive-keyring.gpg
+'@
+    if ($code -ne 0) { Write-Warn "the install script exited with code $code"; return $false }
+    if (-not (Test-Command 'gh')) { Write-Warn 'gh is still not on the PATH'; return $false }
+    Write-Info 'Before publishing, sign in once: gh auth login'
+    return $true
+}
+
+function Install-Tool([string]$Name) {
+    if (Test-Command $Name) { Write-Ok "$Name is already installed"; return $true }
+    Write-Host ''
+    $installed = switch ($Name) {
+        'docker' { Install-Docker }
+        'dotnet' { Install-DotNet }
+        'gh' { Install-GhCli }
+        default { Write-Bad "there is no automatic install for $Name"; $false }
+    }
+    if ($installed) {
+        if (Test-Command $Name) { Write-Ok "$Name is ready"; return $true }
+        Write-Warn "$Name was installed, but this session has not picked it up yet"
+        Write-Info 'Open a new terminal and run the action again.'
+        return $false
+    }
+    Write-Warn "$Name is not available yet"
+    return $false
+}
+
 # -------------------------------------------------------------- status ----
 
 function Show-RepoStatus([string]$Name, [string]$Path, [switch]$Optional) {
@@ -306,6 +533,7 @@ function Show-Status {
     Write-Host '  Docker' -ForegroundColor White
     if (-not (Test-Command 'docker')) {
         Write-Bad 'docker is not installed'
+        if (-not $ChecksOnly) { [void](Install-Tool 'docker') }
     } elseif (-not (Test-DockerDaemon)) {
         Write-Bad 'the docker daemon is not reachable (service running? user in the docker group?)'
     } else {
@@ -337,9 +565,15 @@ function Show-Status {
         Write-Bad 'git is not installed'
     }
     if (Test-Command 'dotnet') { Write-Ok 'dotnet SDK (needed to package the client)' }
-    else { Write-Warn 'dotnet SDK not found - only needed to package the client' }
+    else {
+        Write-Warn 'dotnet SDK not found - only needed to package the client'
+        if (-not $ChecksOnly) { [void](Install-Tool 'dotnet') }
+    }
     if (Test-Command 'gh') { Write-Ok 'gh CLI (needed to publish releases)' }
-    else { Write-Warn 'gh CLI not found - only needed to publish releases' }
+    else {
+        Write-Warn 'gh CLI not found - only needed to publish releases'
+        if (-not $ChecksOnly) { [void](Install-Tool 'gh') }
+    }
 }
 
 # ------------------------------------------------- server setup/update ----
@@ -364,6 +598,7 @@ function Start-FirstTimeSetup {
   images are built and the servers are started.
 '@
     Write-Host ''
+    if (-not (Test-Command 'docker')) { [void](Install-Tool 'docker') }
     if (-not (Confirm 'Done with the steps above?')) { Write-Warn 'Cancelled.'; return }
     Set-ServerAddress
     Start-ServerUpdate -FirstTime
@@ -376,7 +611,7 @@ function Start-ServerUpdate {
     Write-Headline $title
 
     if (-not (Test-Path $ComposeFile)) { throw "compose.yaml not found in $ServerRoot" }
-    if (-not (Test-Command 'docker')) { throw 'docker is not installed, see the setup instructions' }
+    if (-not (Test-Command 'docker') -and -not (Install-Tool 'docker')) { throw 'docker is not installed' }
     if (-not (Test-DockerDaemon)) { throw 'the docker daemon is not reachable' }
 
     # The build context includes the client repository, its XMLs are used by the server
@@ -491,7 +726,7 @@ function Set-ServerAddress {
 function Invoke-DockerOps {
     param([scriptblock]$Action)
     if (-not (Test-Path $ComposeFile)) { Write-Bad 'compose.yaml not found, this runs on the machine hosting the servers'; return }
-    if (-not (Test-Command 'docker')) { Write-Bad 'docker is not installed, this runs on the machine hosting the servers'; return }
+    if (-not (Test-Command 'docker') -and -not (Install-Tool 'docker')) { Write-Bad 'docker is not installed, this runs on the machine hosting the servers'; return }
     if (-not (Test-DockerDaemon)) { Write-Bad 'the docker daemon is not reachable'; return }
 
     Push-Location $ServerRoot
@@ -624,7 +859,7 @@ function Build-ClientPackage {
 function Start-ClientPackaging {
     # Invoke-Flow pauses on the way out, no Pause-Back in here
     if (-not $ClientRoot) { Write-Bad "the AlloyClient repository was not found (expected at $ClientRootExpected)"; return }
-    if (-not (Test-Command 'dotnet')) { Write-Bad 'the .NET SDK is not installed'; return }
+    if (-not (Test-Command 'dotnet') -and -not (Install-Tool 'dotnet')) { Write-Bad 'the .NET SDK is not installed'; return }
 
     while ($true) {
         Show-Menu 'Package the client' @(
@@ -685,7 +920,7 @@ function Build-UpdateManifest {
 function Start-ClientPublish {
     Write-Headline 'Publish a client release'
     if (-not $ClientRoot) { Write-Bad "the AlloyClient repository was not found (expected at $ClientRootExpected)"; return }
-    if (-not (Test-Command 'gh')) { Write-Bad 'the GitHub CLI is not installed: https://cli.github.com'; return }
+    if (-not (Test-Command 'gh') -and -not (Install-Tool 'gh')) { Write-Bad 'the GitHub CLI is not installed: https://cli.github.com'; return }
 
     Push-Location $ClientRoot
     try {
