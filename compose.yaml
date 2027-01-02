@@ -16,8 +16,8 @@ services:
   accountserver:
     <<: *server
     command: ["./AccountServer"]
-    environment:
-      BEHIND_CLOUDFLARE: "true" # only safe because its port isn't published
+    ports:
+      - "8080:8080" # players connect to it directly
     volumes:
       - database:/app/data
       - logs:/app/logs
@@ -45,13 +45,6 @@ services:
       test: ["CMD-SHELL", "cat /proc/net/tcp /proc/net/tcp6 | grep -q ':0802 [0-9A-F]*:0000 0A '"]
       interval: 5s
       start_period: 60s
-
-  tunnel: # HTTPS for the AccountServer
-    image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run
-    restart: unless-stopped
-    environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Copy .env.example to .env and put the token of your tunnel in it}
 
 volumes:
   database:

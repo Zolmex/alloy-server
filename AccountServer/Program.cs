@@ -159,12 +159,7 @@ internal class Program {
         Log.Fatal(args.ExceptionObject);
     }
 
-    // Set in compose.yaml. Without Cloudflare in front, anyone could send that header with any IP
-    private static readonly bool BehindCloudflare = Environment.GetEnvironmentVariable("BEHIND_CLOUDFLARE") == "true";
-
     private static string GetContextIP(HttpListenerContext context) {
-        if (BehindCloudflare && context.Request.Headers["CF-Connecting-IP"] is { } ip)
-            return ip;
         return context.Request.RemoteEndPoint.ToString().Split(':')[0];
     }
 }

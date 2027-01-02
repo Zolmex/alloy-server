@@ -369,6 +369,10 @@ AGENTS.md
 ## Deploy tool settings, they have the address of the server
 deploy.json
 
+## Deploy tool output, the client zips and the database backups are too big for the repository
+client-packages/
+backups/
+
 
 ## The token of the Cloudflare tunnel
 .env
