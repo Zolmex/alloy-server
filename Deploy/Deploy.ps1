@@ -348,6 +348,56 @@ systemctl enable --now docker >/dev/null 2>&1 || true
     return (Test-Command 'docker')
 }
 
+function Find-DotNet {
+    # Looks for a .NET SDK that is installed but not on the PATH: the current user's
+    # dotnet-install location, the common system locations, and as root the home
+    # directories of other users, so a previous install is found instead of
+    # installed again
+    $exeName = if ((Get-OSName) -eq 'Windows') { 'dotnet.exe' } else { 'dotnet' }
+    $dirs = @((Join-Path $HOME '.dotnet'), '/usr/share/dotnet', '/usr/lib/dotnet', '/usr/local/share/dotnet', '/opt/dotnet')
+    if ((Get-OSName) -eq 'Windows') {
+        $dirs += (Join-Path $env:ProgramFiles 'dotnet')
+        $dirs += (Join-Path ${env:ProgramFiles(x86)} 'dotnet')
+    } elseif (Test-IsRoot) {
+        Get-ChildItem '/home' -Directory -ErrorAction SilentlyContinue | ForEach-Object { $dirs += (Join-Path $_.FullName '.dotnet') }
+    }
+    foreach ($dir in $dirs) {
+        if ($dir -and (Test-Path (Join-Path $dir $exeName))) { return $dir }
+    }
+    return $null
+}
+
+function Use-DotNetDir([string]$Dir) {
+    # Verifies the SDK in $Dir runs, puts it on this session's PATH and tells how to
+    # make it permanent. Returns $true when it is usable.
+    $exeName = if ((Get-OSName) -eq 'Windows') { 'dotnet.exe' } else { 'dotnet' }
+    $exe = Join-Path $Dir $exeName
+    if (-not (Test-Path $exe)) { Write-Warn "no dotnet executable found in $Dir"; return $false }
+    & $exe --version *> $null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warn "the .NET SDK at $Dir does not run."
+        if ((Get-OSName) -ne 'Windows') {
+            Write-Info 'On Debian/Ubuntu the ICU library is often missing:'
+            Write-Info '  apt-get install -y libicu-dev'
+        }
+        return $false
+    }
+    $env:PATH = "$Dir$([System.IO.Path]::PathSeparator)$env:PATH"
+    if ((Get-OSName) -eq 'Windows') {
+        $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+        if (($userPath -split ';') -notcontains $Dir) {
+            [Environment]::SetEnvironmentVariable('Path', "$Dir;$userPath", 'User')
+            Write-Info 'Added to your user PATH, new terminals will find it.'
+        }
+    } else {
+        # macOS uses zsh by default, Debian-family uses bash
+        $rcFile = if ((Get-OSName) -eq 'macOS') { '~/.zshrc' } else { '~/.bashrc' }
+        Write-Info 'Make it permanent, this one line does it:'
+        Write-Info "  echo 'export PATH=`"${Dir}:`$PATH`"' >> $rcFile && source $rcFile"
+    }
+    return $true
+}
+
 function Install-DotNet {
     $os = Get-OSName
     $installDir = Join-Path $HOME '.dotnet'
@@ -382,29 +432,80 @@ function Install-DotNet {
         }
     }
 
-    $exeName = if ($os -eq 'Windows') { 'dotnet.exe' } else { 'dotnet' }
-    $dotnetExe = Join-Path $installDir $exeName
-    if (-not (Test-Path $dotnetExe)) { Write-Warn 'the installer did not produce a dotnet executable'; return $false }
-    & $dotnetExe --version *> $null
-    if ($LASTEXITCODE -ne 0) {
-        Write-Warn 'dotnet is installed but does not run. On Debian/Ubuntu the ICU library is often missing:'
-        Write-Info '  apt-get install -y libicu-dev'
+    return (Use-DotNetDir $installDir)
+}
+
+function Install-GhCliPerUser {
+    # Without root: the official static binary from the GitHub releases, for this user
+    # only, in ~/.local/bin. Debian's ~/.profile puts that directory on the PATH when
+    # it exists, otherwise a line is offered to make it permanent.
+    if (-not (Test-Command 'curl')) {
+        Write-Warn 'curl is missing, it is needed to download gh.'
+        Write-Info 'Manual instructions: https://github.com/cli/cli#installation'
         return $false
     }
-
-    # Usable in this session right away
-    $env:PATH = "$installDir$([System.IO.Path]::PathSeparator)$env:PATH"
-    if ($os -eq 'Windows') {
-        $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-        if (($userPath -split ';') -notcontains $installDir) {
-            [Environment]::SetEnvironmentVariable('Path', "$installDir;$userPath", 'User')
-            Write-Info 'Added to your user PATH, new terminals will find it.'
-        }
-    } else {
-        Write-Info 'Make it permanent by adding this line to ~/.bashrc or ~/.profile:'
-        Write-Info "  export PATH=`"${installDir}:`$PATH`""
+    $arch = (uname -m 2>$null | Out-String).Trim()
+    $ghArch = switch ($arch) {
+        'x86_64' { 'amd64' }
+        'aarch64' { 'arm64' }
+        'armv7l' { 'arm' }
+        default { $null }
     }
-    return $true
+    if (-not $ghArch) {
+        Write-Warn "no per-user gh build known for '$arch'."
+        Write-Info 'Manual instructions: https://github.com/cli/cli#installation'
+        return $false
+    }
+    Write-Info 'This installs the gh CLI for your user only, the official static'
+    Write-Info 'binary from the GitHub releases, into ~/.local/bin. No root needed.'
+    if (-not (Confirm 'Install the GitHub CLI now?')) { Write-Warn 'Cancelled.'; return $false }
+
+    $tmpDir = Join-Path ([System.IO.Path]::GetTempPath()) "gh-install-$PID"
+    try {
+        New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
+        $releaseJson = Join-Path $tmpDir 'release.json'
+        curl -fsSL 'https://api.github.com/repos/cli/cli/releases/latest' -o $releaseJson
+        if ($LASTEXITCODE -ne 0) { throw 'could not download the release info' }
+        $release = Get-Content $releaseJson -Raw | ConvertFrom-Json
+        $asset = $release.assets | Where-Object { $_.name -match "_linux_$ghArch\.tar\.gz$" } | Select-Object -First 1
+        if (-not $asset) { throw "no linux $ghArch asset in release $($release.tag_name)" }
+        $tarball = Join-Path $tmpDir $asset.name
+        curl -fsSL $asset.browser_download_url -o $tarball
+        if ($LASTEXITCODE -ne 0) { throw "could not download $($asset.name)" }
+        tar -xzf $tarball -C $tmpDir
+        if ($LASTEXITCODE -ne 0) { throw 'could not extract the tarball' }
+        $ghExe = Get-ChildItem $tmpDir -Recurse -Filter 'gh' | Select-Object -First 1
+        if (-not $ghExe) { throw 'no gh executable in the tarball' }
+
+        $binDir = Join-Path $HOME '.local/bin'
+        New-Item -ItemType Directory -Path $binDir -Force | Out-Null
+        Copy-Item $ghExe.FullName (Join-Path $binDir 'gh') -Force
+        & chmod +x (Join-Path $binDir 'gh') # the tarball keeps the mode, but be sure
+
+        $env:PATH = "$binDir$([System.IO.Path]::PathSeparator)$env:PATH"
+        & (Join-Path $binDir 'gh') --version *> $null
+        if ($LASTEXITCODE -ne 0) { throw 'the installed gh does not run' }
+        Write-Ok "gh $((& (Join-Path $binDir 'gh') --version 2>$null) | Select-Object -First 1) installed to $binDir"
+
+        # Debian's ~/.profile already adds ~/.local/bin when it exists, check before telling
+        $profileText = ''
+        foreach ($rc in @((Join-Path $HOME '.profile'), (Join-Path $HOME '.bashrc'), (Join-Path $HOME '.zshrc'))) {
+            if (Test-Path $rc) { $profileText += [System.IO.File]::ReadAllText($rc) }
+        }
+        if ($profileText -notmatch [regex]::Escape('.local/bin')) {
+            $rcFile = if ((Get-OSName) -eq 'macOS') { '~/.zshrc' } else { '~/.bashrc' }
+            Write-Info 'Make it permanent, this one line does it:'
+            Write-Info "  echo 'export PATH=`"${binDir}:`$PATH`"' >> $rcFile && source $rcFile"
+        }
+        Write-Info 'Before publishing, sign in once: gh auth login'
+        return $true
+    } catch {
+        Write-Warn $_.Exception.Message
+        Write-Info 'Manual instructions: https://github.com/cli/cli#installation'
+        return $false
+    } finally {
+        Remove-Item $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }
 
 function Install-GhCli {
@@ -433,12 +534,12 @@ function Install-GhCli {
         Write-Info 'Before publishing, sign in once: gh auth login'
         return (Test-Command 'gh')
     }
-    # Linux: the official apt repository from GitHub, Debian and Ubuntu
+    # Linux
     if (-not (Test-IsRoot)) {
-        Write-Info 'This needs root on this machine, it writes to /etc/apt. Log in as root and run the tool again.'
-        Write-Info 'Manual instructions: https://github.com/cli/cli#installation'
-        return $false
+        # Without root, install the official static binary for this user instead
+        return (Install-GhCliPerUser)
     }
+    # As root: the official apt repository from GitHub, Debian and Ubuntu
     if (-not (Test-Command 'apt-get')) {
         Write-Info 'This Linux install needs apt (Debian/Ubuntu). Manual instructions: https://github.com/cli/cli#installation'
         return $false
@@ -468,6 +569,15 @@ rm -f /tmp/githubcli-archive-keyring.gpg
 
 function Install-Tool([string]$Name) {
     if (Test-Command $Name) { Write-Ok "$Name is already installed"; return $true }
+    if ($Name -eq 'dotnet') {
+        # An SDK can be installed without being on the PATH: an earlier run, or another
+        # user's install while running as root. Reuse it instead of installing again.
+        $found = Find-DotNet
+        if ($found) {
+            Write-Info "an existing .NET SDK was found at $found"
+            if (Use-DotNetDir $found) { Write-Ok "it is on this session's PATH now"; return $true }
+        }
+    }
     Write-Host ''
     $installed = switch ($Name) {
         'docker' { Install-Docker }

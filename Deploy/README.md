@@ -50,6 +50,8 @@ expected next to it (`../AlloyClient`), like the build and the Docker setup requ
   it creates the containers — that address wins over the `<Address>` in `gameServerConfig.xml`,
   which is what development uses. `.env` is not part of the repository, so git stays clean.
 - Missing a tool? The status screen and the actions that need it offer to install docker,
-  the .NET SDK and the gh CLI with their official installers, after a confirmation. On Linux
-  the docker and gh installs need root; after installing docker your user may need to log
-  out and back in to use it without sudo.
+  the .NET SDK and the gh CLI with their official installers, after a confirmation. An SDK
+  from an earlier run is reused instead of installed again, even when it was installed by
+  another user and you run as root. On Linux the docker install needs root; gh installs
+  system-wide as root, or per-user into ~/.local/bin without it; after installing docker
+  your user may need to log out and back in to use it without sudo.
